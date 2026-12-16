@@ -1,0 +1,63 @@
+{
+  "app": {
+    "name": "Lalo",
+    "skipToMain": "Skip to main content"
+  },
+  "home": {
+    "title": "Welcome to Lalo",
+    "body": "Sign in to talk with your team.",
+    "signIn": "Sign in",
+    "signInLater": "Sign-in comes in milestone F1.",
+    "openPreview": "Open the design preview"
+  },
+  "invite": {
+    "foundTitle": "We found your invitation",
+    "foundBody": "Sign in or create an account to see and accept it.",
+    "invalidTitle": "This invitation link is not valid",
+    "invalidBody": "Ask the person who invited you for a new link.",
+    "missingTitle": "No invitation found",
+    "missingBody": "Open the link in your invitation email again."
+  },
+  "notFound": {
+    "title": "We could not find this page",
+    "back": "Go to the start page"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "body": "Reload the page. If the problem stays, contact support.",
+    "reload": "Reload",
+    "reference": "Reference: {{traceId}}",
+    "configTitle": "Lalo cannot start",
+    "configBody": "The app configuration is missing or not valid. Contact support."
+  },
+  "preview": {
+    "title": "Design preview",
+    "notice": "Sample data only. Nothing is sent to a server."
+  },
+  "shell": {
+    "conversations": "Conversations",
+    "directMessages": "Direct messages",
+    "groups": "Groups",
+    "messages": "Messages in {{name}}",
+    "unread_one": "{{count}} unread message",
+    "unread_other": "{{count}} unread messages"
+  },
+  "timeline": {
+    "edited": "edited",
+    "deleted": "This message was deleted.",
+    "removedMember": "Removed member"
+  },
+  "composer": {
+    "label": "Message to {{name}}",
+    "placeholder": "Write a message",
+    "send": "Send",
+    "hint": "Enter to send. Shift+Enter for a new line."
+  },
+  "preferences": {
+    "language": "Language",
+    "languages": {
+      "en": "English",
+      "fa": "فارسی"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "environment": "local",
+  "apiBaseUrl": "/",
+  "realtimeUrl": null,
+  "oidc": {
+    "authority": "http://localhost:8180/realms/lalo",
+    "clientId": "lalo-web",
+    "redirectPath": "/callback",
+    "postLogoutRedirectPath": "/signed-out",
+    "scope": "openid profile email"
+  },
+  "features": {
+    "devPreview": true
+  }
+}

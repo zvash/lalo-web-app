@@ -1,0 +1,40 @@
+import type { components } from './generated/lalo-api';
+
+/**
+ * Domain types for API responses (TRD section 7.3).
+ *
+ * The backend OpenAPI file does not list `required` properties yet, so the generated
+ * types mark every response field as optional. The backend always sends these fields
+ * (backend TRD 9.2), so this file makes them required. A field that the backend really
+ * omits stays optional and is named in the second type argument.
+ *
+ * Remove this file when the backend marks required properties (open question FQ-03).
+ */
+type Schemas = components['schemas'];
+type Strict<T, OptionalKeys extends keyof T = never> = Required<Omit<T, OptionalKeys>> &
+  Partial<Pick<T, OptionalKeys>>;
+
+export type Me = Strict<Schemas['MeResponse']>;
+export type MyMembership = Strict<Schemas['MyMembershipResponse']>;
+export type MyOrganization = Strict<Schemas['MyOrganizationResponse']>;
+export type Organization = Strict<Schemas['OrganizationResponse']>;
+/** `details` is omitted for callers without MEMBER_DETAILS_READ (backend TRD 9.2). */
+export type Member = Strict<Schemas['MemberResponse'], 'details'>;
+export type MemberDetails = Strict<Schemas['MemberDetailsResponse']>;
+export type Person = Strict<Schemas['PersonResponse']>;
+export type Conversation = Strict<Schemas['ConversationResponse']>;
+export type MessagePreview = Strict<Schemas['MessagePreviewResponse']>;
+export type Message = Strict<Schemas['MessageResponse']>;
+export type MessagePage = Strict<Schemas['MessagePageResponse']>;
+export type Invitation = Strict<Schemas['InvitationResponse']>;
+export type InvitationPreview = Strict<Schemas['InvitationPreviewResponse']>;
+export type RealtimeTicket = Strict<Schemas['RealtimeTicket']>;
+export type AuditEntry = Strict<Schemas['AuditEntryResponse']>;
+
+export type OrgRole = Organization['role'];
+export type ConversationKind = Conversation['kind'];
+
+export interface CursorPage<T> {
+  readonly items: readonly T[];
+  readonly nextCursor: string | null;
+}

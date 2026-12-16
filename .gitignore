@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Local overrides (never commit these)
+.env.local
+.env.*.local
+public/config.local.json
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+*.log
+
+# Local Documents
+docs/Lalo_frontend_local_development_environment_setup.md
+docs/Lalo_frontend_Phase_1_development_guide_v2.md
+docs/google-ui-studio-prompt.md

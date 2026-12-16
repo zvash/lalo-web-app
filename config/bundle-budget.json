@@ -1,0 +1,7 @@
+{
+  "$comment": "Bundle size budgets in KiB after gzip (TRD section 3, FQA-01). Raise a budget only with a TRD change and a reason.",
+  "entryJsGzipKiB": 170,
+  "lazyChunkGzipKiB": 170,
+  "totalJsGzipKiB": 450,
+  "cssGzipKiB": 30
+}

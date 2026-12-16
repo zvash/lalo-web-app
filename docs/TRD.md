@@ -1,0 +1,1460 @@
+# Lalo web app — Technical Requirements Document (frontend TRD)
+
+| Item | Value |
+| --- | --- |
+| Product | Lalo — messaging and collaboration service |
+| Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
+| Version | 0.1.0 (draft for review) |
+| Date | 16 December 2026 |
+| Change history | [TRD changelog](TRD-changelog.md) |
+| Phase | Phase 1 — web client for the Phase 1 backend |
+| Owner | Tech lead (Siavash) until a front-end lead is hired |
+| Related documents | Backend `PRD-v3.md` (0.3), backend `TRD-v3.md` (0.3.17), `contracts/` (OpenAPI 3.1 and AsyncAPI 3.0 copies), [Phase 1 development guide](Lalo_frontend_Phase_1_development_guide_v2.md), [local setup](Lalo_frontend_local_development_environment_setup.md), [AI Studio prompt](google-ui-studio-prompt.md) |
+
+---
+
+## How to read this document
+
+- The backend PRD says **what** Lalo must do. The backend TRD says how the **server** does it. This
+  document says how the **web app** does it.
+- Requirement IDs such as `CHT-07` come from the PRD. Sections such as "backend TRD 10.5" point to
+  `lalo-backend/docs/TRD-v3.md`.
+- **Section 3** sets measurable targets (FQA-xx). **Sections 4–6** describe the architecture and the
+  folder layout. **Section 7** is the core: authentication, cache and real-time sync. **Section 8** is
+  the UI: layout, RTL/LTR, rich text and the virtualized timeline. **Section 9** is the coding-agent
+  workflow and the verification loop. **Section 10** covers environments, security and handover.
+- **Section 11** lists the changes that the backend and the platform must make for the web app, and
+  **section 13** lists the decisions (FE-ADR-xxx).
+- Milestone numbers (F0–F10, W1–W3) come from the
+  [Phase 1 development guide](Lalo_frontend_Phase_1_development_guide_v2.md).
+- Versions are the current stable lines on 16 December 2026 (checked on the npm registry). Pin exact
+  versions in `package.json`; Renovate proposes updates later.
+- Simple English: short sentences, one idea per sentence. The future front-end team may include
+  non-native speakers, like the product's users.
+
+---
+
+## 1. Purpose and scope
+
+### 1.1 In scope
+
+The browser client for everything that the Phase 1 backend offers:
+
+| Area | PRD requirements | Web app milestone |
+| --- | --- | --- |
+| Sign-up, sign-in, sign-out, session end | ID-01…ID-05, ID-07, ID-08, ID-12 | F1 |
+| Profile, organizations, organization switch | USR-01…USR-05, ORG-01, ORG-02 | F2 |
+| Members, roles, remove, leave; invitations and the invitation link | ORG-03…ORG-10, ID-11, ID-13 (audit log in F9) | F3 |
+| Direct messages: list, history, send, edit, delete, read state | CHT-01…CHT-15 | F4 |
+| Real-time delivery and recovery | CHT-05, CHT-09, CHT-11, GRP-13, ID-11 | F5 |
+| Groups | GRP-01…GRP-19 | F6 |
+| Markdown formatting in the composer | CHT-04 | F7 |
+| Member and message search | SRC-01…SRC-09 | F8 |
+| Account lifecycle and admin screens | USR-06, USR-07, ID-13, ORG-13 | F9 |
+| Hardening and handover | NFR-01…NFR-15 (client side) | F10 |
+
+### 1.2 Out of scope (Phase 1)
+
+- Mobile apps, push notifications, service workers and offline mode.
+- Files, images, reactions, mentions, threads, typing and presence (PRD non-goals, CHT-17/18 are Could).
+- Server-side rendering. A back-end-for-frontend (BFF) — see FE-ADR-002.
+- Enterprise SSO screens (Phase 3).
+
+### 1.3 Backend status that this plan depends on
+
+The web app follows the backend. On 16 December 2026 the backend has:
+
+| Backend milestone | Content | Status | Web app impact |
+| --- | --- | --- | --- |
+| 6–10 | Profile, authorization, organizations, invitations, isolation | Done locally | F1–F3 can use the real API now |
+| 11–12 | DMs over REST, list, read state, edit, delete | Done locally | F4 can use the real API now |
+| 13 | Real-time delivery | In progress (PR 0 done) | F5 starts against mocked WebSockets, then integrates |
+| 14–15 | Groups and group events | Not started | F6 starts with mocks of the TRD 9.3 examples |
+| 16–17 | Search | Not started | F8 waits for the response shape (FQ-09) |
+| 18–21 | Operations, observability, lifecycle, product gate | Not started | F9 waits for USR-06/07 endpoints |
+
+**Rule:** the web app never invents an endpoint or a field. When a needed contract is missing, the
+milestone plan records an open question for the backend, and the code uses a mock that follows the
+backend TRD text exactly.
+
+---
+
+## 2. System context
+
+```mermaid
+flowchart LR
+    U[Person in a browser] -->|HTTPS| E[Edge Gateway<br/>Traefik]
+    E -->|static files| W[Web app files<br/>index.html, assets, config.json]
+    E -->|/v1/* REST + WebSocket| B[Lalo Backend]
+    U -->|OIDC pages, token endpoint| K[Keycloak realm lalo]
+    B -->|JWT validation| K
+```
+
+- The web app is static files: `index.html`, hashed JavaScript and CSS, and one runtime file
+  `config.json` per environment (FE-ADR-008).
+- The browser talks to three things only: the web app origin, the API (same origin, FE-ADR-009) and
+  Keycloak. No CDN, no third-party script, no analytics service (PRD C1, NFR-11).
+- The browser is an OIDC **public client** (`lalo-web`) with Authorization Code + PKCE (S256)
+  (backend TRD 12.1, FE-ADR-002).
+
+---
+
+## 3. Quality attribute targets
+
+Targets for the client. The server targets (NFR-01, NFR-02) are in the backend TRD. "Low-end
+device" means: Chrome DevTools CPU throttling 4×, "Fast 4G" network, 4 GB RAM Android phone
+class. Lab numbers come from Playwright performance checks in F10.
+
+| ID | Quality | Target | Checked by |
+| --- | --- | --- | --- |
+| FQA-01 | Load size | Entry JavaScript ≤ 170 KiB gzip; each lazy chunk ≤ 170 KiB; all JavaScript ≤ 450 KiB; CSS ≤ 30 KiB | `npm run check:bundle` (every verify) |
+| FQA-02 | Start time | Signed-in user sees the conversation list ≤ 2.5 s (LCP) on a low-end device, warm Keycloak session | F10 lab test |
+| FQA-03 | Input | Typing in the composer never blocks a frame > 50 ms; INP ≤ 200 ms (p75 in the lab) | F10 lab test |
+| FQA-04 | Timeline | 10,000 loaded messages scroll at 60 fps on a desktop and ≥ 45 fps on a low-end device; ≤ 80 rows in the DOM | e2e (row count), F10 lab test |
+| FQA-05 | Memory | JS heap ≤ 150 MB after 1 hour, 20 conversations opened, 2,000 pushed messages | F10 lab test (Chromium) |
+| FQA-06 | Real-time render | A pushed message is on screen ≤ 100 ms after the frame arrives (client part of NFR-02) | F5 test with `page.clock` |
+| FQA-07 | Recovery | After close code 1012: connected again and reconciled ≤ `reconnectAfterMs` + 3 s | F5 e2e |
+| FQA-08 | Correctness | A message is never shown twice, never lost, never out of `seq` order, after retries, reconnects and duplicate events | F4/F5 unit + e2e tests |
+| FQA-09 | Accessibility | WCAG 2.2 AA. Zero axe violations on every covered screen and state, in LTR and RTL; keyboard-only flows work | every e2e test, F10 manual audit |
+| FQA-10 | Security | OWASP ASVS L2 client controls; CSP without `unsafe-inline` or `unsafe-eval`; one HTML sink (`SafeHtml`) | lint, e2e CSP check, F10 review |
+| FQA-11 | Browsers | Last 2 versions of Chrome, Edge, Firefox, Safari (macOS, iOS), Firefox ESR; Samsung Internet current | Playwright matrix (nightly), F10 |
+| FQA-12 | Developer onboarding | Clone → running design preview ≤ 15 min; → signed in against the local backend ≤ 30 min (after the backend runs) | local setup guide |
+| FQA-13 | Verification time | `npm run verify` ≤ 5 min on a laptop | measured in each PR report |
+
+---
+
+## 4. Architecture overview
+
+### 4.1 Style
+
+One React single-page application (FE-ADR-001), built by Vite into static files. Code is grouped by
+**feature** (vertical slices), with a small **shared** layer below and an **app** layer on top.
+
+```mermaid
+flowchart TB
+    subgraph APP["app/ — boot, router, providers, route pages, error boundaries"]
+    end
+    subgraph FEAT["features/ — auth, organizations, members, invitations, conversations, timeline, composer, realtime, groups, search, preferences"]
+    end
+    subgraph SHARED["shared/ — api client, config, content (Markdown + SafeHtml), i18n, lib (ids, seq, backoff, storage, datetime), ui primitives"]
+    end
+    APP --> FEAT --> SHARED
+    APP --> SHARED
+```
+
+### 4.2 Runtime building blocks
+
+```mermaid
+flowchart LR
+    subgraph Browser tab
+        AS[AuthSession<br/>tokens, refresh, Web Lock] --> API[API client<br/>openapi-fetch + middleware]
+        API --> QC[(TanStack Query cache)]
+        RT[RealtimeClient<br/>ticket, WebSocket, backoff] --> DISP[Event dispatcher<br/>validate, dedupe, buffer]
+        DISP -->|pure reducers| QC
+        RT -->|ticket POST| API
+        QC --> UI[React UI<br/>hooks with select]
+        UI -->|mutations| API
+        AS -. storage event .- OT[(Other tabs)]
+    end
+```
+
+| Block | Lives | Owns | Talks to |
+| --- | --- | --- | --- |
+| AuthSession | `features/auth` (plain TypeScript, outside React) | token set, refresh schedule, cross-tab lock, session end | Keycloak, storage, API client (as token source) |
+| API client | `shared/api` | typed REST calls, auth header, 401 retry, Problem Details → `ApiError` | backend `/v1` |
+| Query cache | TanStack Query `QueryClient` | **all** server data | API client (queries, mutations), reducers |
+| RealtimeClient | `features/realtime` (plain TypeScript) | connection state machine, tickets, reconnect, liveness | API client (ticket), WebSocket |
+| Event dispatcher | `features/realtime` | parse, validate, dedupe, buffer, route events | reducers in `features/*/model` |
+| UI | `app`, `features/*/ui` | rendering, local UI state, URL state | hooks only |
+
+### 4.3 Boot sequence
+
+1. **Capture the invitation fragment** (first import of `main.tsx`, section 10.5).
+2. **Start i18n** with the stored or browser language; set `<html lang dir>` (section 8.10).
+3. **Load `/config.json`** and validate it; on failure show a static error screen (section 10.2).
+4. **Restore the auth session** (F1): handle `/callback`; read the shared token set; refresh if needed.
+5. **Render** the router. Signed out → start page. Signed in → `GET /v1/me` (creates the profile on
+   first use, backend TRD 8.1), then the app shell.
+6. **Start the RealtimeClient** after `GET /v1/me` succeeds (F5).
+
+---
+
+## 5. Technology stack
+
+| Concern | Choice | Version (16 Dec 2026) | License | Why | FE-ADR |
+| --- | --- | --- | --- | --- | --- |
+| Language | TypeScript, strict | 5.9 | Apache-2.0 | Types catch contract drift. 5.9, not 6/7: typescript-eslint and openapi-typescript do not support 6.1+/7 yet. Move to TS 7 (native, faster) when they do. | 001 |
+| UI | React | 19.3 | MIT | Largest hiring pool; mature ecosystem | 001 |
+| Build | Vite (Rolldown) + `@vitejs/plugin-react` | 8.4 / 6.3 | MIT | Fast dev server, small builds, no framework lock-in | 001 |
+| Routing | React Router, data mode | 8.5 | MIT | Familiar to most React developers; lazy routes; error elements | 011 |
+| Server state | TanStack Query | 5.108 | MIT | Cache, dedupe, retries, invalidation, devtools | 003 |
+| Lists | TanStack Virtual | 3.15 | MIT | Dynamic row heights, end anchoring for chat (`anchorTo: 'end'`, `followOnAppend`) | 003 |
+| Styling | Tailwind CSS v4 (`@tailwindcss/vite`) | 4.3 | MIT | CSS-first tokens, logical utilities, `rtl:`/`ltr:` variants | 007 |
+| Composer | Lexical (extension API) | 0.54 | MIT | Accessible contenteditable, IME support, per-paragraph `dir="auto"` | 006 |
+| Markdown | markdown-it (`html: false`) | 15.1 | MIT | Fast, configurable subset | 005 |
+| Sanitizer | DOMPurify | 3.5 | MPL-2.0 OR Apache-2.0 (we use Apache-2.0) | Proven XSS sanitizer | 005 |
+| OIDC | oidc-client-ts | 3.5 (added in F1) | Apache-2.0 | Standard PKCE code flow, refresh grant, end session | 002 |
+| API types | openapi-typescript + openapi-fetch | 7.13 / 0.17 | MIT | Types generated from `contracts/openapi.json`; tiny runtime | 012 |
+| Runtime checks | zod (`zod/mini`) | 4.6 | MIT | Validates config and WebSocket events; small bundle | 015 |
+| IDs | uuid (`v7`) | 14.0 | MIT | UUIDv7 for `clientMessageId` and `Idempotency-Key` | — |
+| i18n | i18next + react-i18next | 27.2 / 18.0 | MIT | Plurals, interpolation, typed keys | 014 |
+| Unit and component tests | Vitest + jsdom + Testing Library | 5.1 / 31.3 / 16.3 | MIT | Same transform pipeline as Vite | 013 |
+| End-to-end tests | Playwright + `@axe-core/playwright` | 1.66 / 4.14 | Apache-2.0 / MPL-2.0 | Real browsers; `routeWebSocket`, `clock`, network routing, axe | 013 |
+| Lint and format | ESLint 9 (flat) + typescript-eslint + react-hooks + jsx-a11y; Prettier + Tailwind plugin | 9.39 / 8.76 / 3.10 | MIT | Guardrails as code (section 9.2) | — |
+
+ESLint 9, not 10: `eslint-plugin-jsx-a11y` does not support ESLint 10 yet.
+
+---
+
+## 6. Module and folder layout
+
+### 6.1 Folders
+
+```text
+lalo-web-app/
+  AGENTS.md, CLAUDE.md          rules for coding agents (section 9.2)
+  index.html                    no inline scripts (CSP)
+  public/config.json            runtime configuration for local development (section 10.2)
+  config/                       security headers, license policy, bundle budget
+  contracts/                    copies of backend api/openapi.json and api/realtime/**
+  docs/                         this TRD, changelog, guides, docs/plans/f<N>_prs.md
+  e2e/                          Playwright tests; e2e/support/ fixtures (t(), axe, CSP guard)
+  scripts/                      verify, license check, RTL check, bundle check, contract sync
+  src/
+    main.tsx                    boot sequence (4.3)
+    app/                        router, providers, route pages, error boundaries, boot/
+    features/
+      auth/                     F1: AuthSession, token store, refresh coordinator, /callback
+      organizations/            F2: org list, switcher, create, settings
+      profile/                  F2: own profile
+      members/                  F3: member list, roles, remove, leave
+      invitations/              F3: manage invitations, /invite flow
+      conversations/            F4: conversation list model, DM open, read state
+      timeline/                 F4: timeline window model, virtualized Timeline UI
+      composer/                 F4/F7: Lexical composer, send pipeline
+      realtime/                 F5: transport/, event schemas, dispatcher, close policy
+      groups/                   F6: create, members, add/remove/leave/rename, system messages
+      search/                   F8
+      admin/                    F9: audit log, account deletion, data export
+      preferences/              UI language (F0), theme later
+    shared/
+      api/                      client, Problem Details, models, retry policy, query keys, generated/
+      config/                   runtime config schema, loader, provider
+      content/                  Markdown → SafeHtml (the only HTML sink)
+      i18n/                     i18next setup, direction rules, locales/en.json, fa.json
+      lib/                      ids, seq, backoff, storage, datetime
+      ui/                       design-system primitives (Button, Dialog, Avatar, ...)
+    mocks/                      sample data for /dev/preview and tests
+    styles/app.css              Tailwind v4 entry and tokens
+    test/setup.ts               Vitest setup
+```
+
+### 6.2 Dependency rules (checked by ESLint on every run)
+
+| Rule | Why | How it is enforced |
+| --- | --- | --- |
+| A feature is imported only through its `index.ts` | Each feature has a small public API; internals can change | `no-restricted-imports` on `@/features/*/*` |
+| `shared/` never imports `features/`, `app/` or `mocks/` | Shared code stays generic and reusable | `no-restricted-imports` in `src/shared/**` |
+| No `../../` imports | Paths show the layer (`@/shared/...`) | `no-restricted-imports` |
+| `model/` is pure TypeScript | Logic is testable without a DOM or React | review + convention; F2 adds a lint rule for `model/**` (no `react` imports) |
+| Only `features/realtime/transport/` opens a WebSocket | One owner for connection state | `no-restricted-syntax` |
+| Only `shared/api/` calls `fetch` | One place for auth, retries, errors | `no-restricted-globals` |
+| Only `shared/lib/storage.ts` touches Web Storage | Storage inventory stays complete (10.7) | `no-restricted-globals` / `-properties` |
+| Only `shared/content/SafeHtml.tsx` writes HTML | One audited XSS sink (10.6) | `no-restricted-syntax` |
+
+### 6.3 Anatomy of a feature
+
+```text
+features/conversations/
+  index.ts                  public API: hooks, components, types
+  model/                    pure TS: types, reducers (apply events), selectors, key helpers
+    conversation-list.ts
+    conversation-list.test.ts
+  api/                      TanStack Query: queryOptions(), mutations; calls shared/api client
+    queries.ts
+  ui/                       React components; read data only through hooks
+    ConversationList.tsx
+    ConversationList.test.tsx
+```
+
+### 6.4 Naming
+
+- Files: `kebab-case.ts` for modules, `PascalCase.tsx` for components. Tests sit next to the file:
+  `*.test.ts(x)`.
+- Hooks: `useXxx`. Query option factories: `xxxQuery(...)`. Mutations: `useXxxMutation()`.
+- Test names start with the requirement ID when there is one: `CHT-07: ...`, `FQA-08: ...`.
+
+---
+
+## 7. State, cache and real-time sync
+
+This section answers one question: how do authentication, the TanStack Query cache and the WebSocket
+consumer fit together, so that the screen is always correct after retries, reconnects, deploys and
+membership changes?
+
+### 7.1 Who owns which state
+
+| State | Owner | Lives in | Notes |
+| --- | --- | --- | --- |
+| Tokens and session | `AuthSession` (F1) | `localStorage` key `lalo.auth.v1` (shared by tabs) + memory | Only the auth feature reads it (7.2) |
+| Server data (profile, orgs, members, conversations, messages, search) | TanStack Query | memory only | **The only copy.** Never copied into `useState` or context |
+| Pending sends (not yet confirmed) | Send pipeline (F4) | TanStack mutation state + timeline `pending` list | Lost on reload in Phase 1; `beforeunload` warns |
+| Connection state | `RealtimeClient` (F5) | memory; UI reads it with `useSyncExternalStore` | `idle`, `connecting`, `live`, `reconnecting`, `offline`, `stopped` |
+| URL state | React Router | address bar | current org, conversation, `?seq=`, search query |
+| UI state | components | `useState` | open dialogs, input values, scroll position |
+| Drafts | composer (F7) | memory, per conversation | Never persisted except during a forced re-sign-in (7.2.6) |
+| Preferences | `preferences` | `localStorage` `lalo.ui.locale`; profile `locale` after F2 | Not personal data |
+
+### 7.2 Authentication: Keycloak OIDC with PKCE
+
+#### 7.2.1 Facts from the backend
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Client | `lalo-web`, public, Authorization Code + PKCE `S256`, no implicit, no password grant | backend TRD 12.1, realm file |
+| Access token | 5 minutes (`accessTokenLifespan: 300`), audience `lalo-api` | backend TRD 12.1 |
+| Refresh token | **Rotated on every use** (`revokeRefreshToken: true`, `refreshTokenMaxReuse: 0`). Reuse is a replay and is rejected | backend TRD 12.1 |
+| Session | 7 days idle, 30 days maximum, no Remember Me, no `offline_access` | PRD ID-03, Q6 |
+| Clock skew on the server | 30 s | backend TRD 12.2 |
+| Local issuer | `http://localhost:8180/realms/lalo` (never `127.0.0.1`) | backend TRD 14.7 |
+| Local redirect | `http://127.0.0.1:3000/callback` | realm file |
+
+#### 7.2.2 The multi-tab problem
+
+Refresh tokens rotate. If two tabs hold the **same** refresh token and both refresh, Keycloak accepts
+the first request and rejects the second as a replay. Depending on the realm settings, it can also end
+the whole session. Two tabs can also not keep **separate** refresh chains, because Keycloak tracks the
+current refresh token per client session, not per tab. So:
+
+1. All tabs share **one** token set, in one place that every tab reads at the moment it needs it.
+2. At most **one** refresh runs at a time **across all tabs** of the browser profile.
+3. A tab that wakes up after being frozen must re-read the shared token set before it refreshes.
+
+#### 7.2.3 Design (FE-ADR-002)
+
+- **Library:** `oidc-client-ts` `UserManager` for the protocol: discovery, PKCE `S256`, state and nonce,
+  code exchange, refresh grant (`signinSilent()` uses the refresh token when one exists), end session.
+  Turn off its own timers (`automaticSilentRenew: false`, `monitorSession: false`), because they do not
+  coordinate across tabs.
+- **Shared token set:** `userStore: new WebStorageStateStore({ store: localStorage })` behind the
+  `shared/lib/storage` wrapper, key `lalo.auth.v1`. Every tab reads it at the moment of use. A tab
+  learns about changes from the `storage` event and updates its in-memory copy.
+- **Cross-tab single flight:** every refresh runs inside
+  `navigator.locks.request('lalo:auth:refresh', { mode: 'exclusive' }, ...)` (Web Locks API: Chrome 69,
+  Firefox 96, Safari 15.4). Inside the lock the tab **re-reads** the token set. If another tab already
+  refreshed (the access token has more than 60 s left), it uses that and does not call Keycloak.
+- **In-tab single flight:** concurrent callers of `getAccessToken()` in one tab share one promise.
+- **Schedule:** refresh when the access token has ≤ 60 s left, plus a random 0–10 s jitter so tabs do
+  not line up. With a 300 s token that is about every 4 minutes. Timers are throttled in background
+  tabs, so `getAccessToken()` also checks the expiry before every request, and the
+  `visibilitychange`/`online` events trigger a check.
+- **Expiry time:** compute it from `expires_in` at the time the response arrives (`oidc-client-ts`
+  stores `expires_at`), not from the JWT `exp` against the local clock. A wrong local clock then does not
+  matter.
+- **401 from the API:** the API middleware forces one refresh (single flight) and retries the request
+  **once**. A second 401 ends the session.
+
+```mermaid
+sequenceDiagram
+    participant A as Tab A
+    participant B as Tab B
+    participant L as Web Lock "lalo:auth:refresh"
+    participant S as localStorage lalo.auth.v1
+    participant K as Keycloak
+    A->>L: request lock
+    B->>L: request lock (waits)
+    L-->>A: granted
+    A->>S: read token set (60 s left)
+    A->>K: refresh_token grant (RT1)
+    K-->>A: AT2, RT2
+    A->>S: write AT2, RT2 (storage event to B)
+    A->>L: release
+    L-->>B: granted
+    B->>S: read token set: AT2 has 290 s left
+    B->>L: release (no Keycloak call)
+```
+
+#### 7.2.4 Flows
+
+| Flow | Steps |
+| --- | --- |
+| Sign in | Save the current path (`returnTo`, same-origin path only) in the OIDC `state`. `signinRedirect()`. Keycloak page. Back on `/callback`: `signinRedirectCallback()`, then `replaceState` to `returnTo`. |
+| Sign up | Same, with `extra_query_params: { prompt: 'create' }` (Keycloak opens the registration page). Verify in F1; fallback: the "Register" link on the Keycloak sign-in page. |
+| First API call | `GET /v1/me`. The backend creates the profile on first use (backend TRD 8.1). Handle `403 EMAIL_NOT_VERIFIED` and `409 PROFILE_EMAIL_CONFLICT` with dedicated screens. |
+| Sign out | Stop the RealtimeClient, clear the query cache, remove `lalo.auth.v1` (other tabs see the `storage` event and sign out too), then `signoutRedirect({ id_token_hint })` to Keycloak's end-session endpoint with `post_logout_redirect_uri = /signed-out`. |
+| Open a new tab | Read the shared token set. Valid → render at once. Missing → start page with "Sign in". |
+| Reload with an expired access token | Refresh inside the lock before the first API call. |
+
+#### 7.2.5 Session end
+
+The session ends when Keycloak rejects a refresh with `invalid_grant`, when the API returns a second
+401, when the WebSocket closes with `4001 SESSION_REVOKED`, or when another tab signs out. Causes: 7
+days idle, the 30-day maximum, sign-out in another tab or device, password change, account disabled
+by an operator (ID-12), or a detected replay.
+
+What the app does, in this order:
+
+1. Stop the RealtimeClient (no reconnect).
+2. Cancel queries, clear the query cache (no data of the old session stays in memory).
+3. Remove `lalo.auth.v1` (all tabs follow).
+4. Keep `returnTo` and the current composer draft in `sessionStorage` (`lalo.reauth.v1`, 10 minutes)
+   so the user continues after signing in again.
+5. Show "Your session ended. Sign in again." with a button. No automatic redirect loop.
+
+#### 7.2.6 Why not a BFF now
+
+The backend TRD 12.1 says "Web clients (later): use a back-end-for-frontend (BFF) that keeps tokens out
+of the browser. We decide this in the web app project." FE-ADR-002 decides: **public browser client in
+Phase 1**, because a BFF adds a server component to build, run and secure (backend principle P1), and the
+main risk (XSS) is controlled by CSP, one HTML sink and DOMPurify. The design keeps the BFF option open:
+only `features/auth` and the API middleware know about tokens. Moving to a BFF later changes those two
+places (cookies instead of bearer tokens) and the WebSocket ticket request. **Security must approve
+this decision (FQ-06)** and the backend TRD 12.1 gets a changelog entry (BC-06).
+
+### 7.3 API client
+
+- **Types:** `npm run api:generate` turns `contracts/openapi.json` into
+  `src/shared/api/generated/lalo-api.d.ts` (path-based types; the backend `operationId`s are not stable
+  before backend milestone 21, so we do not use them). `npm run verify` fails if the file is stale.
+- **Strict models:** the backend OpenAPI has no `required` lists yet, so every response field is
+  optional in the generated types. `shared/api/models.ts` makes always-present fields required, model by
+  model (`Message`, `Conversation`, ...). Remove it when the backend fixes FQ-03.
+- **Client:** one `openapi-fetch` client (`createApiClient`). Middleware order: (1) bearer token from
+  `AuthSession` (never on `GET /v1/invitations/{token}`), (2) on 401: refresh once and retry once, (3)
+  timeout 20 s (`AbortSignal.timeout`).
+- **Errors:** `unwrap()` returns data or throws `ApiError` with `status`, `code`, `traceId`,
+  `fieldErrors`, `retryAfterMs`. Status 0 = network error. UI code decides by `code` (backend TRD 9.5)
+  and shows translated text (`errors.<CODE>` keys), never the server `title`.
+- **Base URL:** `apiBaseUrl` from `config.json`; `/` means same origin (FE-ADR-009).
+- **Never log** request URLs that contain tokens (`/v1/invitations/{token}`), request bodies or response
+  bodies.
+
+**Retry rules**
+
+| Request | Automatic retry | Notes |
+| --- | --- | --- |
+| GET | Network error, 408, 429, 5xx: up to 3 times, jittered backoff, at least `Retry-After` | `shouldRetryQuery` / `queryRetryDelay` |
+| POST message (`/messages`) | Network error, timeout, 5xx, 503: up to 5 attempts over about 60 s, **same `clientMessageId`** | the database deduplicates (CHT-07) |
+| POST with `Idempotency-Key` (org create, invite, resend, group create, add members) | Network error, timeout, 5xx; `409 IDEMPOTENCY_KEY_IN_USE` after `Retry-After: 1` | **same key** for every retry of one user action |
+| PATCH message (edit), DELETE message, PUT read | Network error, 5xx: up to 3 | naturally idempotent (backend TRD 8.3) |
+| POST DM open (`/direct`) | Network error, 5xx: up to 3 | get-or-create, safe to repeat |
+| POST realtime ticket | Never by the API layer | the RealtimeClient decides (7.8) |
+| Any 4xx except 408/409-in-use/429 | Never | show the error |
+| 429 on any request | After `Retry-After` | message sends share one quota (10/s, 300/min) |
+
+### 7.4 Query keys and cache rules
+
+All keys come from one factory, `src/shared/api/query-keys.ts` (F2). Every organization key starts
+with `['org', orgId]`, so `queryClient.removeQueries({ queryKey: ['org', orgId] })` removes all data of
+an organization in one call (membership loss, 7.9).
+
+| Key | Data | staleTime | Updated by |
+| --- | --- | --- | --- |
+| `['me']` | profile + memberships | 60 s | REST; `membership.removed`; `session.ready` |
+| `['orgs']` | my organizations (cursor pages) | 60 s | REST; membership events |
+| `['org', orgId]` | organization detail with my role | 60 s | REST |
+| `['org', orgId, 'members', filter]` | member pages | 30 s | REST; invalidated after role/remove/leave |
+| `['org', orgId, 'invitations', filter]` | invitation pages (Owner/Admin) | 30 s | REST |
+| `['org', orgId, 'conversations']` | **conversation list state** (7.5) | ∞ (kept fresh by events) | REST page 1 on load and reconcile; reducers |
+| `['org', orgId, 'conversation', id]` | conversation detail | 30 s | REST; reducers |
+| `['org', orgId, 'conversation', id, 'timeline']` | **timeline window** (7.6) | ∞ (kept fresh by events) | REST pages; reducers; gap fill |
+| `['org', orgId, 'conversation', id, 'members']` | group members (F6) | 30 s | REST; group events |
+| `['org', orgId, 'search', 'members', q]` | member search (F8) | 30 s | REST |
+| `['org', orgId, 'search', 'messages', params]` | message search (F8) | 0 | REST |
+| `['org', orgId, 'audit-log']` | audit pages (F9) | 30 s | REST |
+| `['invitation-preview']` | public preview; **the token is never part of the key** | 0, `gcTime: 0` | REST |
+
+**Rules**
+
+- `refetchOnWindowFocus: false` globally. Freshness comes from real-time events and from the
+  reconciliation after every `session.ready` (7.8). Turning it on causes request storms when people switch
+  tabs.
+- Read-mostly lists (members, invitations, audit log, org list) use `useInfiniteQuery` with `nextCursor`.
+- Lists that real-time events change (conversation list, timeline) are **one cache entry each** with an
+  explicit state object, changed only through pure reducers in `features/*/model/` via
+  `queryClient.setQueryData`. Infinite-query pages are hard to re-sort, gap-fill and trim; an explicit
+  window is easier to test (FE-ADR-003).
+- Components read with `select` so they re-render only when their slice changes.
+- **Memory bounds:** `gcTime` 5 minutes; at most 600 messages per timeline window (trim the side far
+  from the reader); at most 20 timeline entries (a query-cache subscriber removes the least recently used);
+  no persistence to disk in Phase 1 (privacy, simplicity).
+
+### 7.5 Conversation list model
+
+```ts
+interface ConversationListState {
+  readonly items: readonly Conversation[]; // sorted: lastMessageAt DESC NULLS LAST, id DESC
+  readonly nextCursor: string | null;
+  readonly loadedAt: number;
+}
+```
+
+| Operation | Rule |
+| --- | --- |
+| Load page 1 / load more | `GET /conversations?limit=50&cursor=`; merge by `id`; sort; keep `nextCursor` of the last page |
+| `upsert(conversation)` | Replace by `id` when the incoming data is newer (`lastSeq`, `lastReadSeq` by maximum); re-sort |
+| `applyMessageCreated(convId, message, meId)` | `lastSeq = max`, `lastMessageAt = message.createdAt`, `lastMessage` = preview; if sender is me: `lastReadSeq = max(lastReadSeq, seq)`; `unreadCount = lastSeq − lastReadSeq`; move to top. Unknown conversation → fetch its detail, then upsert |
+| `applyMessageUpdated/Deleted` | Update `lastMessage` only when its `id` matches and the version is newer |
+| `applyRead(convId, lastReadSeq)` | `lastReadSeq = max`; recompute `unreadCount` |
+| `remove(convId)` | On `CONVERSATION_NOT_FOUND`, `conversation.left` (F6), membership loss |
+| Reconcile | Fetch page 1, merge by id; drop items that page 1 says are gone only if they would be in page 1's range |
+
+Pages are live (backend TRD 9.2): a new message can move a conversation above the cursor. That is why
+merge is by `id` and reconcile always starts from page 1.
+
+### 7.6 Timeline window model
+
+One cached window per open conversation:
+
+```ts
+interface TimelineWindow {
+  readonly messages: readonly Message[];      // confirmed, sorted by seq ASC, unique by id
+  readonly hasOlder: boolean;                 // more history before messages[0]
+  readonly hasNewer: boolean;                 // false = the window touches the live end
+  readonly pending: readonly PendingMessage[]; // my unconfirmed sends, in send order
+  readonly highestSeq: Seq;                   // highest seq the client has seen for this conversation
+}
+interface PendingMessage {
+  readonly clientMessageId: ClientMessageId;
+  readonly text: string;
+  readonly createdAt: string;                 // local time, for display only
+  readonly state: 'sending' | 'retrying' | 'failed';
+  readonly error?: string;                    // ApiError code
+}
+```
+
+| Operation | API call | Rule |
+| --- | --- | --- |
+| Open | `GET /messages?limit=50` (newest first) | Reverse to ASC. `hasOlder = hasMore`. `hasNewer = false`. |
+| Load older (scroll near top) | `GET /messages?beforeSeq=<first seq>&limit=50` | Prepend. Trim the newest side over 600 → `hasNewer = true`. |
+| Load newer (when `hasNewer`) | `GET /messages?afterSeq=<last seq>&limit=50` | Append. Trim the oldest side over 600 → `hasOlder = true`. |
+| Jump to `seq` (search result, `?seq=`) | `GET ?beforeSeq=seq+1&limit=25` and `GET ?afterSeq=seq&limit=25` | Replace the window; scroll to the row; highlight it. |
+| `message.created` with `seq == last + 1` and `!hasNewer` | — | Append. |
+| `message.created` with `seq > last + 1` and `!hasNewer` | `GET ?afterSeq=<last>&beforeSeq=<seq>` (page forward, fixed `beforeSeq`) | Gap fill (backend TRD 8.4), then append. More than 5 pages → reset to the newest page and show "Jump to latest". |
+| `message.created` while `hasNewer` | — | Do not insert. Only `highestSeq = max`; the conversation list shows the unread count. |
+| `message.updated` / `message.deleted` | — | Replace by `id` only when `version` is higher. A deleted message keeps its row ("This message was deleted"); text becomes `null` and never comes back with a lower version. |
+| Send confirmed (`201`/`200`) | — | Remove the pending item by `clientMessageId`; insert the returned message by `seq` (dedupe by `id`). |
+
+The UI turns the window into rows (`TimelineRow`: day dividers, grouped messages, "new messages"
+marker, pending rows) with a memoized selector. Pending rows are always last.
+
+### 7.7 Sending a message (CHT-03, CHT-07, CHT-13)
+
+```mermaid
+sequenceDiagram
+    participant C as Composer
+    participant P as Send pipeline
+    participant Q as Query cache
+    participant B as Backend
+    participant R as RealtimeClient
+    C->>P: send(text)
+    P->>P: prepareMessageText(); clientMessageId = uuidv7() — ONCE
+    P->>Q: add pending {clientMessageId, text, sending}
+    P->>B: POST /messages {clientMessageId, text}
+    Note over P,B: network drop or timeout
+    P->>B: retry POST with the SAME clientMessageId
+    B-->>P: 200 stored message (deduplicated) or 201 new
+    P->>Q: remove pending; insert message by seq; update list summary
+    R-->>Q: message.created (echo to my other devices; dedupe by id)
+```
+
+Rules:
+
+1. Create `clientMessageId` with `newClientMessageId()` **before** the first attempt. Store it in the
+   pending item and in the mutation variables. A retry, an automatic resume after offline, and a manual
+   "Retry" all use the same value.
+2. Use one `useMutation` per conversation with `scope: { id: 'send:' + conversationId }`. TanStack
+   Query runs mutations with the same scope **one after another**, so messages keep the user's order even
+   when one needs retries.
+3. `networkMode: 'online'`: while the browser is offline the mutation pauses and resumes when it is
+   back.
+4. Automatic retries (7.3): up to 5 attempts, backoff 1, 2, 4, 8 s (+ jitter), at least `Retry-After`.
+   Then the row shows "Not sent. Retry · Delete". Retry reuses the ID; Delete removes the pending item
+   only.
+5. `409 PARTICIPANT_NOT_ACTIVE`: mark the row failed, disable the composer, show "This person is no longer
+   a member of this organization. You can still read your messages." (CHT-12).
+6. `404 CONVERSATION_NOT_FOUND`: remove the conversation (7.9).
+7. The WebSocket echo for my own message (`message.created`) has no `clientMessageId` (backend TRD 10.2).
+   It is inserted by `seq` like any message; when the HTTP response arrives, the pending item is removed
+   and the insert is deduplicated by `id`. A short overlap (echo before response) is accepted; the e2e
+   test checks that the final state has exactly one row.
+8. `beforeunload` warns when pending sends exist. Pending sends are not persisted across reloads in
+   Phase 1 (documented limitation).
+
+**Edit and delete** (CHT-14, CHT-15): optimistic update with rollback on error; `MESSAGE_DELETED` (409)
+on edit refreshes the row. **Mark as read** (CHT-11): when the conversation is visible
+(`document.visibilityState === 'visible'`, window focused), the window touches the live end and the
+newest row is on screen, send `PUT /read { lastReadSeq: newest seq }`, debounced 1 s, only when it is
+higher than the cached value. The response summary is merged by maximum.
+
+### 7.8 Real-time client (backend TRD 10, AsyncAPI in `contracts/realtime`)
+
+#### 7.8.1 Contract summary
+
+| Item | Value |
+| --- | --- |
+| Ticket | `POST /v1/realtime/tickets` (bearer, no body) → `{ ticket, expiresAt }`; 43 base64url chars, single use, 30 s; 10 per minute per user; `503 REALTIME_UNAVAILABLE` with `Retry-After: 1` when the server cannot store tickets |
+| Connect | `wss://<host>/v1/realtime?ticket=<ticket>`; the server checks `Origin` against an exact list |
+| Client frames | **None.** The client never sends data (close 1003/1009 if it does) |
+| Heartbeat | Server WebSocket **ping control frames** every 25 s; the browser answers with pong by itself. JavaScript cannot see pings. Two missed pongs → close `4004` |
+| First event | `session.ready` with `heartbeatIntervalMs` and `organizationIds`; nothing else arrives before it |
+| Event envelope | `{ type, eventId, orgId, occurredAt, data }`; `orgId` is `null` only for connection events |
+| Chat events (13) | `message.created`, `message.updated`, `message.deleted`, `conversation.created` (DIRECT), `conversation.read`, `membership.removed` |
+| Connection events | `session.ready`, `session.revoked`, `server.shutdown { reconnectAfterMs }` |
+| Group events (15) | `conversation.created` (GROUP), `conversation.joined`, `conversation.left`, `conversation.updated`, SYSTEM `message.created` |
+| Guarantees | Best effort: events can be **lost, repeated or reordered**. REST is the source of truth |
+
+**Naming note.** The request for this document used `message.posted` and `message.edited`. The backend
+contract names them `message.created` and `message.updated`. The web app follows the contract.
+
+#### 7.8.2 Connection state machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> idle
+    idle --> ticket: start() after GET /v1/me
+    ticket --> connecting: 200 ticket
+    ticket --> waiting: 429 / 503 / network (delay = max(Retry-After, backoff))
+    ticket --> stopped: session ended
+    connecting --> awaitingReady: open
+    connecting --> waiting: close before open (refused upgrade looks like 1006)
+    awaitingReady --> live: session.ready → reconcile (7.8.5)
+    awaitingReady --> waiting: no session.ready within 10 s → close
+    live --> waiting: close (policy 7.8.3) / offline / sleep detected
+    waiting --> ticket: timer fires and browser online
+    live --> stopped: 4001 or sign-out
+    waiting --> stopped: sign-out
+    stopped --> [*]
+```
+
+- Always a **fresh ticket** per connection attempt. Never reuse a ticket.
+- `attempt` counts failures in a row. It resets to 0 after 60 s in `live`.
+- The UI reads the state through `useSyncExternalStore(realtime.subscribe, realtime.getSnapshot)`.
+
+#### 7.8.3 Close codes and delays
+
+Implemented in `src/features/realtime/model/close-policy.ts` (F0, unit-tested).
+
+| Close | Meaning | Client action |
+| --- | --- | --- |
+| 1000, 1001, 1006, unknown | normal, going away, network lost, refused upgrade | reconnect with full-jitter backoff: `random(0, min(30 s, 1 s × 2^attempt))`, at least 250 ms |
+| 1011 `SERVER_ERROR`, 1013 `TRY_AGAIN_LATER`, 4004 `PONG_TIMEOUT`, 4005 `SLOW_CONSUMER` | server-side trouble | same backoff; always reconcile after reconnect |
+| **1012 `SERVICE_RESTART`** | rolling deploy | wait `reconnectAfterMs` from the `server.shutdown` event that came first (0–5 s, chosen by the server). If none arrived: random 0–5 s. Then a fresh ticket. Does not count as a failure. |
+| 4001 `SESSION_REVOKED` | account disabled, session ended | stop; session end flow (7.2.5) |
+| 4003 `TOO_MANY_SESSIONS` | more than 10 sockets for this user | retry every 60 s; banner "Lalo is open in too many tabs or devices" |
+| 1003, 1009 | the client sent data (a bug) | report; retry every 60 s |
+
+**Ticket rate limit.** 10 tickets per minute per user, shared by all tabs and devices. Full-jitter
+backoff keeps one tab far below that. On `429`, wait `Retry-After` (never less). A tab never asks for a
+ticket while `navigator.onLine === false`.
+
+#### 7.8.4 Liveness without application pings
+
+The browser hides ping frames, and a dead TCP connection can stay "open" for minutes after a laptop
+sleeps or the network changes. The client therefore watches:
+
+| Signal | Action |
+| --- | --- |
+| `offline` event | state `offline`; close the socket; no ticket requests |
+| `online` event | reconnect at once (attempt 0) |
+| Timer drift: a 5 s interval fires more than 30 s late | the device slept: close and reconnect (the server has already closed it) |
+| `visibilitychange` to visible after > 60 s hidden | reconcile (7.8.5) even when the socket looks live |
+| `freeze` / `resume` (Page Lifecycle) | treat `resume` like a wake-up |
+| No `session.ready` 10 s after `open` | close and reconnect |
+
+#### 7.8.5 Intake pipeline and reconciliation
+
+```mermaid
+flowchart LR
+    F["text frame"] --> J["JSON.parse"] --> V["zod/mini: envelope and type schema"]
+    V -->|invalid| X["drop and count"]
+    V --> D{"eventId seen?<br/>LRU of 2,000"}
+    D -->|yes| X2["drop"]
+    D -->|no| B{reconciling?}
+    B -->|yes| BUF["buffer in order"]
+    B -->|no| H["handler for the type"]
+    H --> R["pure reducer, then setQueryData or invalidate"]
+    BUF -->|after reconcile| H
+```
+
+On every `session.ready` (first connect and every reconnect), before going `live`:
+
+1. Start buffering events.
+2. Compare `organizationIds` with the cached memberships. For an organization that is gone: membership
+   loss (7.9). For a new one: invalidate `['me']` and `['orgs']`.
+3. For each organization that has an active (rendered) conversation list: fetch page 1 and merge (7.5).
+4. For each mounted timeline at the live end: gap fill with `afterSeq=<last seq>` (at most 5 pages, else
+   reset to the newest page); then refetch the visible range (`afterSeq = first visible − 1`,
+   `beforeSeq = last visible + 1`) because edits and deletes keep their `seq` and gap detection does not
+   see them (backend TRD 8.4).
+5. Mark inactive cached data stale (`invalidateQueries` without refetch): it reloads when a screen uses it.
+6. Replay the buffered events through the handlers (dedupe and version checks make this safe). Go `live`.
+
+**Fallback polling.** When the state is not `live` for more than 30 s (for example the backend returns
+503 for tickets during a Valkey outage), poll the active conversation list and the open timeline's newest
+page every 30 s. Stop when `live`.
+
+#### 7.8.6 Event handlers
+
+| Event | Cache effect |
+| --- | --- |
+| `session.ready` | reconcile (7.8.5) |
+| `message.created` | timeline: append / gap fill / ignore (7.6); list: `applyMessageCreated` (7.5); live region announces it when the conversation is not focused |
+| `message.updated` | timeline and list preview: replace when `version` is higher |
+| `message.deleted` | timeline: tombstone when `version` is higher; list preview: deleted label |
+| `conversation.created` (DIRECT) | fetch `GET /conversations/{id}`; `upsert` into the list |
+| `conversation.read` | `applyRead` with maximum (reads from my other devices only) |
+| `membership.removed` | membership loss for `orgId` (7.9) |
+| `session.revoked` | session end (7.2.5) |
+| `server.shutdown` | remember `reconnectAfterMs` for the coming 1012 |
+| `conversation.joined/left/updated`, SYSTEM `message.created` (F6, backend 15) | upsert / remove / update the conversation; system rows in the timeline |
+| Unknown `type` | ignore (log the type name at debug level only) |
+
+Contract tests (F5) validate sample frames against `contracts/realtime/schemas/*.json` with Ajv in
+Vitest, and parse the same frames with the zod/mini schemas, so both stay in step with the backend.
+
+### 7.9 Access loss and error codes
+
+| Signal | Action |
+| --- | --- |
+| `membership.removed` event, `403 NOT_A_MEMBER`, `404 ORGANIZATION_NOT_FOUND`, `organizationIds` without the org | `removeQueries(['org', orgId])`; invalidate `['me']`, `['orgs']`; if the user is in that org: go to the org picker with "You are no longer a member of {org}." (ID-11) |
+| `404 CONVERSATION_NOT_FOUND`, `conversation.left` | remove from the list and cache; if open: go to the org home with a notice (GRP-08) |
+| `403 EMAIL_NOT_VERIFIED` | "Verify your email address first." screen with a link to the Keycloak account page |
+| `409 PROFILE_EMAIL_CONFLICT` | "We could not set up your profile. Contact support." |
+| `429 RATE_LIMITED` | wait `Retry-After`; show "Too many requests. Wait and try again." only when a user action waits > 2 s |
+| `5xx`, network | retry rules (7.3); a non-blocking banner after the last retry, with the `traceId` |
+
+### 7.10 IDs, sequence numbers and time (FE-ADR-010)
+
+- **IDs** are UUID strings, compared as lowercase strings.
+- **Sequence numbers** are 64-bit integers on the server. The web app keeps them as JavaScript numbers,
+  exact up to 2^53 − 1 (9 × 10^15 messages per conversation, which will not happen). `toSeq()` checks
+  every value at the API and WebSocket boundary. An unsafe value is a contract error: drop the event and
+  reload over REST.
+- **Times** arrive as RFC 3339 UTC. Order always comes from `seq`, never from time (backend TRD 8.3).
+
+### 7.11 Dates and time zones
+
+Show times in the profile `timeZone` (USR-01) and UI language with `Intl.DateTimeFormat`; create the
+formatters once per (locale, time zone) (`shared/lib/datetime.ts`). Persian uses Persian digits through
+`Intl` automatically. Relative times ("5 minutes ago") use `Intl.RelativeTimeFormat`.
+
+---
+
+## 8. UI, layout, RTL/LTR and rich text
+
+### 8.1 Screens and routes
+
+URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must keep working.
+
+| Route | Screen | Milestone |
+| --- | --- | --- |
+| `/` | Start page (signed out) or redirect to the last organization | F0, F1 |
+| `/callback`, `/signed-out` | OIDC return; after sign-out or session end | F1 |
+| `/invite` (fragment `#<token>`) | Invitation preview → sign in or sign up → accept | F0 (capture), F3 |
+| `/orgs/new` | Create an organization | F2 |
+| `/o/:orgId` | App shell; empty state or last conversation | F2 |
+| `/o/:orgId/c/:conversationId` | Conversation; `?seq=<n>` opens near a message | F4, F8 |
+| `/o/:orgId/members`, `/o/:orgId/invitations` | Member list; invitations (Owner/Admin) | F3 |
+| `/o/:orgId/settings` | Organization settings (name, description, slug) | F2 |
+| `/o/:orgId/search?q=` | Message search | F8 |
+| `/o/:orgId/audit-log` | Security audit log (Owner/Admin) | F9 |
+| `/settings/profile` | Own profile, language, time zone, account | F2, F9 |
+| `/dev/preview` | Design preview with sample data (`features.devPreview` only) | F0 |
+
+### 8.2 Layout
+
+```text
+┌────────────┬──────────────────────────────────────────┬──────────────┐
+│ Org switch │ Conversation header (name, members, ...) │ Details      │
+│ Search     ├──────────────────────────────────────────┤ panel        │
+│ Groups     │ Timeline (virtualized)                    │ (members,    │
+│ DMs        │                                          │  group info) │
+│ ...        ├──────────────────────────────────────────┤ ≥ 1280 px    │
+│ Me, status │ Composer                                  │              │
+└────────────┴──────────────────────────────────────────┴──────────────┘
+   sidebar           main                                     optional
+```
+
+- Flexbox and grid follow the document direction: in RTL the sidebar is on the **right** without any
+  extra CSS. The e2e test checks it (`preview-shell.spec.ts`).
+- **< 768 px:** one pane at a time (list → conversation, with a back button that points in the reading
+  direction). **≥ 768 px:** sidebar + main. **≥ 1280 px:** optional details panel.
+- Use `h-dvh` (dynamic viewport height) so the composer stays above the phone keyboard.
+- Connection status shows as a thin banner above the timeline (`role="status"`).
+
+### 8.3 Tailwind CSS v4 rules (FE-ADR-007)
+
+- CSS-first: `src/styles/app.css` has `@import 'tailwindcss';` and the design tokens in `@theme`.
+  There is **no** `tailwind.config.js`. The Vite plugin `@tailwindcss/vite` builds it.
+- Semantic tokens only in components: `bg-canvas`, `bg-surface`, `bg-surface-muted`, `text-ink`,
+  `text-ink-muted`, `border-line`, `bg-accent`, `text-on-accent`, `ring-focus`, `bg-sidebar`, ... A raw
+  color is allowed only in `app.css` and in the avatar palette.
+- Forbidden v3 syntax (AI tools still write it): `@tailwind base/components/utilities`,
+  `tailwind.config.*`, `bg-opacity-*`, `text-opacity-*`, `theme()` in JavaScript, `darkMode: 'class'`.
+  Use `bg-accent/50` for opacity and `@custom-variant dark (...)` for a dark theme later.
+- **Logical utilities only:** `ms/me`, `ps/pe`, `start/end`, `text-start/end`, `border-s/e`,
+  `rounded-s/e/ss/se/es/ee`, `float-start/end`, `scroll-ms/me`. `npm run check:rtl` fails on physical
+  utilities (`ml-*`, `pr-*`, `left-*`, `text-left`, `border-l`, `rounded-tr-*`, ...) and on physical CSS
+  properties in `.css` files.
+- `rtl:` / `ltr:` variants only for **mirroring**: arrows, "send", "back", progress direction. Never
+  mirror logos, check marks, media controls or clocks.
+- Dark theme: not in Phase 1 (`color-scheme: light`). The token layer makes it a later change in
+  `app.css` only.
+
+### 8.4 Direction model
+
+| Level | Source | Implementation |
+| --- | --- | --- |
+| UI chrome (menus, layout, buttons) | UI language | `<html lang dir>` from `directionOf(locale)`; changes at runtime without reload |
+| User content (messages, names, group names, previews, search snippets) | the text itself | `dir="auto"` on the element; the browser uses the first strong character |
+| Lines inside one message | each line | `white-space: pre-wrap` + `unicode-bidi: plaintext` + `text-align: start` on `<p>` and `<pre>`: every line gets its own direction and alignment |
+| User content inside a UI sentence ("Sara added علی") | isolation | `<bdi>` around each interpolated name; i18n templates never concatenate names |
+| Code blocks | each line | `<pre dir="auto">` + `unicode-bidi: plaintext`, wrapping instead of horizontal scroll |
+| Inputs | the typed text | `dir="auto"` on text inputs and search; `dir="ltr"` on email, URL, slug and token inputs |
+| Composer | each paragraph | Lexical sets `dir="auto"` on top-level paragraphs (verified in Lexical 0.54 and by e2e) |
+| Numbers and dates | UI language | `Intl` formatters; Persian digits in `fa` |
+| Truncation | each element | `truncate` works per element direction; never truncate in JavaScript |
+
+Never derive content direction from the UI language. A Persian user writes English code; an English
+user gets Persian messages.
+
+### 8.5 Rich text: Lexical in, Markdown on the wire, DOMPurify out (FE-ADR-005, FE-ADR-006)
+
+The backend stores the message text exactly as written and does not render it (CHT-04). The wire format
+is **Markdown text**. Supported subset (CHT-04): bold, italic, strikethrough, inline code, code blocks,
+links. No headings, images, tables, raw HTML.
+
+```mermaid
+flowchart LR
+    subgraph Write
+        K["Keyboard, IME, paste"] --> L["Lexical editor<br/>plain text in F4<br/>Markdown shortcuts in F7"]
+        L -->|"getTextContent or convertToMarkdownString"| T["Markdown text"]
+    end
+    T -->|"POST clientMessageId + text"| S[("Backend")]
+    S -->|text| M["markdown-it<br/>html: false, subset rules"]
+    subgraph Read
+        M --> D["DOMPurify<br/>allowlist, safe URLs,<br/>rel and target, dir=auto"]
+        D --> C["LRU cache<br/>1,000 entries"]
+        C --> H["SafeHtml<br/>only HTML sink"]
+    end
+```
+
+**Write path (composer)**
+
+- **Level 1 (F0/F4, done):** `LexicalExtensionComposer` with `PlainTextExtension`, `HistoryExtension`,
+  `ClearEditorExtension`. Enter sends; Shift+Enter inserts a line break; `event.isComposing` (IME)
+  never sends. The extension object is defined at module scope (stable), or the editor resets.
+- **Level 2 (F7):** `RichTextExtension` + Markdown shortcuts with a **restricted transformer list**
+  (bold, italic, strikethrough, inline code, code block, link). Serialize with
+  `$convertToMarkdownString(TRANSFORMERS)` on send. Edit = load the Markdown back with
+  `$convertFromMarkdownString`.
+- **Paste:** plain text only in Phase 1 (`text/plain` from the clipboard). Pasted HTML never enters the
+  editor, so there is no HTML import path to attack. Rich paste later goes through DOMPurify first.
+- **Touch devices** (`(pointer: coarse)` without a hardware keyboard): Enter inserts a line break; the
+  Send button sends (F7).
+- **Limits:** the counter appears at 9,000 code points; Send is disabled above 10,000 or when the text is
+  blank by the server's rule (`prepareMessageText`, which mirrors backend TRD 12.7).
+
+**Read path (rendering)**
+
+- `markdown-it` with `html: false` (raw HTML shows as text), `linkify: true`, `breaks: false` (single
+  newlines stay `\n` and CSS shows them), only the rules of the subset enabled (`'zero'` preset +
+  `enable([...])`).
+- `DOMPurify` (private instance) with `ALLOWED_TAGS = p br strong em s code pre a`, `ALLOWED_ATTR = href
+  title dir target rel`, **no `class` or `style`** (a message must not use the app's CSS classes to draw
+  a fake dialog), URLs only `http:`, `https:`, `mailto:`. A hook adds `target="_blank" rel="noopener
+  noreferrer nofollow"` to links and `dir="auto"` to `p` and `pre`.
+- Results are cached by text in a bounded LRU (1,000 entries). Rendering is pure.
+- `SafeHtml` is the only component that uses `dangerouslySetInnerHTML`; it accepts only the branded type
+  `SanitizedHtml`. ESLint blocks every other HTML sink.
+- No link previews (unfurling) in Phase 1.
+
+### 8.6 Timeline virtualization (FE-ADR-003)
+
+| Concern | Rule |
+| --- | --- |
+| Library | `useVirtualizer` from `@tanstack/react-virtual` 3.15 |
+| Keys | `getItemKey` = message `id` (or `clientMessageId` for pending rows). Never the index. |
+| Dynamic heights | `ref={virtualizer.measureElement}` and `data-index` on every row; `estimateSize` is only a first guess from text length. Long messages, code blocks and wrapped lines never overlap (e2e test checks it). |
+| Start at the end | `virtualizer.scrollToEnd()` when a conversation opens |
+| Stay at the end | `followOnAppend: true` follows new rows when the reader is at the end. A `ResizeObserver` keeps the end pinned when the scroll area gets smaller (composer grows, phone keyboard). |
+| Older messages on top | `anchorTo: 'end'` keeps the row under the reader's eyes still when rows are prepended or measured |
+| Own sends | always scroll to the new own row |
+| Loading | `loadOlder()` when the first visible index < 10 and `hasOlder`; `loadNewer()` symmetric when `hasNewer` |
+| "New messages" | a pill when a message arrives and the reader is not at the end; click → `scrollToEnd()` |
+| Overscan | 8 rows |
+| Rows in DOM | ≤ 80 for any conversation size (e2e checks < 80 with 2,000 messages) |
+| Accessibility | the scroll area is a labelled `section` with `tabIndex=0`; rows are `<li>` with `aria-setsize`/`aria-posinset`; new messages are announced by a separate polite live region, not by the list (a live list would announce every row that scrolls into view) |
+| Later optimization | `directDomUpdates: true` (skip React re-renders on scroll) — measure in F10 first |
+
+### 8.7 Re-render discipline on low-end devices
+
+- Components subscribe to the **smallest** slice: `useQuery({ ..., select })`, structural sharing keeps
+  references stable when nothing changed.
+- Rows (`MessageRow`, `ConversationListItem`) are `memo` components. Their props are primitive values or
+  stable objects from the cache. No inline callbacks to rows: use one handler with `data-*` attributes or
+  a context.
+- One real-time event changes **one** cache entry; it must re-render only the affected rows. F5 adds a
+  Vitest test with `React.Profiler` that counts renders.
+- Connection state is an external store (`useSyncExternalStore`), read only by the status banner.
+- No global state library in Phase 1. React Compiler (auto-memoization) is evaluated in F10 with
+  measurements.
+
+### 8.8 Accessibility (WCAG 2.2 AA)
+
+- Landmarks: `nav` (conversations), `main`, labelled `section` for the timeline, `header` per pane.
+  "Skip to main content" link.
+- Every control is a real `button`, `a` or form element with an accessible name. Icon buttons have
+  `aria-label` from i18n.
+- Focus: visible ring (`ring-focus`), logical order, focus moves to the conversation heading on route
+  change, dialogs trap focus and return it.
+- Keyboard: `Alt+↑/↓` next/previous conversation (F4), `Esc` closes dialogs, `↑` in an empty composer
+  edits the last own message (F7).
+- Contrast: tokens meet 4.5:1 for text, 3:1 for UI parts. axe checks it in every e2e test, in LTR and RTL.
+- Motion: respect `prefers-reduced-motion` (no smooth scrolling then).
+- Manual checks in F10: VoiceOver (macOS, iOS) and NVDA (Windows) smoke tests of send, receive, and
+  invitation flows.
+
+### 8.9 Error boundaries
+
+| Level | Component | Catches | Shows |
+| --- | --- | --- | --- |
+| 1. Root | `RootErrorBoundary` | anything that escapes the router | full-page "Something went wrong" + Reload |
+| 2. Route | router `errorElement` (`RouteErrorPage`) | loader and render errors of a page | page-level message; 404 page |
+| 3. Feature | `FeatureErrorBoundary` (F2) around timeline, composer, details panel | errors inside one area | "This part could not load. Try again." — the rest of the app keeps working |
+| 4. Editor | Lexical `onError` | editor bugs | composer reset; draft kept when possible |
+
+Error reports contain the error name, the component area and the `traceId` of an API error. Never
+the message text, names, emails, tokens or full URLs (10.8).
+
+### 8.10 Internationalization (FE-ADR-014)
+
+- `i18next` + `react-i18next`, resources bundled (no network loading), typed keys
+  (`CustomTypeOptions`), so a wrong key is a compile error.
+- Phase 1 UI languages: **English** (source, simple English, NFR-15) and **Persian** (proves RTL from
+  day one). The product decides the final list (FQ-04).
+- Language choice: stored choice → profile `locale` (after F2) → `navigator.languages` → English.
+  Changing it updates `<html lang dir>` at once and `PATCH /v1/me { locale }` (F2).
+- Error messages come from `errors.<CODE>` keys; unknown codes fall back to the HTTP status family text.
+- Plurals use `Intl.PluralRules` (i18next `_one`, `_other` keys).
+- A unit test fails when locale files have different keys or different `{{variables}}`.
+
+---
+
+## 9. Coding-agent workflow and verification loop
+
+### 9.1 Repository layout for agents
+
+| File | Purpose |
+| --- | --- |
+| `AGENTS.md` | The single rule book for every agent (Codex reads it directly). |
+| `CLAUDE.md` | Imports `AGENTS.md` (`@AGENTS.md`) for Claude Code. Keep it two lines. |
+| `docs/TRD.md` + `docs/TRD-changelog.md` | The design and its history. |
+| `docs/plans/f<N>_prs.md` | One plan per milestone: steps, answers, PR reports. |
+| `contracts/` | The backend contracts. Agents read them instead of guessing. |
+| `src/mocks/sample-data.ts` | Deterministic sample data with RTL, code and long text. |
+
+Unlike `lalo-backend`, this repository **commits** `docs/` and `AGENTS.md`: they are the handover
+material for the future front-end team.
+
+### 9.2 Guardrails as code
+
+Rules that a tool enforces do not depend on an agent's memory.
+
+| Guardrail | Tool |
+| --- | --- |
+| Strict types, no unchecked index access, no enums or parameter properties | `tsc -b` (`tsconfig.app.json`) |
+| Module boundaries, single owners for `fetch`, WebSocket, storage, HTML | ESLint `no-restricted-*` (`eslint.config.js`) |
+| React hooks rules, accessibility lint | `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y` (strict) |
+| Logical CSS only | `npm run check:rtl` |
+| Generated API types match the contract | `npm run api:check` |
+| Licenses | `npm run check:licenses` |
+| Bundle budgets | `npm run check:bundle` |
+| Locale files in sync | Vitest `locales.test.ts` |
+| CSP holds, no console errors, axe clean | Playwright fixtures in `e2e/support/fixtures.ts` |
+| Formatting | Prettier with the Tailwind class sorter |
+
+### 9.3 Small-slice execution pattern
+
+1. **Plan first.** The agent reads `AGENTS.md`, this TRD, the contracts and the code, and writes
+   `docs/plans/f<N>_prs.md`. It stops. The owner answers the open questions in the file.
+2. **One step at a time.** The owner asks the agent to do (or explain) one step. Each step ends with
+   `npm run verify:fast` green.
+3. **Small pull requests:** about 400 changed lines or fewer, generated files excluded. One branch per
+   PR: `f<N>/pr<NN>`.
+4. **Tests in the same step** as the behavior. Pure logic first (reducers, state machines) with unit
+   tests; then the UI; then the e2e flow.
+5. **Report:** after each PR the agent adds a report to the plan file with the `npm run verify` table.
+6. **Explain.** Every plan step has *Why*, *Concepts*, *Files*, *Key code*, *Tests*, *How to check it
+   yourself*, *Common mistakes* (section 9.7).
+
+### 9.4 Verification commands
+
+| Command | Steps | Time (laptop) |
+| --- | --- | --- |
+| `npm run verify:fast` | format, typecheck, lint, RTL check, API types, licenses, unit tests | ~30 s |
+| `npm run verify` | the above + production build, bundle budget, e2e (Chromium, LTR + RTL) | ~1–2 min today; ≤ 5 min target (FQA-13) |
+| `npm run test:e2e:all` | e2e in Chromium, Firefox, WebKit, mobile viewport | nightly in CI |
+| `npm run test:integration` (F1) | e2e against the local backend + Keycloak (real sign-in, two users) | before a milestone is done |
+
+### 9.5 Test strategy: verify behavior, not pixels
+
+| Layer | Tool | What | Example |
+| --- | --- | --- | --- |
+| Pure logic | Vitest | reducers, state machines, policies, parsers, sanitizer | `close-policy.test.ts`, `markdown.test.ts` (XSS corpus) |
+| Hooks and components | Vitest + Testing Library + jsdom | rendering by role, user events, cache effects with a real `QueryClient` and a fake API | composer disables Send for blank text |
+| Contract | Vitest + Ajv (test-only) | sample events valid against `contracts/realtime/schemas`; zod/mini parsers accept the same | F5 |
+| E2E mocked | Playwright + `page.route()` + `page.routeWebSocket()` + `page.clock` | full flows against the production build with production CSP, LTR and RTL | reconnect after 1012 without duplicates |
+| E2E integration | Playwright against the local stack | real Keycloak sign-in, real REST and WebSocket, two browser contexts | Mehmet sends, Ines receives (F3 flow) |
+| Accessibility | `@axe-core/playwright` | WCAG 2.2 AA tags on every screen and state | every e2e test |
+| Performance | Playwright + CDP (CPU throttling), `PerformanceObserver` | long tasks, DOM size, heap | F10 |
+
+**Assertions an agent can make without looking at the screen**
+
+- DOM and ARIA: `getByRole('textbox', { name })`, `toBeInViewport()`, `toHaveAttribute('dir', 'auto')`,
+  `el.matches(':dir(rtl)')`, row counts, bounding boxes (no overlap, sidebar side).
+- Network: `page.on('request')` checks that a retry reused the `clientMessageId`, that no request URL
+  contains the invitation token, that the ticket was requested once per attempt.
+- WebSocket: the test **is** the server: `page.routeWebSocket('**/v1/realtime**', ws => ...)` sends
+  `session.ready`, events, `server.shutdown`, and closes with `ws.close({ code: 1012 })`.
+- Time: `page.clock.install()` / `runFor()` for token refresh at 4 minutes, backoff delays, debounce.
+- Storage and cache: `page.evaluate(() => localStorage...)`; in dev builds a test hook exposes
+  `queryClient` cache keys (never in production builds).
+
+**Example: reconnect after a rolling deploy (F5)**
+
+```ts
+test('FQA-07: reconnects after 1012 with a fresh ticket and no duplicates', async ({ page, t }) => {
+  const tickets: string[] = [];
+  await page.route('**/v1/realtime/tickets', (route) => {
+    const ticket = `t${tickets.length}`.padEnd(43, 'x');
+    tickets.push(ticket);
+    return route.fulfill({ json: { ticket, expiresAt: new Date(Date.now() + 30_000).toISOString() } });
+  });
+  const sockets: WebSocketRoute[] = [];
+  await page.routeWebSocket('**/v1/realtime**', (ws) => {
+    sockets.push(ws);
+    ws.send(JSON.stringify(sessionReady()));
+  });
+  await page.clock.install();
+  await openConversation(page, 'Ines');
+
+  sockets[0]!.send(JSON.stringify(serverShutdown({ reconnectAfterMs: 1_500 })));
+  await sockets[0]!.close({ code: 1012, reason: 'SERVICE_RESTART' });
+  await page.clock.runFor(1_600);
+
+  await expect.poll(() => sockets.length).toBe(2);
+  expect(new Set(tickets).size).toBe(2);                  // never reuse a ticket
+  sockets[1]!.send(JSON.stringify(messageCreated({ seq: 41, text: 'after deploy' })));
+  sockets[1]!.send(JSON.stringify(messageCreated({ seq: 41, text: 'after deploy' }))); // duplicate
+  await expect(page.getByText('after deploy')).toHaveCount(1);
+});
+```
+
+### 9.6 RTL and accessibility verification recipe
+
+- Every e2e test runs in two Playwright projects: `chromium-ltr` (`locale: en-US`) and `chromium-rtl`
+  (`locale: fa-IR`). The `t()` fixture returns the string of the project language.
+- Layout: compare bounding boxes (`sidebar.x > main.x` in RTL).
+- Content: `el.matches(':dir(rtl)')` for a Persian paragraph, `:dir(ltr)` for English, in the same
+  conversation, in both UI directions.
+- Static: `npm run check:rtl` on every verify.
+- axe: `expectNoA11yViolations(page)` after each new screen or state (dialog open, error shown).
+
+### 9.7 What a plan step must explain to the owner
+
+The owner is an experienced backend engineer, not a front-end specialist. A plan step is complete only
+with these parts:
+
+| Part | Content |
+| --- | --- |
+| Why | The user-visible problem, in two or three sentences |
+| Concepts | Each front-end idea the step uses (for example "React effect cleanup", "query invalidation", "Web Locks"), explained in 2–5 plain sentences, with a backend analogy when it helps and a link to the official docs |
+| Files | Paths to create or change |
+| Key code | The important lines with comments; no "..." for logic |
+| Tests | The test cases with their names (requirement IDs) |
+| How to check it yourself | Commands, and what to look for in the browser: DevTools Network/Application tabs, TanStack Query Devtools, React DevTools |
+| Common mistakes | What usually goes wrong and how to see it |
+| Review checklist | What to look at in the diff |
+
+### 9.8 What agents must not do
+
+- Use `waitForTimeout`, `sleep` or retries to make a test pass.
+- Assert only with screenshots or snapshots.
+- Disable a lint rule, a type check or a test without a written reason that the owner approved.
+- Add a dependency, an origin, a storage key or an HTML sink that the plan did not name.
+- Invent an API endpoint, a field or an event. Read `contracts/`.
+- Push, pull or rewrite Git history.
+
+---
+
+## 10. Environments, configuration, security and handover
+
+### 10.1 Environments
+
+| Environment | Web app URL | API | Keycloak | How the app runs |
+| --- | --- | --- | --- | --- |
+| Design preview | `http://127.0.0.1:3000/dev/preview` | none | none | `npm run dev`, sample data |
+| Local | `http://127.0.0.1:3000` | `http://127.0.0.1:8080` through the Vite proxy (`/v1`, REST + WebSocket) | `http://localhost:8180/realms/lalo` | `npm run dev` + backend `make up && make run` |
+| E2E (mocked) | `http://127.0.0.1:4173` | mocked by Playwright | mocked | `vite preview` of the production build with production headers |
+| Dev | `https://app.dev.lalo.example` (example) | same origin `/v1` | `https://auth.dev.lalo.example/realms/lalo` | container image + `config.json` (W2) |
+| Staging | `https://app.staging.lalo.example` | same origin | `https://auth.staging.lalo.example/realms/lalo` | same image (W2) |
+| Production | `https://app.lalo.example` | same origin | `https://auth.lalo.example/realms/lalo` | same image (W3) |
+
+Keep the app, the API and Keycloak on **one registrable domain** (`*.lalo.example`): Keycloak cookies
+stay first-party, and browsers' tracking protection does not interfere with sign-in (FQ-12).
+
+### 10.2 Runtime configuration (FE-ADR-008)
+
+The same build runs everywhere. Each environment serves its own `/config.json` (for example from a
+Kubernetes ConfigMap). The app loads it with `cache: 'no-store'` before rendering and validates it with
+`zod/mini` (`src/shared/config/runtime-config.ts`).
+
+| Field | Example | Rule |
+| --- | --- | --- |
+| `environment` | `production` | `local`, `test`, `dev`, `staging`, `production` |
+| `apiBaseUrl` | `/` | `/` = same origin; else an absolute URL (HTTPS outside local) |
+| `realtimeUrl` | `null` | `null` = `ws(s)://<page host>/v1/realtime`; else `ws(s)://...` (WSS outside local) |
+| `oidc.authority` | `https://auth.lalo.example/realms/lalo` | HTTPS outside local |
+| `oidc.clientId` | `lalo-web` | |
+| `oidc.redirectPath` / `postLogoutRedirectPath` | `/callback` / `/signed-out` | must match the Keycloak client |
+| `oidc.scope` | `openid profile email` | never `offline_access` |
+| `features.devPreview` | `false` | must be `false` in staging and production (validated) |
+
+`config.json` is public: never put a secret in it. Build-time variables (`import.meta.env`) are used only
+for `DEV`/`PROD` switches.
+
+### 10.3 Hosting and caching (W1)
+
+- An unprivileged static web server container (for example `nginxinc/nginx-unprivileged`, BSD-2-Clause)
+  serves `dist/`, behind Traefik. Same-origin routing: `/v1/*` (including the WebSocket upgrade) goes to
+  the backend; everything else to the web app (FE-ADR-009, BC-03).
+- Cache headers: `/assets/*` (hashed names) `public, max-age=31536000, immutable`; `index.html` and
+  `config.json` `no-cache`. SPA fallback: unknown paths return `index.html` (except `/v1/*` and
+  `/assets/*`).
+- Compression: Brotli and gzip at the edge.
+- Deploys are atomic: new assets first, then `index.html`. Old assets stay for 24 hours so open tabs can
+  still load lazy chunks. A failed lazy chunk load shows "A new version is available. Reload."
+
+### 10.4 Security headers and CSP
+
+Defined once in `config/security-headers.ts`. `vite preview` sends them, so every e2e test runs under
+the production CSP and fails on any violation. The platform copies the same values (W1).
+
+```text
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self';
+  img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://auth.lalo.example;
+  worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none';
+  frame-ancestors 'none'; form-action 'self' https://auth.lalo.example
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+Strict-Transport-Security: max-age=63072000; includeSubDomains   (at the edge, backend TRD 12.6)
+```
+
+- No inline scripts or styles anywhere (`index.html` has none; Vite emits none; React sets styles through
+  the CSSOM, which CSP allows).
+- Trusted Types (`require-trusted-types-for 'script'`): evaluated in F10 in report-only mode first.
+- `Referrer-Policy: no-referrer` and `<meta name="referrer" content="no-referrer">`: no URL leaves the app
+  in a `Referer` header.
+
+### 10.5 Invitation fragment handling (ORG-05, ORG-06)
+
+Invitation links look like `https://app.lalo.example/invite#<token>` (backend TRD 12.7:
+`<link-base>#<token>`, local link base `http://127.0.0.1:3000/invite`). The token is 43 base64url
+characters; the backend stores only its SHA-256 hash. The app uses path routing, so the form is
+`/invite#<token>`, not `#/invite#<token>`.
+
+1. `main.tsx` imports `app/boot/invite-fragment-guard.ts` **first**. ES modules run in import order, so
+   no other app module runs before it.
+2. On `/invite` with a fragment: read `location.hash`, then **immediately**
+   `history.replaceState(history.state, '', '/invite' + location.search)` — before validation, so even a
+   malformed token leaves the URL.
+3. Validate `^[A-Za-z0-9_-]{43}$`. Valid: store `{ token, capturedAt }` in **session storage** (this tab
+   only) under `lalo.invite.pending` for at most 30 minutes. Invalid: store nothing; show "This invitation
+   link is not valid".
+4. F3: `GET /v1/invitations/{token}` (public, **no** `Authorization`, `cache: 'no-store'`,
+   `referrerPolicy: 'no-referrer'`) shows organization, inviter and expiry. The query key is
+   `['invitation-preview']`, never the token. `gcTime: 0`.
+5. Not signed in: "Sign in" / "Create account" (Keycloak, `prompt=create`). The token waits in session
+   storage; the OIDC `state` carries `returnTo=/invite`.
+6. Signed in: `POST /v1/invitations/{token}/accept` → 200 → clear the token → go to `/o/:orgId`.
+7. Errors: `INVITATION_NOT_FOUND` (404), `INVITATION_EXPIRED` (410), `INVITATION_ALREADY_USED` (409),
+   `INVITATION_EMAIL_MISMATCH` (403: "Sign in with the email address that got the invitation" + sign out
+   button), `MEMBER_LIMIT_REACHED` (409). Clear the token on every final error.
+
+Tested in F0: unit tests (`capture-invite-fragment.test.ts`) and e2e (`invite-fragment.spec.ts`: no
+request URL and no history entry contains the token).
+
+### 10.6 XSS and content security
+
+| Control | Where |
+| --- | --- |
+| Raw HTML in messages is text | `markdown-it` `html: false` |
+| Allowlist sanitizer, no `class`/`style`, safe URL schemes | DOMPurify private instance in `shared/content/markdown.ts` |
+| One HTML sink with a branded input type | `SafeHtml` + ESLint `no-restricted-syntax` |
+| No `eval`, no `new Function`, no inline script | CSP + ESLint |
+| No HTML paste into the composer | plain-text paste (F4/F7) |
+| Links | `rel="noopener noreferrer nofollow"`, `target="_blank"`, full URL in `title` |
+| Names and group names | React text nodes only (escaped), `<bdi>` |
+| XSS corpus test | `markdown.test.ts` (script, img onerror, javascript:/data:/vbscript: links, svg, iframe, style overlay) |
+
+### 10.7 Browser storage inventory
+
+| Key | Storage | Content | Lifetime | Cleared on sign-out |
+| --- | --- | --- | --- | --- |
+| `lalo.auth.v1` | localStorage | OIDC token set (access, refresh, id token, expiry) — F1 | until refresh fails or sign-out | yes |
+| `oidc.*` (library state) | localStorage | PKCE verifier and state during a redirect — F1 | minutes | yes |
+| `lalo.ui.locale` | localStorage | `en` / `fa` | until changed | no (not personal) |
+| `lalo.invite.pending` | sessionStorage | invitation token + time | ≤ 30 min | yes |
+| `lalo.reauth.v1` | sessionStorage | `returnTo` path + composer draft during forced re-sign-in — F1 | ≤ 10 min | yes |
+
+No IndexedDB, Cache Storage or service worker in Phase 1. A new key needs a row here and an entry in
+`StorageKeys`.
+
+### 10.8 Privacy and telemetry
+
+- No third-party scripts, analytics or error SaaS (PRD C1, NFR-11).
+- Logs and error reports contain error names, API `code`, `traceId`, route templates
+  (`/o/:orgId/c/:conversationId`) — never message text, names, group names, email addresses, tokens,
+  tickets, query strings or full URLs.
+- Client error reporting goes to a self-hosted endpoint (OpenTelemetry Collector OTLP/HTTP or a backend
+  route) when the platform provides one (FQ-07, W3). Until then: `console.error` with safe fields only.
+- Product metrics that need app events (PRD section 11, "searches with a result opened") wait for a
+  privacy-reviewed events endpoint (FQ-07).
+
+### 10.9 Dependencies and licenses
+
+- `config/license-policy.json` + `npm run check:licenses` (part of `verify`). Production packages:
+  MIT, MIT-0, Apache-2.0, BSD-2/3-Clause, ISC, 0BSD, BlueOak-1.0.0, CC0-1.0, PostgreSQL, Zlib, MPL-2.0,
+  PSF-2.0. Development tools may also use CC-BY-4.0/3.0, Unlicense and EPL-2.0.
+- **LGPL and EPL in the browser bundle need a reviewed exception:** a bundle combines code (static
+  linking), which can trigger their conditions. GPL, AGPL, BUSL, SSPL and Elastic are never allowed.
+- `markdown-it` pulls in `argparse` (PSF-2.0) for its command-line tool; it is not in the browser bundle.
+- DOMPurify is dual-licensed; Lalo uses it under Apache-2.0.
+- Fonts: Vazirmatn is OFL-1.1, which is not in the policy yet. The app uses system fonts until the policy
+  allows OFL for fonts (FQ-05).
+- To add a package, the plan states: purpose, license, gzip size, maintenance (last release, open
+  issues), alternatives. Exact versions only (`.npmrc save-exact`).
+
+### 10.10 CI
+
+`.github/workflows/verify.yml` runs `npm ci`, installs Chromium, runs `npm run verify` on every pull
+request and push to `main`, and a nightly cross-browser job (`test:e2e:all`). It works on GitHub Actions;
+for Forgejo Actions (backend ADR-018) copy it to `.forgejo/workflows/` and set the runner label. Until
+the platform phase, the local `npm run verify` result in the PR report is the merge gate, as in the
+backend (development guide v2).
+
+### 10.11 Handover to the front-end team
+
+| Topic | Convention |
+| --- | --- |
+| Entry points | `README.md` → `docs/TRD.md` → `AGENTS.md` → `docs/plans/` |
+| Ownership | One owner per feature folder (`CODEOWNERS` when the team exists) |
+| Decisions | New FE-ADR in section 13 + changelog entry; never silent changes |
+| Code review | Definition of done in `AGENTS.md`; reviewers check tests, RTL, a11y, privacy |
+| Design system | Tokens in `app.css`, primitives in `shared/ui`; a Storybook-like catalog is a candidate for W-phase (`/dev/preview` covers Phase 1) |
+| Onboarding path | Day 1: local setup + `/dev/preview`. Day 2: read sections 7–8, run the e2e tests in UI mode. Day 3: pick a small issue with a plan file. |
+| Glossary | Appendix A |
+
+---
+
+## 11. Backend and platform changes needed (BC)
+
+| ID | Change | Where | Needed by | Why |
+| --- | --- | --- | --- | --- |
+| BC-01 | Add `"webOrigins": ["http://127.0.0.1:3000"]` and `"attributes": { "post.logout.redirect.uris": "http://127.0.0.1:3000/signed-out" }` to the `lalo-web` client in `dev/keycloak/import/lalo-realm.json`; recreate the Keycloak container | backend repo, local realm | F1 | The browser calls Keycloak's token endpoint cross-origin (CORS needs web origins). Sign-out needs an allowed post-logout redirect. |
+| BC-02 | Set `lalo.realtime.allowed-origins: [http://127.0.0.1:3000]` in `application-local.yaml` | backend repo | F5 integration | The server rejects a browser WebSocket whose `Origin` is not listed (backend TRD 10.1). |
+| BC-03 | Same-origin edge routing: `/v1/*` on the app host to the backend, or CORS with `Access-Control-Max-Age` if not | platform (P3) / ADR | W2 | Avoids a CORS preflight before every bearer request (FE-ADR-009) |
+| BC-04 | Mark always-present response properties `required` in OpenAPI (springdoc customizer) | backend, before milestone 21 | F4 (nice), W-phase (must) | Generated types are all-optional today (FQ-03) |
+| BC-05 | Document the message search highlight format (safe text ranges, not HTML) | backend milestone 17 | F8 | Snippets must not need a second HTML sink (FQ-09) |
+| BC-06 | Update backend TRD 12.1 "Web clients (later)" to point to FE-ADR-002 | backend docs | F1 | The decision moves from "BFF later" to "public client now, BFF option kept" |
+| BC-07 | Per-environment `lalo-web` redirect URIs and web origins in the realm code | platform (P3) | W2 | Exact redirect URIs per environment (backend TRD 12.1) |
+
+---
+
+## 12. Risks and open questions
+
+### 12.1 Risks
+
+| ID | Risk | Effect | Action |
+| --- | --- | --- | --- |
+| FR-01 | Tokens in `localStorage` can be read by injected script (XSS) | account takeover until the refresh chain is revoked | CSP without inline script, one HTML sink, DOMPurify, no third-party scripts, refresh rotation, BFF path kept open (FE-ADR-002) |
+| FR-02 | A race between tabs reuses a rotated refresh token | session ends for the user | Web Locks single flight + re-read inside the lock; e2e with two pages (F1) |
+| FR-03 | Real-time events lost or reordered | wrong or missing messages | REST source of truth, gap fill, reconcile on every ready, version gates (7.8) |
+| FR-04 | Re-render storms on busy organizations | slow UI on low-end devices | slice selectors, memo rows, render-count tests, profiling in F10 |
+| FR-05 | AI tools generate outdated APIs (Tailwind v3, React Router 6, `LexicalComposer`) | broken builds, drift | version table in `AGENTS.md`, lint rules, review checklist in the AI Studio guide |
+| FR-06 | Backend contracts change during Phase 1 | compile errors, runtime surprises | `contracts:sync` + generated types + contract tests; breaking changes caught by the backend's oasdiff |
+| FR-07 | RTL regressions | broken layout for Persian users | RTL e2e project, `check:rtl`, `:dir()` assertions |
+| FR-08 | More than 10 tabs per user hit the session limit (4003) | real-time stops in extra tabs | banner + slow retry; leader-tab shared socket is the documented upgrade (FE-ADR-004) |
+
+### 12.2 Open questions
+
+| ID | Question | Owner | Needed by |
+| --- | --- | --- | --- |
+| FQ-01 | Same-origin routing for `/v1` on the app host (FE-ADR-009), or a separate API host with CORS? | Platform, tech lead | W2 |
+| FQ-02 | Who changes the local realm (BC-01) and `allowed-origins` (BC-02) in the backend repository? | Tech lead | F1, F5 |
+| FQ-03 | When does the backend mark required response properties (BC-04)? | Backend | F4 / W-phase |
+| FQ-04 | Which UI languages ship in Phase 1? Proposal: English and Persian. Who translates and reviews? | Product | F2 |
+| FQ-05 | May the web app bundle the Vazirmatn font (OFL-1.1)? Proposal: allow OFL-1.1 for fonts only | Legal | F7 |
+| FQ-06 | Security sign-off for FE-ADR-002 (public client, tokens in `localStorage`, rotation, Web Locks) | Security | F1 |
+| FQ-07 | Where do client error reports and privacy-safe product events go (OTel Collector OTLP/HTTP or a backend route)? | Platform, product | W3 |
+| FQ-08 | Browser support matrix (FQA-11): confirm "last 2 versions + Firefox ESR + Samsung Internet" | Product | F10 |
+| FQ-09 | Message search snippet format (BC-05) | Backend | F8 |
+| FQ-10 | Product copy for the group history warning (GRP-06) and system messages in each language | Product, design | F6 |
+| FQ-11 | Draft persistence across reloads (Phase 2?) and its privacy rule | Product | F7 |
+| FQ-12 | Production domain names (app, API, auth) on one registrable domain | Platform | W2 |
+
+---
+
+## 13. Frontend Architecture Decision Records
+
+Each FE-ADR: context, decision, alternatives, consequences. Status "Accepted" means the tech lead
+accepted it on 16 December 2026; "Proposed" needs the named owner.
+
+### FE-ADR-001: React SPA with Vite and strict TypeScript
+
+- **Decision:** one client-rendered SPA, React 19 + TypeScript strict + Vite 8. No SSR, no meta-framework.
+- **Why:** the app is behind sign-in (no SEO), static files are simple to host on own servers (TC-01),
+  largest hiring pool.
+- **Alternatives:** Next.js/React Router framework mode (needs a Node server), SvelteKit, Angular, Solid.
+- **Consequences:** fast first load needs bundle discipline (FQA-01); everything runs in the browser.
+- **Status:** Accepted (project decision).
+
+### FE-ADR-002: Public OIDC client with shared token storage and cross-tab single-flight refresh
+
+- **Decision:** `oidc-client-ts` public client with PKCE S256. Token set in `localStorage` (one per browser
+  profile), every refresh inside a Web Lock with re-read. No BFF in Phase 1.
+- **Why:** Keycloak rotates refresh tokens (`refreshTokenMaxReuse: 0`); tabs must share one chain and
+  refresh one at a time. Memory-only tokens would force a redirect in every new tab and cannot share a
+  chain safely across frozen tabs.
+- **Alternatives:** (a) BFF with HttpOnly cookies — most secure, but adds a server component (P1) and
+  WebSocket ticket changes; (b) tokens in memory + `BroadcastChannel` — breaks with frozen tabs and
+  reloads; (c) `keycloak-js` — no cross-tab coordination either, iframe-based check-sso suffers from
+  third-party cookie blocking; (d) SharedWorker owner — not supported in all target mobile browsers.
+- **Consequences:** XSS is the main threat → CSP, one HTML sink, DOMPurify, no third-party code. Tokens
+  survive reloads (better UX). Moving to a BFF later changes `features/auth` and the API middleware only.
+- **Status:** Proposed — needs security sign-off (FQ-06).
+
+### FE-ADR-003: TanStack Query is the only server-state store; real-time collections are reducer-managed entries
+
+- **Decision:** all server data in TanStack Query. The conversation list and each timeline are single cache
+  entries with explicit state objects (7.5, 7.6), changed only by pure, unit-tested reducers. Read-mostly
+  paged lists use `useInfiniteQuery`.
+- **Why:** gap fill, jump-to-seq, trimming and re-sorting are hard with infinite-query pages; pure reducers
+  are easy for agents to test.
+- **Alternatives:** infinite queries everywhere; a normalized client store (Redux Toolkit, Zustand) next to
+  Query (two sources of truth); a sync engine.
+- **Consequences:** a little custom code for windows; one place to look for any server data.
+- **Status:** Accepted.
+
+### FE-ADR-004: One WebSocket per tab; REST is the source of truth; reconcile after every `session.ready`
+
+- **Decision:** each tab owns its connection. Every (re)connect reconciles over REST before applying
+  buffered events.
+- **Why:** simple, and matches the backend guarantees (best-effort push, backend TRD 10.4).
+- **Alternatives:** leader tab with a shared socket over `BroadcastChannel` (fewer sockets, more code);
+  SharedWorker (mobile support gaps).
+- **Consequences:** a user with more than 10 tabs gets 4003 in extra tabs (FR-08).
+- **Status:** Accepted for Phase 1.
+
+### FE-ADR-005: Markdown with markdown-it and DOMPurify into one SafeHtml sink
+
+- **Decision:** markdown-it (`html: false`, subset rules) → DOMPurify (strict allowlist, no `class`/`style`)
+  → LRU cache → `SafeHtml`.
+- **Why:** fast for many rows, small, two independent safety layers, one audited sink.
+- **Alternatives:** react-markdown/remark (React elements, larger and slower), marked + DOMPurify, render
+  Lexical state as HTML (couples reading to the editor).
+- **Status:** Accepted.
+
+### FE-ADR-006: Lexical composer with the extension API; Markdown on the wire
+
+- **Decision:** Lexical 0.54 `LexicalExtensionComposer`, plain text first (Enter sends, Shift+Enter new
+  line), Markdown shortcuts later; the message is Markdown text.
+- **Why:** robust IME and mobile input, accessible contenteditable, per-paragraph `dir="auto"`, MIT license.
+- **Alternatives:** `<textarea>` (no inline formatting), TipTap/ProseMirror (larger), Slate.
+- **Status:** Accepted.
+
+### FE-ADR-007: Tailwind CSS v4, CSS-first, logical properties only
+
+- **Decision:** `@theme` tokens in `app.css`, logical utilities only, `rtl:`/`ltr:` for mirroring only.
+- **Why:** first-class RTL with no duplicate stylesheets; small CSS; static check possible.
+- **Status:** Accepted.
+
+### FE-ADR-008: Runtime configuration file
+
+- **Decision:** `/config.json` per environment, validated at boot.
+- **Why:** build once, deploy the same image to dev, staging and production.
+- **Alternatives:** build-time `VITE_*` variables (one build per environment).
+- **Status:** Accepted.
+
+### FE-ADR-009: Same-origin deployment of the web app and `/v1`
+
+- **Decision:** route `/v1/*` on the app host to the backend.
+- **Why:** no CORS preflight before each bearer request (latency on mobile), simpler CSP, no CORS
+  configuration in the backend. The `api.` host stays for mobile and other clients.
+- **Status:** Proposed — needs platform agreement (FQ-01, BC-03).
+
+### FE-ADR-010: Sequence numbers as safe JavaScript integers
+
+- **Decision:** `number` with `toSeq()` checks at every boundary; no `bigint`.
+- **Why:** `bigint` complicates every comparison, key and JSON parse for a range that will never be used.
+- **Status:** Accepted.
+
+### FE-ADR-011: React Router 8 in data mode
+
+- **Decision:** `createBrowserRouter` + `RouterProvider`, lazy routes, `errorElement`.
+- **Alternatives:** TanStack Router (better type safety, smaller hiring pool, newer APIs that AI tools know
+  less well).
+- **Status:** Accepted.
+
+### FE-ADR-012: Typed REST client generated from the committed contract
+
+- **Decision:** `contracts/openapi.json` (copied from the backend) → openapi-typescript → openapi-fetch.
+  Drift check in `verify`.
+- **Alternatives:** orval / openapi-generator (generate full clients and hooks; more code, depends on stable
+  `operationId`s), hand-written types.
+- **Status:** Accepted.
+
+### FE-ADR-013: Testing with Vitest and Playwright, network-level mocks, axe in every e2e test
+
+- **Decision:** Vitest for logic and components; Playwright for flows with `page.route`,
+  `page.routeWebSocket` and `page.clock`; every test in LTR and RTL; axe and a CSP guard in the shared
+  fixture.
+- **Alternatives:** MSW (another mocking layer; Playwright routing already tests the real client code),
+  Cypress, Vitest browser mode for components (candidate later).
+- **Status:** Accepted.
+
+### FE-ADR-014: i18next with English and Persian in Phase 1
+
+- **Status:** Accepted for the framework; the language list is Proposed (FQ-04).
+
+### FE-ADR-015: `zod/mini` for runtime validation at trust boundaries
+
+- **Decision:** validate `config.json` and every WebSocket event with `zod/mini`; trust REST responses
+  (typed by the contract) to keep the hot path fast.
+- **Why:** `zod/mini` saved 16 KiB gzip against classic zod in the entry bundle.
+- **Status:** Accepted.
+
+---
+
+## Appendix A — Glossary for backend engineers
+
+| Term | Meaning in this app |
+| --- | --- |
+| SPA | Single-page application: one HTML page; JavaScript changes the screen without full page loads |
+| Component | A function that returns UI for some input (`props`). React calls it again when its input or state changes ("re-render") |
+| Hook | A function starting with `use` that a component calls to use state, effects or context |
+| Effect | Code that runs after rendering to sync with something outside React (timers, subscriptions). Needs cleanup |
+| TanStack Query cache | A read-through cache keyed by arrays (`['org', id, ...]`). Like a client-side cache with TTL (`staleTime`), eviction (`gcTime`) and invalidation |
+| Mutation | A write request with retry, pending and error state |
+| Virtualization | Render only the rows on screen; like paging the DOM |
+| `dir="auto"` | The browser picks text direction from the first strong letter of the element's text |
+| Logical properties | `margin-inline-start` instead of `margin-left`: "start" is left in LTR and right in RTL |
+| CSP | Content Security Policy: a header that tells the browser which scripts and connections are allowed |
+| PKCE | Proof Key for Code Exchange: protects the OIDC code flow for public clients without a secret |
+| Web Locks API | A browser mutex shared by all tabs of one site (`navigator.locks`) |
+| Hydration | Not used here (no SSR) |
