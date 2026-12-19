@@ -73,7 +73,7 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - Import a feature only through its `index.ts`: `import { Timeline } from '@/features/timeline'`.
 - `src/shared` never imports `src/features`, `src/app` or `src/mocks`.
 - Use the `@/` alias for anything outside the current folder group (no `../../`).
-- `model/` files are pure TypeScript (no React, no DOM, no fetch). Put logic there and unit-test it.
+- `model/` files are pure TypeScript (no React, no DOM, no fetch). Put logic there and unit-test it. ESLint blocks React imports and browser globals in models and their tests.
 - Only `src/features/realtime/transport/` may create a `WebSocket`.
 - Only `src/shared/api/` (and the runtime config loader) may call `fetch`.
 - Only `src/shared/lib/storage.ts` may touch `localStorage` or `sessionStorage`. Add new keys to its
@@ -158,7 +158,7 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
    **Tests**, **How to check it yourself** (commands and what you should see in the browser or
    DevTools), and **Common mistakes**.
 3. Work in small pull requests (about 400 changed lines or fewer, generated files excluded). One
-   branch per PR: `f<N>/pr<NN>`.
+   branch per PR: `mf<N>/pr<NN>`.
 4. After each PR add a short report to the plan file: what changed, the `npm run verify` table, and
    anything left open.
 5. A design change needs a TRD edit: update the TRD version and date and add an entry to

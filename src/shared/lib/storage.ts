@@ -6,6 +6,8 @@
  * TRD change. Authentication tokens are stored by the auth feature through this module.
  */
 export const StorageKeys = {
+  /** { userId, orgId } of the last opened organization (TRD 10.7, F2 Q4). IDs only. */
+  lastOrg: 'lalo.ui.lastOrg.v1',
   pendingInvite: 'lalo.invite.pending',
   /** OIDC token set shared by all tabs (TRD 7.2.3, 10.7). Only features/auth reads or writes it. */
   authTokenSet: 'lalo.auth.v1',

@@ -110,7 +110,7 @@ A milestone is done when all of these are true. Check them on the last pull requ
 | Security | One HTML sink; no tokens, message text, names or emails in logs, URLs or new storage keys; no new origins; licenses pass (TRD 10). |
 | Performance | Bundle budget passes. Long lists are virtualized. New rows are memoized (TRD 8.6, 8.7). |
 | Explanation | The plan file has the Concepts primer, and every step has "How to check it yourself" (see [Plan file structure](#plan-file-structure)). |
-| Process | One branch per PR (`f<N>/pr<NN>`), small PRs (about 400 changed lines or fewer without generated files), plan and reports in `docs/plans/f<N>_prs.md`. A design change is a TRD edit with a changelog entry in the same PR. Agents follow the Git rule in `AGENTS.md`. |
+| Process | One branch per PR (`mf<N>/pr<NN>`), small PRs (about 400 changed lines or fewer without generated files), plan and reports in `docs/plans/f<N>_prs.md`. A design change is a TRD edit with a changelog entry in the same PR. Agents follow the Git rule in `AGENTS.md`. |
 
 ## Plan file structure
 

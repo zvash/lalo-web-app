@@ -3,6 +3,14 @@
 Add one entry for every change to [`TRD.md`](TRD.md), newest first. Give the version, the date, the
 sections that changed, the reason, and any effect on code that already exists.
 
+## 0.3.1 — 19 December 2026
+
+F2 decisions Q2–Q18 cover model imports (6.2), state, retries, keys and access loss (7.1, 7.3, 7.4, 7.9),
+routes, panes, focus, errors and notices (8.1, 8.2, 8.8–8.10), cache inspection (9.5, 10.2), the remembered
+organization (10.7) and BC-10 (11). Version 0.3.0 covers the language decisions in Q1, Q11 and Q16.
+In F2, signed-in visitors to `/` move to their organization or the picker. F1 browser tests wait for
+that destination. Error boundaries share `reportError` in `shared/lib`.
+
 ## 0.3.0 — 19 December 2026
 
 **English-only UI; content keeps both directions; membership names** (backend PRD 0.4 Q12 and Q13, F2 plan Q1,

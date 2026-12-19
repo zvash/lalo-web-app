@@ -25,6 +25,13 @@ export interface ProblemBody {
 
 /** Codes the web app reacts to. Keep in sync with backend TRD 9.5. */
 export const ErrorCodes = {
+  SLUG_TAKEN: 'SLUG_TAKEN',
+  IDEMPOTENCY_KEY_REUSED: 'IDEMPOTENCY_KEY_REUSED',
+  PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
+  /** Backend change order 1 (membership names); the F3 forms show it. */
+  USERNAME_TAKEN: 'USERNAME_TAKEN',
+  /** Our own code for status 0: the request did not reach the server. */
+  NETWORK_ERROR: 'NETWORK_ERROR',
   VALIDATION_FAILED: 'VALIDATION_FAILED',
   UNAUTHENTICATED: 'UNAUTHENTICATED',
   FORBIDDEN: 'FORBIDDEN',
@@ -105,7 +112,7 @@ export function apiErrorFromResponse(response: Response, body: unknown): ApiErro
 }
 
 export function networkError(cause: unknown): ApiError {
-  return new ApiError({ status: 0, code: 'NETWORK_ERROR', title: 'Network error', cause });
+  return new ApiError({ status: 0, code: ErrorCodes.NETWORK_ERROR, title: 'Network error', cause });
 }
 
 export function isApiError(error: unknown): error is ApiError {

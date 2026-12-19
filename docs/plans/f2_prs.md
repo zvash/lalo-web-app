@@ -4889,7 +4889,24 @@ The interface and dates stay in English. Startup removes the old language settin
 | bundle-size | passed | 0.0 |
 | e2e | passed | 4.7 |
 
-### PR 01 — not started
+### PR 01 — verified
+
+Shared cache keys let the app remove one organization without disturbing another. ESLint checks that model code stays independent of React and browser globals. The storage inventory, error codes and TRD now cover the F2 decisions. BC-09 and BC-10 remain open for backend documentation.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | ---: |
+| format | passed | 0.9 |
+| typecheck | passed | 1.5 |
+| lint | passed | 3.7 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.3 |
+| unit-tests | passed | 2.8 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 4.6 |
 
 ### PR 02 — not started
 

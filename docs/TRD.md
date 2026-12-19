@@ -4,12 +4,12 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.3.0 (draft for review) |
+| Version | 0.3.1 (draft for review) |
 | Date | 19 December 2026 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
 | Owner | Tech lead (Siavash) until a front-end lead is hired |
-| Related documents | Backend `PRD-v3.md` (0.4), backend `TRD-v3.md` (0.3.26), `contracts/` (OpenAPI 3.1 and AsyncAPI 3.0 copies), [Phase 1 development guide](Lalo_frontend_Phase_1_development_guide_v2.md), [local setup](Lalo_frontend_local_development_environment_setup.md), [AI Studio prompt](google-ui-studio-prompt.md) |
+| Related documents | Backend `PRD-v3.md` (0.4), backend `TRD-v3.md` (0.3.27), `contracts/` (OpenAPI 3.1 and AsyncAPI 3.0 copies), [Phase 1 development guide](Lalo_frontend_Phase_1_development_guide_v2.md), [local setup](Lalo_frontend_local_development_environment_setup.md), [AI Studio prompt](google-ui-studio-prompt.md) |
 
 ---
 
@@ -260,7 +260,7 @@ lalo-web-app/
 | A feature is imported only through its `index.ts` | Each feature has a small public API; internals can change | `no-restricted-imports` on `@/features/*/*` |
 | `shared/` never imports `features/`, `app/` or `mocks/` | Shared code stays generic and reusable | `no-restricted-imports` in `src/shared/**` |
 | No `../../` imports | Paths show the layer (`@/shared/...`) | `no-restricted-imports` |
-| `model/` is pure TypeScript | Logic is testable without a DOM or React | review + convention; F2 adds a lint rule for `model/**` (no `react` imports) |
+| `model/` is pure TypeScript | Test logic without a DOM or React | ESLint blocks imports of `react`, `react-dom`, `react-router`, `react-i18next`, `@tanstack/react-*` and globals `window`, `document`, `navigator`, `location` in `src/features/*/model/**`, including tests |
 | Only `features/realtime/transport/` opens a WebSocket | One owner for connection state | `no-restricted-syntax` |
 | Only `shared/api/` calls `fetch` | One place for auth, retries, errors | `no-restricted-globals` |
 | Only `shared/lib/storage.ts` touches Web Storage | Storage inventory stays complete (10.7) | `no-restricted-globals` / `-properties` |
@@ -307,6 +307,8 @@ membership changes?
 | URL state | React Router | address bar | current org, conversation, `?seq=`, search query |
 | UI state | components | `useState` | open dialogs, input values, scroll position |
 | Drafts | composer (F7) | memory, per conversation | Never persisted except during a forced re-sign-in (7.2.5) |
+| Notices | `shared/lib/notifications` | memory | Clear at sign-out |
+| Remembered organization | `features/organizations` | `lalo.ui.lastOrg.v1` | See 10.7 |
 
 ### 7.2 Authentication: Keycloak OIDC with PKCE
 
@@ -439,12 +441,13 @@ this decision (FQ-06)**.
 | --- | --- | --- |
 | GET | Network error, 408, 429, 5xx: up to 3 times, jittered backoff, at least `Retry-After` | `shouldRetryQuery` / `queryRetryDelay` |
 | POST message (`/messages`) | Network error, timeout, 5xx, 503: up to 5 attempts over about 60 s, **same `clientMessageId`** | the database deduplicates (CHT-07) |
-| POST with `Idempotency-Key` (org create, invite, resend, group create, add members) | Network error, timeout, 5xx; `409 IDEMPOTENCY_KEY_IN_USE` after `Retry-After: 1` | **same key** for every retry of one user action |
+| PATCH /v1/me or /v1/orgs/{orgId} | Retry network errors, timeouts, 408 and 5xx up to three times | Setting the same fields again has the same effect |
+| POST with `Idempotency-Key` | Same as PATCH plus `409 IDEMPOTENCY_KEY_IN_USE`. Wait at least `Retry-After`. Never retry 429 automatically. | Use one key per action. Manual retries reuse it for the same body. A changed body gets a new key. |
 | PATCH message (edit), DELETE message, PUT read | Network error, 5xx: up to 3 | naturally idempotent (backend TRD 8.3) |
 | POST DM open (`/direct`) | Network error, 5xx: up to 3 | get-or-create, safe to repeat |
 | POST realtime ticket | Never by the API layer | the RealtimeClient decides (7.8) |
 | Any 4xx except 408/409-in-use/429 | Never | show the error |
-| 429 on any request | After `Retry-After` | message sends share one quota (10/s, 300/min) |
+| 429 on any request | Reads wait for `Retry-After` | Show the error for user actions |
 
 ### 7.4 Query keys and cache rules
 
@@ -483,6 +486,8 @@ an organization in one call (membership loss, 7.9).
 - **Memory bounds:** `gcTime` 5 minutes; at most 600 messages per timeline window (trim the side far
   from the reader); at most 20 timeline entries (a query-cache subscriber removes the least recently used);
   no persistence to disk in Phase 1 (privacy, simplicity).
+- Use `mutationKeys` for organization changes. Their keys start with `['org', orgId]`.
+  `queryKeys.org(orgId)` identifies both the detail and the prefix. Use `exact: true` for the detail alone.
 
 ### 7.5 Conversation list model
 
@@ -722,12 +727,12 @@ Vitest, and parse the same frames with the zod/mini schemas, so both stay in ste
 
 | Signal | Action |
 | --- | --- |
-| `membership.removed` event, `403 NOT_A_MEMBER`, `404 ORGANIZATION_NOT_FOUND`, `organizationIds` without the org | `removeQueries(['org', orgId])`; invalidate `['me']`, `['orgs']`; if the user is in that org: go to the org picker with "You are no longer a member of {org}." (ID-11) |
+| `membership.removed` event, `403 NOT_A_MEMBER`, `404 ORGANIZATION_NOT_FOUND`, `organizationIds` without the org | Both cache callbacks (`QueryCache` and `MutationCache` onError) call `app/access-loss.ts`. F5 events use it too. Read the name. If this organization is open, replace the current route with `/orgs`. Cancel and remove `['org', orgId]`, forget its saved ID, invalidate `['me']` and `['orgs']`, then notify (ID-11). Show "You are no longer a member of {org}." for lost membership, "{org} is not available any more." for a missing organization or "We could not find this organization." without a name. |
 | `404 CONVERSATION_NOT_FOUND`, `conversation.left` | remove from the list and cache; if open: go to the org home with a notice (GRP-08) |
 | `403 EMAIL_NOT_VERIFIED` | "Verify your email address first." screen with a link to the Keycloak account page |
 | `409 PROFILE_EMAIL_CONFLICT` | "We could not set up your profile. Contact support." |
 | `404 NOT_FOUND` on `GET /v1/me` | Route error with `traceId` until the backend documents it (BC-09) |
-| `429 RATE_LIMITED` | wait `Retry-After`; show "Too many requests. Wait and try again." only when a user action waits > 2 s |
+| `429 RATE_LIMITED` | Reads wait for `Retry-After`. For user actions show "Too many requests. Wait and try again." |
 | `5xx`, network | retry rules (7.3); a non-blocking banner after the last retry, with the `traceId` |
 
 ### 7.10 IDs, sequence numbers and time (FE-ADR-010)
@@ -755,17 +760,18 @@ URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must ke
 
 | Route | Screen | Milestone |
 | --- | --- | --- |
-| `/` | Start page when signed out. Signed in users see their display name and Sign out in F1. F2 redirects to the last organization. | F0–F2 |
+| `/` | Signed out visitors see Start. Use `me.memberships` after sign-in. Open the remembered organization if still a member, then fall back to the first membership or `/orgs`. | F0–F2 |
 | `/callback`, `/signed-out` | OIDC return; after sign-out or session end | F1 |
 | `/invite` (fragment `#<token>`) | Invitation preview → sign in or sign up → accept | F0 (capture), F3 |
-| `/orgs/new` | Create an organization | F2 |
+| `/orgs` | Picker and Create. Both picker and switcher page through `GET /v1/orgs`. | F2 |
+| `/orgs/new` | Create an organization. Suggest a short name using Latin letters without accents and digits. Leave it empty if none remain. | F2 |
 | `/o/:orgId` | App shell; empty state or last conversation | F2 |
 | `/o/:orgId/c/:conversationId` | Conversation; `?seq=<n>` opens near a message | F4, F8 |
 | `/o/:orgId/members`, `/o/:orgId/invitations` | Member list; invitations (Owner/Admin) | F3 |
-| `/o/:orgId/settings` | Organization settings (name, description, slug) | F2 |
+| `/o/:orgId/settings` | Members see read-only fields and a note without Save. Owners and Admins can edit name and description. Only Owners can edit the short name. | F2 |
 | `/o/:orgId/search?q=` | Message search | F8 |
 | `/o/:orgId/audit-log` | Security audit log (Owner/Admin) | F9 |
-| `/settings/profile` | Own profile (names, time zone), account | F2, F9 |
+| `/settings/profile` | Standalone profile page with names, time zone and Back to `/`. F9 adds account actions. | F2, F9 |
 | `/dev/preview` | Design preview with sample data (`features.devPreview` only) | F0 |
 
 ### 8.2 Layout
@@ -784,8 +790,7 @@ URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must ke
 
 - The UI is left to right (`<html dir="ltr">`): the sidebar is on the left. Layout uses logical utilities
   anyway (8.3), so a later right-to-left UI needs no layout rewrite.
-- **< 768 px:** one pane at a time (list → conversation, with a back button that points to the start, the
-  left). **≥ 768 px:** sidebar + main. **≥ 1280 px:** optional details panel.
+- **< 768 px:** show the sidebar at `/o/:orgId`. Child pages show only the main pane with a Back arrow that always points left. **≥ 768 px:** sidebar + main. **≥ 1280 px:** optional details panel.
 - Use `h-dvh` (dynamic viewport height) so the composer stays above the phone keyboard.
 - Connection status shows as a thin banner above the timeline (`role="status"`).
 
@@ -915,8 +920,9 @@ flowchart LR
   "Skip to main content" link.
 - Every control is a real `button`, `a` or form element with an accessible name. Icon buttons have
   `aria-label` from the English catalog.
-- Focus: visible ring (`ring-focus`), logical order, focus moves to the conversation heading on route
-  change, dialogs trap focus and return it.
+- Focus: visible ring (`ring-focus`), logical order, dialogs trap focus and return it. After navigation inside the shell,
+  focus the visible pane's `h1` (`data-route-focus`) or the phone list's organization switcher. Skip initial load.
+  Focus the first invalid field on a form error.
 - Keyboard: `Alt+↑/↓` next/previous conversation (F4), `Esc` closes dialogs, `↑` in an empty composer
   edits the last own message (F7).
 - Contrast: tokens meet 4.5:1 for text, 3:1 for UI parts. axe checks it in every e2e test, with left-to-right and right-to-left content.
@@ -930,7 +936,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | 1. Root | `RootErrorBoundary` | anything that escapes the router | full-page "Something went wrong" + Reload |
 | 2. Route | router `errorElement` (`RouteErrorPage`) | loader and render errors of a page | page-level message; 404 page |
-| 3. Feature | `FeatureErrorBoundary` (F2) around timeline, composer, details panel | errors inside one area | "This part could not load. Try again." — the rest of the app keeps working |
+| 3. Feature | `FeatureErrorBoundary` in `shared/ui` around sidebar and main pane from F2. Reset on route change | errors inside one area | "This part could not load. Try again." — the rest of the app keeps working |
 | 4. Editor | Lexical `onError` | editor bugs | composer reset; draft kept when possible |
 
 Error reports contain the error name, the component area and the `traceId` of an API error. Never
@@ -943,7 +949,10 @@ the message text, names, emails, tokens or full URLs (10.8).
 - Phase 1 has one UI language: **English** (simple English, NFR-15; backend PRD Q12). There is no language
   picker, no stored language and no `ui_locales`. The profile `locale` stays unused. All UI strings still
   live in `locales/en.json`, so a later language is a new catalog, not a rewrite.
-- Error messages come from `errors.<CODE>` keys; unknown codes fall back to the HTTP status family text.
+- Use `errors.<CODE>` for backend TRD 9.5 codes and `NETWORK_ERROR`. Unknown 4xx codes use
+  `errorFallback.client`, others use `errorFallback.server`. Use `fields.<field>.<REASON>` or `fieldFallback`.
+- One polite live region at the bottom end shows up to three notices. Info and success close after
+  eight seconds. Errors stay until dismissed.
 - Plurals use `Intl.PluralRules` (i18next `_one`, `_other` keys).
 - A unit test fails when an English string is empty or a `{{variable}}` has a bad name. Typed keys catch a
   missing key at compile time.
@@ -1049,8 +1058,8 @@ Rules that a tool enforces do not depend on an agent's memory.
 - WebSocket: the test **is** the server: `page.routeWebSocket('**/v1/realtime**', ws => ...)` sends
   `session.ready`, events, `server.shutdown`, and closes with `ws.close({ code: 1012 })`.
 - Time: `page.clock.install()` / `runFor()` for token refresh at 4 minutes, backoff delays, debounce.
-- Storage and cache: `page.evaluate(() => localStorage...)`; in dev builds a test hook exposes
-  `queryClient` cache keys (never in production builds).
+- Storage and cache: `page.evaluate(() => localStorage...)`; route `/config.json` in browser tests to enable
+  `features.testHooks`. Only `window.__laloTest__.queryKeys()` is exposed, with keys only. Staging and production reject this flag.
 
 **Example: reconnect after a rolling deploy (F5)**
 
@@ -1151,6 +1160,7 @@ Kubernetes ConfigMap). The app loads it with `cache: 'no-store'` before renderin
 | `oidc.redirectPath` / `postLogoutRedirectPath` | `/callback` / `/signed-out` | must equal these paths at boot |
 | `oidc.scope` | `openid profile email` | reject at boot if it includes `offline_access` |
 | `features.devPreview` | `false` | must be `false` in staging and production (validated) |
+| `features.testHooks` | `false` | Reject true in staging and production |
 
 `config.json` is public: never put a secret in it. Build-time variables (`import.meta.env`) are used only
 for `DEV`/`PROD` switches.
@@ -1237,6 +1247,7 @@ request URL and no history entry contains the token).
 | Key | Storage | Content | Lifetime | Cleared on sign-out |
 | --- | --- | --- | --- | --- |
 | `lalo.auth.v1` | localStorage | OIDC token set (access, refresh, id token, expiry) — F1 | until refresh fails or sign-out | yes |
+| `lalo.ui.lastOrg.v1` | localStorage | Last opened organization `{ userId, orgId }` | Until changed or access is lost | No. Use only for the same user and a current membership. |
 | `oidc.*` (library state) | localStorage | PKCE verifier and state during a redirect via prefix store | 15 min | yes |
 | `lalo.invite.pending` | sessionStorage | invitation token + time | ≤ 30 min | yes |
 | `lalo.reauth.v1` | sessionStorage | user ID, `returnTo` and draft for the same user only | ≤ 10 min | yes |
@@ -1304,6 +1315,7 @@ backend (development guide v2).
 | BC-07 | Per-environment `lalo-web` redirect URIs and web origins in the realm code | platform (P3) | W2 | Exact redirect URIs per environment (backend TRD 12.1) |
 | BC-08 | Withdrawn 19 December 2026: the UI is English only (backend PRD Q12), so realm `lalo` keeps only `en` | — | — | — |
 | BC-09 | Document when GET /v1/me returns 404 in backend TRD 9.2/9.5 or remove it from the contract | Backend docs | F2 | Decide whether to end the session |
+| BC-10 | Document `409 SLUG_TAKEN` on `PATCH /v1/orgs/{orgId}` and alongside `IDEMPOTENCY_KEY_IN_USE` on `POST /v1/orgs` | Backend docs | F2 (optional) | Cover every code the UI handles |
 
 ---
 
