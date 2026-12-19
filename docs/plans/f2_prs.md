@@ -4984,7 +4984,24 @@ Reads and saves now share one access-loss handler. It leaves the affected organi
 | bundle-size | passed | 0.0 |
 | e2e | passed | 4.7 |
 
-### PR 06 — not started
+### PR 06 — verified
+
+The browser tests can now simulate organization pages, saves, lost responses and access changes. The fake checks edit permissions and UUID keys, and rechecks access before replaying the original response. A temporary Chromium check confirmed that tests can inspect cache keys after startup. All F1 assertions remain in place. No open issues.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | ---: |
+| format | passed | 1.3 |
+| typecheck | passed | 1.6 |
+| lint | passed | 4.3 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.3 |
+| unit-tests | passed | 3.8 |
+| build | passed | 0.4 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 4.6 |
 
 ### PR 07 — not started
 

@@ -17,7 +17,9 @@ function translator(): Translate {
       .split('.')
       .reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], en);
     if (typeof raw !== 'string') throw new Error(`Missing UI string: ${key}`);
-    return raw.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(values[name] ?? ''));
+    return raw
+      .replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(values[name] ?? ''))
+      .replace(/<\/?\w+>/g, '');
   };
 }
 
