@@ -5,8 +5,7 @@ export const password = (page: Page) => page.getByLabel('Password', { exact: tru
 export const resetLink = (page: Page) => page.getByRole('link', { name: /forgot password/i });
 export const registration = (page: Page) =>
   page.getByRole('heading', { name: /register|create account/i });
-// Keycloak's pages are English: the realm supports only "en". The RTL project sends ui_locales=fa (Q13),
-// which Keycloak ignores until BC-08 adds "fa"; then pick the labels per project here. Check the names
+// Keycloak uses English. Check the names
 // with `npx playwright codegen http://127.0.0.1:3000` when Keycloak is upgraded.
 export async function signInOnKeycloak(page: Page, t: Translate, email: string): Promise<void> {
   await page.goto('/');

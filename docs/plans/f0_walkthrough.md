@@ -1,5 +1,9 @@
 # F0 walkthrough: the Lalo web app foundation, in the order it runs
 
+> **Note, 19 December 2026:** the UI is now English only with a left-to-right layout (frontend TRD 0.3.0,
+> backend PRD Q12). F2 PR 00 removes the Persian catalog, the language picker and the RTL test project that
+> this walkthrough describes. The content direction rules (`dir="auto"`, `<bdi>`, logical CSS) stay.
+
 Status: reference for the owner · Written 16 December 2026 for TRD 0.1.0 · No code was changed.
 
 Sources read: [`AGENTS.md`](../../AGENTS.md), [`docs/TRD.md`](../TRD.md) (all sections), every file in

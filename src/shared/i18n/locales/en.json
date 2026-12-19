@@ -48,7 +48,6 @@
     "send": "Send",
     "hint": "Enter to send. Shift+Enter for a new line."
   },
-  "preferences": { "language": "Language", "languages": { "en": "English", "fa": "فارسی" } },
   "auth": {
     "signOut": "Sign out",
     "loading": "Loading…",

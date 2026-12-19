@@ -3,6 +3,31 @@
 Add one entry for every change to [`TRD.md`](TRD.md), newest first. Give the version, the date, the
 sections that changed, the reason, and any effect on code that already exists.
 
+## 0.3.0 — 19 December 2026
+
+**English-only UI; content keeps both directions; membership names** (backend PRD 0.4 Q12 and Q13, F2 plan Q1,
+Q11 and Q16)
+
+- The UI is English and left to right. [§1.2](TRD.md#12-out-of-scope-phase-1), [§4.3](TRD.md#43-boot-sequence),
+  [§7.1](TRD.md#71-who-owns-which-state), [§7.2.4](TRD.md#724-flows), [§8.2–8.4](TRD.md#82-layout),
+  [§8.10](TRD.md#810-internationalization-fe-adr-014) and FE-ADR-014 drop the Persian catalog, the language picker,
+  `lalo.ui.locale`, `ui_locales` and the runtime `<html dir>` switch. i18next stays with one English catalog.
+  [§7.11](TRD.md#711-dates-and-time-zones) formats dates with `en` and the profile time zone.
+- User content keeps full right-to-left and left-to-right support: `dir="auto"`, per-line direction, `<bdi>`
+  ([§8.4](TRD.md#84-direction-model)). Logical CSS and `check:rtl` stay (FE-ADR-007); `rtl:`/`ltr:` variants are
+  not used.
+- Tests: one Playwright project, `chromium`, with right-to-left content checks
+  ([§9.4–9.6](TRD.md#94-verification-commands), FE-ADR-013, FR-07).
+- New [§8.11](TRD.md#811-peoples-names-inside-an-organization-org-17org-19-from-f3) and the
+  `['org', orgId, 'people']` key ([§7.4](TRD.md#74-query-keys-and-cache-rules)): from F3, after backend change
+  order 1, the app names members by nickname, else `@username`, never by profile names.
+  [§1.1](TRD.md#11-in-scope) and [§1.3](TRD.md#13-backend-status-that-this-plan-depends-on) follow.
+- BC-08 is withdrawn, FQ-04 is answered, FQ-05 and FQ-10 are reworded ([§11](TRD.md#11-backend-and-platform-changes-needed-bc),
+  [§12](TRD.md#12-risks-and-open-questions)).
+- **Effect on existing code:** F0 and F1 built the Persian catalog, the language picker, the RTL e2e project and
+  `ui_locales`. F2 PR 00 removes them and keeps the content direction code. No backend contract change is
+  needed for F2.
+
 ## 0.2.1 — 19 December 2026
 
 Section 9.4 records how F1 integration runs on the registered port and checks the live web

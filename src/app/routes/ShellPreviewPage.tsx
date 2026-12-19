@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Composer } from '@/features/composer';
-import { LanguageSelect } from '@/features/preferences';
 import { Timeline, type TimelineMessageRow, type TimelineRow } from '@/features/timeline';
 import { createDayFormatter, createTimeFormatter } from '@/shared/lib/datetime';
 import { SAMPLE_CONVERSATIONS, SAMPLE_ME, sampleTimelineRows } from '@/mocks/sample-data';
@@ -16,10 +15,9 @@ import { SAMPLE_CONVERSATIONS, SAMPLE_ME, sampleTimelineRows } from '@/mocks/sam
 const SAMPLE_SIZE = 2_000;
 
 export function ShellPreviewPage() {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.language;
-  const formatTime = useMemo(() => createTimeFormatter(locale, 'UTC'), [locale]);
-  const formatDay = useMemo(() => createDayFormatter(locale, 'UTC'), [locale]);
+  const { t } = useTranslation();
+  const formatTime = useMemo(() => createTimeFormatter('UTC'), []);
+  const formatDay = useMemo(() => createDayFormatter('UTC'), []);
 
   const [sent, setSent] = useState<TimelineMessageRow[]>([]);
   const rows = useMemo<TimelineRow[]>(
@@ -84,7 +82,6 @@ export function ShellPreviewPage() {
           <h1 className="truncate text-lg font-semibold">
             <bdi>{activeName}</bdi>
           </h1>
-          <LanguageSelect />
         </header>
         <Timeline
           rows={rows}

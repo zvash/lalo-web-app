@@ -30,7 +30,7 @@ it('ID-03: exchanges once and replaces the callback route', async () => {
   expect(auth.completeSignIn).toHaveBeenCalledOnce();
 });
 it('ID-03: shows a failure for a missing callback', async () => {
-  initI18n('en');
+  initI18n();
   const router = createMemoryRouter(
     [
       {

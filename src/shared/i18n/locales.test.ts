@@ -1,25 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import en from './locales/en.json';
-import fa from './locales/fa.json';
 
-function keys(value: unknown, prefix = ''): string[] {
-  if (typeof value !== 'object' || value === null) return [prefix];
+function flatEntries(value: unknown, prefix = ''): [string, string][] {
+  if (typeof value === 'string') return [[prefix, value]];
+  if (typeof value !== 'object' || value === null) throw new Error(prefix);
   return Object.entries(value).flatMap(([key, child]) =>
-    keys(child, prefix ? `${prefix}.${key}` : key),
+    flatEntries(child, prefix ? `${prefix}.${key}` : key),
   );
 }
 
-describe('locale files', () => {
-  it('have the same keys in every language', () => {
-    expect(keys(fa).sort()).toEqual(keys(en).sort());
-  });
-
-  it('keep every interpolation variable', () => {
-    const variables = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]);
-    const flat = (obj: unknown, path: string): unknown =>
-      path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], obj);
-    for (const key of keys(en)) {
-      expect(variables(String(flat(fa, key))), key).toEqual(variables(String(flat(en, key))));
+it('TRD 8.10: every English string is non-empty and uses simple {{variable}} names', () => {
+  for (const [key, text] of flatEntries(en)) {
+    expect(text.trim(), key).not.toBe('');
+    for (const name of [...text.matchAll(/\{\{([^}]*)\}\}/g)].map((m) => m[1])) {
+      expect(name, key).toMatch(/^\w+$/);
     }
-  });
+  }
 });

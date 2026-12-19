@@ -12,7 +12,7 @@ import config from '../../../public/config.json';
 import { RootLayout } from './RootLayout';
 import en from '@/shared/i18n/locales/en.json';
 it('ID-03: gates protected routes and keeps the callback available after session end', async () => {
-  initI18n('en');
+  initI18n();
   const hub = createStorageHub();
   const protocol = new FakeOidcProtocol();
   const session = new AuthSession({

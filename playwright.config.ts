@@ -6,7 +6,6 @@ import { defineConfig, devices } from '@playwright/test';
  * - The "mocked" tests run against the production build (`vite preview`, port 4173) with the
  *   production security headers. They mock HTTP with page.route() and WebSockets with
  *   page.routeWebSocket(). They need no backend.
- * - Each test runs twice: in English (LTR) and in Persian (RTL).
  * - Set PW_CHANNEL=chrome to use an installed Google Chrome instead of the Playwright build.
  */
 const channel = process.env.PW_CHANNEL;
@@ -28,11 +27,10 @@ export default defineConfig({
     ...(channel ? { channel } : {}),
   },
   projects: [
-    { name: 'chromium-ltr', use: { ...devices['Desktop Chrome'], locale: 'en-US' } },
-    { name: 'chromium-rtl', use: { ...devices['Desktop Chrome'], locale: 'fa-IR' } },
-    { name: 'firefox-ltr', use: { ...devices['Desktop Firefox'], locale: 'en-US' } },
-    { name: 'webkit-rtl', use: { ...devices['Desktop Safari'], locale: 'fa-IR' } },
-    { name: 'mobile-chromium-rtl', use: { ...devices['Pixel 7'], locale: 'fa-IR' } },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], locale: 'en-US' } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'], locale: 'en-US' } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'], locale: 'en-US' } },
+    { name: 'mobile-chromium', use: { ...devices['Pixel 7'], locale: 'en-US' } },
   ],
   webServer: {
     command: 'npx vite preview',

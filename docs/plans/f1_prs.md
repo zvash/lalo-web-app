@@ -1,5 +1,9 @@
 # Milestone F1 — Sign-in and session: PR plan
 
+> **Note, 19 December 2026:** the UI is now English only with a left-to-right layout (frontend TRD 0.3.0,
+> backend PRD Q12). F2 PR 00 removes the Persian screens, `ui_locales` and the RTL test projects that this
+> plan built. The rest of this record is unchanged.
+
 Status: **ready to implement** (the owner answered all fifteen questions in [section 8](#8-open-questions) on
 18 December 2026: option A for each) · Written 16 December 2026 for frontend TRD 0.1.0
 

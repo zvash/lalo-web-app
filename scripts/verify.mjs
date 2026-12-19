@@ -2,7 +2,7 @@
 // The one command that proves a change is ready (TRD section 9.4). Coding agents and humans
 // run it before every pull request. It stops at the first failure.
 //
-//   npm run verify         all checks, including end-to-end tests (LTR and RTL)
+//   npm run verify         all checks, including end-to-end tests
 //   npm run verify:fast    everything except the build-based checks and end-to-end tests
 import { spawnSync } from 'node:child_process';
 
@@ -23,11 +23,7 @@ const steps = [
     : [
         ['build', npx, ['vite', 'build']],
         ['bundle-size', node, ['scripts/check-bundle-size.mjs']],
-        [
-          'e2e (LTR + RTL)',
-          npx,
-          ['playwright', 'test', '--project=chromium-ltr', '--project=chromium-rtl'],
-        ],
+        ['e2e', npx, ['playwright', 'test', '--project=chromium']],
       ]),
 ];
 

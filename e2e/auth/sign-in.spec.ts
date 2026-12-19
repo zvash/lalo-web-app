@@ -5,7 +5,6 @@ import { signIn } from '../support/auth-flow';
 test('ID-03: signs in through Keycloak and comes back without code or state in the URL', async ({
   context,
   page,
-  isRtl,
   t,
   expectNoA11yViolations,
 }) => {
@@ -23,7 +22,9 @@ test('ID-03: signs in through Keycloak and comes back without code or state in t
   expect(keycloak.authorizeParams?.get('code_challenge_method')).toBe('S256');
   expect(keycloak.authorizeParams?.get('response_mode')).toBe('fragment'); // Q4
   expect(keycloak.tokenRequests.map((r) => r.grantType)).toEqual(['authorization_code']);
-  expect(keycloak.authorizeParams?.get('ui_locales')).toBe(isRtl ? 'fa' : 'en');
+  await test.step('Q1: the sign-in redirect sends no ui_locales', () => {
+    expect(keycloak.authorizeParams?.has('ui_locales')).toBe(false);
+  });
   await expectNoA11yViolations(page);
 });
 test('ID-08: the app never shows a password field', async ({ page }) => {

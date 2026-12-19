@@ -39,7 +39,6 @@ export function createOidcProtocol(
       await client.clearStaleState();
       const request = await client.createSigninRequest({
         state: { returnTo }, // kept in the oidc.* entry, never in the URL
-        ui_locales: document.documentElement.lang, // Q13: Keycloak pages in the UI language when it has it
         ...(mode === 'signUp' ? { prompt: 'create' } : {}),
       });
       return request.url;

@@ -14,12 +14,13 @@ import { AppProviders } from '@/app/providers/AppProviders';
 import { createQueryClient } from '@/app/query-client';
 import { createAppRouter } from '@/app/router';
 import { loadRuntimeConfig, type RuntimeConfig } from '@/shared/config';
-import { initI18n, initialUiLocale } from '@/shared/i18n';
+import { removeRetiredKeys } from '@/shared/lib/storage';
+import { initI18n } from '@/shared/i18n';
 
 /**
  * Boot sequence (TRD section 4.3):
  * 1. Remove the invitation token from the URL (first import above).
- * 2. Start i18n with the stored or browser language, and set <html lang dir>.
+ * 2. Remove retired keys and start i18n in English.
  * 3. Load and check /config.json.
  * 4. Restore authentication and render the router.
  */
@@ -28,7 +29,8 @@ async function start(): Promise<void> {
   if (container === null) throw new Error('The page has no #root element.');
   const root = createRoot(container);
 
-  initI18n(initialUiLocale());
+  removeRetiredKeys();
+  initI18n();
 
   let config: RuntimeConfig;
   try {
