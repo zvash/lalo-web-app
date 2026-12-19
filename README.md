@@ -13,6 +13,11 @@ npx playwright install chromium   # once, for the end-to-end tests
 npm run dev                       # http://127.0.0.1:3000
 ```
 
+After sign-in, the app opens your last organization if you still belong to it. Otherwise it opens
+your first organization. If you have none, the app opens the organization picker. Visit
+[/orgs](http://127.0.0.1:3000/orgs) to choose or create an organization. Use **Your profile** in
+the sidebar to change your names and time zone.
+
 Open <http://127.0.0.1:3000/dev/preview> for the design preview with sample data. It needs no
 backend.
 

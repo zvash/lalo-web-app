@@ -1,6 +1,6 @@
 # Milestone F2 — App shell, organizations and profile: PR plan
 
-Status: **ready to implement** — the owner answered Q1–Q18 in [section 8](#8-open-questions) on 19 December 2026 ·
+Status: **Done** (20 December 2026) — the owner answered Q1–Q18 in [section 8](#8-open-questions) on 19 December 2026 ·
 Written 19 December 2026 for frontend TRD 0.2.1 · Revised the same day for the English-only UI (Q1, Q11, Q16;
 backend PRD 0.4 Q12; frontend TRD 0.3.0): new PR 00, and Steps 1.1, 1.4, 2.1, 3.5, 6.1, 8.1, 8.6, PR 11 and 12.1 changed
 
@@ -4583,13 +4583,13 @@ section 7 has a passing test for every row.
 | Deliverable | Test file and name | Command |
 | --- | --- | --- |
 | Q1: English, left-to-right UI; no picker; no `ui_locales`; retired key removed | `e2e/smoke.spec.ts` — `Q1: the UI is English and left to right on every page`; `e2e/auth/sign-in.spec.ts` — `Q1: the sign-in redirect sends no ui_locales`; `shared/lib/storage.test.ts` — `Q1: a stored lalo.ui.locale is removed at start` | `npm run test:e2e`, `npm test` |
-| User content keeps its own direction in the English UI | `e2e/preview-shell.spec.ts` — `TRD 8.4: Persian and English messages keep their own direction in the English UI`, `TRD 8.4: each line of a mixed message has its own direction`; `e2e/shell/shell.spec.ts` — `TRD 8.4: a Persian organization name in the switcher keeps its own direction` | `npm run test:e2e` |
+| User content keeps its own direction in the English UI | `e2e/preview-shell.spec.ts` — `TRD 8.4: Persian and English messages keep their own direction in the English UI`, `TRD 8.4: each line of a mixed message has its own direction`; `e2e/shell/shell.spec.ts` — `USR-04: switch organizations and keep the sidebar on the left with Persian content` | `npm run test:e2e` |
 | ORG-01: retried create, same key, new organization opens | `e2e/orgs/create.spec.ts` — `ORG-01: a retried create sends the same Idempotency-Key and opens the new organization` | `npm run test:e2e` |
-| ORG-01: same key per action (unit) | `shared/lib/idempotent-attempt.test.ts` — `ORG-01: a second click with the same body reuses the Idempotency-Key`; `features/organizations/api/mutations.test.ts` — `ORG-01: the create mutation retries a lost response with the same Idempotency-Key` | `npm test` |
+| ORG-01: same key per action (unit) | `shared/lib/idempotent-attempt.test.ts` — `ORG-01: a second click with the same body reuses the Idempotency-Key`; `features/organizations/api/mutations.test.ts` — `ORG-01: retries a lost response with the same Idempotency-Key` | `npm test` |
 | ORG-01: `SLUG_TAKEN` | `e2e/orgs/create.spec.ts` — `ORG-01: SLUG_TAKEN shows an error on the short name` | `npm run test:e2e` |
 | ORG-02: Admin renames, short name read-only; Owner edits it | `e2e/orgs/settings.spec.ts` — `ORG-02: an Admin renames the organization and cannot edit the short name`, `ORG-02: an Owner can change the short name` | `npm run test:e2e` |
 | USR-02: edit the names and the time zone with `PATCH /v1/me` (never `locale`); a Persian display name keeps its direction | `e2e/profile/profile.spec.ts` — `USR-02: saves the names and the time zone`, `USR-02: a Persian display name keeps its own direction` | `npm run test:e2e` |
-| ID-11: `403 NOT_A_MEMBER` removes cache, picker with notice | `e2e/orgs/access-loss.spec.ts` — `ID-11: a 403 NOT_A_MEMBER on a query removes the organization's cache and opens the picker with a notice`, `ID-11: a 403 NOT_A_MEMBER on save does the same`; `app/access-loss.test.ts` — `ID-11: NOT_A_MEMBER removes every key of that organization and keeps the others` | `npm run test:e2e`, `npm test` |
+| ID-11: `403 NOT_A_MEMBER` removes cache, picker with notice | `e2e/orgs/access-loss.spec.ts` — `ID-11: a 403 NOT_A_MEMBER on a query removes the organization's cache and opens the picker with a notice`, `ID-11: a 403 NOT_A_MEMBER on save removes the organization's cache and opens the picker with a notice`; `app/access-loss.test.ts` — `ID-11: leaves before removing only the lost organization and names it once for ten failures` | `npm run test:e2e`, `npm test` |
 | 390 × 844 single pane with Back at the left edge | `e2e/shell/shell.spec.ts` — `shell: at 390 × 844 shows one pane with a back button that points to the start` | `npm run test:e2e` |
 | axe on every new screen and state | every test above plus `e2e/orgs/start.spec.ts` and `e2e/shell/shell.spec.ts` (`expectNoA11yViolations`) | `npm run test:e2e` |
 | Query key factory | `shared/api/query-keys.test.ts` — `TRD 7.4: every organization key starts with ['org', orgId]` | `npm test` |
@@ -4597,8 +4597,9 @@ section 7 has a passing test for every row.
 | Notification area | `shared/ui/NotificationArea.test.tsx` — `TRD 8.8: the area is a status region before any notice` | `npm test` |
 | Feature error boundaries | `shared/ui/FeatureErrorBoundary.test.tsx` — `TRD 8.9: a failing area shows its fallback and the rest keeps working` | `npm test` |
 | `model/` lint rule | `scripts/eslint-guardrails.test.mjs` — `TRD 6.2: a model file cannot import React` | `npm test` |
-| Remembered organization and `/` | `e2e/orgs/start.spec.ts` — `USR-04: "/" opens the remembered organization after a reload` | `npm run test:e2e` |
-| Integration: Olivia, Gus | `e2e-integration/orgs.spec.ts` — `USR-04 (integration): Olivia lands in Acme Design`, `ID-10 (integration): Gus sees only Globex`, `ID-10 (integration): an Acme link shows Gus the picker with a notice`, `ORG-02 (integration): the short name is editable for Olivia and read-only for Ahmed` | `npm run test:integration` |
+| Remembered organization and `/` | `e2e/orgs/start.spec.ts` — `USR-04: start opens the remembered organization after a reload` | `npm run test:e2e` |
+| USR-05: email case identifies the same account | `e2e-integration/sign-in.spec.ts` — `USR-05: mixed-case and lowercase email sign-ins open the same Lalo account` | `npm run test:integration` |
+| Integration: Olivia, Gus | `e2e-integration/orgs.spec.ts` — `USR-04 (integration): Olivia lands in Acme Design`, `ID-10 (integration): Gus sees only Globex`, `ID-10 (integration): an Acme link shows Gus the picker with a notice`, `ORG-02 (integration): short name permissions for an Owner`, `ORG-02 (integration): short name permissions for an Admin` | `npm run test:integration` |
 
 ---
 
@@ -5098,7 +5099,24 @@ The sidebar opens a profile page where people can change names and time zone. Em
 | bundle-size | passed | 0.0 |
 | e2e | passed | 7.8 |
 
-### PR 12 — not started
+### PR 12 — verified
+
+All 18 rows in section 7 passed. The 11 read-only integration tests passed against the local seeded backend and Keycloak. They cover sign-in, session refresh, organization visibility, access from a link and role permissions. The USR-05 test checks that two spellings of the same email address return the same Lalo user ID and email. It does not attempt to register a duplicate account. No open F2 follow-ups.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | ---: |
+| format | passed | 1.3 |
+| typecheck | passed | 2.3 |
+| lint | passed | 6.1 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.3 |
+| unit-tests | passed | 6.4 |
+| build | passed | 0.6 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 10.0 |
 
 **Milestone done when:** every row of section 7 passes; `npm run verify` passes on the last PR;
 `npm run test:integration` passes against a clean local stack (`make reset && make up && make run && make seed`);

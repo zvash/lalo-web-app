@@ -14,7 +14,9 @@ export async function signInOnKeycloak(page: Page, t: Translate, email: string):
   await page.getByLabel('Email').fill(email);
   await password(page).fill(LOCAL_PASSWORD);
   await page.getByRole('button', { name: 'Sign In' }).click();
-  await expect(page.getByRole('heading', { name: t('home.signedInTitle') })).toBeVisible();
+  await expect(page).toHaveURL(/\/(o\/[0-9a-f-]{36}|orgs)$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 export const registrationEmail = (page: Page) =>
   page.locator('#kc-register-form').getByLabel(/email/i);

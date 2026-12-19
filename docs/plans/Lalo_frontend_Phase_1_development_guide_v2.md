@@ -49,7 +49,7 @@ When the plan and the TRD disagree, the TRD wins, unless you agree on a change a
 | --- | --- | --- | --- | --- |
 | F0 | Project foundation | — | — (contracts copied) | **Done** (initial structure, 16 Dec 2026) |
 | F1 | Sign-in and session | F0 | 6 (done) + BC-01 | **Done** (19 Dec 2026) |
-| F2 | App shell, organizations and profile | F1 | 6–8 (done) | |
+| F2 | App shell, organizations and profile | F1 | 6–8 (done) | **Done** (20 Dec 2026) |
 | F3 | Members and invitations | F2 | 8–10 (done) + change order 1 (usernames and nicknames) | |
 | F4 | Direct messages over REST | F3 | 11–12 (done) | |
 | F5 | Real-time | F4 | 13 (done) + BC-02 — start with mocks | |
