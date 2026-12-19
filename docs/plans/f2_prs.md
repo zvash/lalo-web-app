@@ -4927,7 +4927,24 @@ Forms can show English errors by code. Notices clear on sign-out and keep names 
 | bundle-size | passed | 0.0 |
 | e2e | passed | 4.6 |
 
-### PR 03 — not started
+### PR 03 — verified
+
+Organization and profile forms now share the server’s text rules. Updates include only changed fields. A repeated create with the same body keeps its key. Time zone choices include UTC and the current value. No follow-ups.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | ---: |
+| format | passed | 1.0 |
+| typecheck | passed | 1.6 |
+| lint | passed | 4.0 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.4 |
+| unit-tests | passed | 3.5 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 4.7 |
 
 ### PR 04 — not started
 
