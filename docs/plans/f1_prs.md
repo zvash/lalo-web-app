@@ -3870,7 +3870,29 @@ npm run verify
 ✔ verify passed.
 ```
 
-### PR 04 — _not started_
+### PR 04 — Verified
+
+Tabs react to sign-in, user changes and session end. Cleanup reads the draft first. Sign-out posts the ID token in a hidden form. The browser tests in PRs 06–08 will exercise the protocol.
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '1.0'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.5'   │
+│ 2       │ 'lint'            │ 'passed' │ '4.3'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.5'   │
+│ 7       │ 'build'           │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '6.0'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
 
 ### PR 05 — _not started_
 

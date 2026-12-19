@@ -1,3 +1,4 @@
+import { takeReauth } from './reauth';
 import { RefreshRejectedError } from './ports';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { FakeLocks } from '@/test/fakes/fake-locks';
@@ -184,4 +185,147 @@ describe('AuthSession tokens', () => {
     expect(keycloak.refreshCalls).toBe(1);
     session.stop();
   });
+  it('ID-04: a storage event that removes the token set ends the session in the other tab', async () => {
+    const hub = createStorageHub();
+    const keycloak = new FakeOidcProtocol();
+    hub.seed(keycloak.issue());
+    const tabA = createSession({ hub, keycloak });
+    const tabB = createSession({ hub, keycloak });
+    tabA.start();
+    tabB.start();
+
+    await tabA.signOut();
+    await Promise.resolve(); // let the fake storage event arrive
+
+    expect(tabB.getSnapshot()).toEqual({ status: 'ended', userId: null, endReason: 'otherTab' });
+  });
+  it('ID-03: keeps the snapshot and skips notifications during refresh', async () => {
+    const { session } = setup(1);
+    const before = session.getSnapshot();
+    const changed = vi.fn();
+    const stop = session.subscribe(changed);
+    await session.getAccessToken();
+    expect(session.getSnapshot()).toBe(before);
+    expect(changed).not.toHaveBeenCalled();
+    session.endSession('revoked');
+    expect(changed).toHaveBeenCalledOnce();
+    stop();
+  });
+  it('ID-03: signs in from storage and clears data before a user switch', async () => {
+    const hub = createStorageHub();
+    const keycloak = new FakeOidcProtocol();
+    const session = createSession({ hub, keycloak });
+    session.start();
+    const events: string[] = [];
+    session.onTeardown(() => {
+      events.push('clear');
+    });
+    session.subscribe(() => {
+      events.push(session.getSnapshot().userId ?? 'none');
+    });
+    for (const user of ['one', 'two']) {
+      hub.tab().set(JSON.stringify(keycloak.issue(300000, user)));
+      await Promise.resolve();
+    }
+    expect(events).toEqual(['one', 'clear', 'two']);
+    session.stop();
+  });
+  it('ID-12: saves the re-sign-in record and runs hooks in order once', () => {
+    const { session } = setup();
+    const draft = { orgId: '1', conversationId: '2', text: 'unsent' };
+    const events: string[] = [];
+    session.setDraftSource(() => {
+      events.push('draft');
+      return draft;
+    });
+    session.onTeardown(() => {
+      events.push('stop');
+    });
+    session.onTeardown(() => {
+      events.push('clear');
+    });
+    session.subscribe(() => {
+      events.push(session.getSnapshot().status);
+    });
+    session.onUnauthorized();
+    session.endSession('revoked');
+    expect(events).toEqual(['draft', 'stop', 'clear', 'ended']);
+    expect(takeReauth(sessionStore, Date.now(), 'user-1')).toEqual({ draft, returnTo: '/o/1' });
+  });
+  it('ID-04: does not remove storage twice or end a signed out session', async () => {
+    const hub = createStorageHub();
+    const tokens = hub.tab();
+    const remove = vi.spyOn(tokens, 'remove');
+    const keycloak = new FakeOidcProtocol();
+    const session = createSession({ hub, keycloak, tokens });
+    session.endSession('revoked');
+    expect(session.getSnapshot().status).toBe('signedOut');
+    hub.seed(keycloak.issue());
+    session.start();
+    hub.tab().remove();
+    await Promise.resolve();
+    expect(session.getSnapshot().status).toBe('ended');
+    expect(remove).not.toHaveBeenCalled();
+    session.stop();
+  });
+  it('ID-01: sends safe paths for sign-in and registration', async () => {
+    const { session, keycloak } = setup();
+    await session.signIn('//evil.example');
+    await session.signUp('/invite');
+    expect(keycloak.signInUrls).toEqual([
+      { mode: 'signIn', returnTo: '/' },
+      { mode: 'signUp', returnTo: '/invite' },
+    ]);
+  });
+  it('ID-03: exchanges once, stores tokens and restores the same user once', async () => {
+    const { session, hub, keycloak } = setup();
+    const draft = { orgId: '1', conversationId: '2', text: 'draft' };
+    session.setDraftSource(() => draft);
+    session.endSession('revoked');
+    const exchange = vi.spyOn(keycloak, 'completeSignIn');
+    const result = session.completeSignIn('callback');
+    expect(session.completeSignIn('callback')).toBe(result);
+    expect(await result).toBe('/o/1');
+    expect(exchange).toHaveBeenCalledOnce();
+    expect(hub.raw()).not.toBeNull();
+    expect(session.takeRestoredDraft()).toEqual(draft);
+    expect(session.takeRestoredDraft()).toBeNull();
+  });
+  it.each([true, false])(
+    'ID-04: clears local state before sign-out (online %s)',
+    async (online) => {
+      const { keycloak, hub } = setup();
+      const submitSignOut = vi.fn();
+      const navigate = vi.fn();
+      const session = createSession({
+        hub,
+        keycloak,
+        browser: {
+          navigate,
+          submitSignOut,
+          isOnline: () => online,
+          currentPath: () => '/',
+          onWake: () => vi.fn(),
+        },
+      });
+      await session.signIn();
+      await session.signOut();
+      expect(keycloak.signInUrls).toHaveLength(0);
+      expect(hub.raw()).toBeNull();
+      expect(takeReauth(sessionStore, Date.now(), 'user-1')).toBeNull();
+      if (online)
+        expect(submitSignOut).toHaveBeenCalledWith(
+          expect.objectContaining({ fields: { id_token_hint: 'id-1' } }),
+        );
+      else expect(navigate).toHaveBeenCalledWith('/signed-out');
+    },
+  );
+});
+it('ID-09: a pending request cannot take a different account token', async () => {
+  const { session, keycloak, hub } = setup();
+  hub.seed(keycloak.issue(300000, 'other'));
+  expect(await session.getAccessToken()).toBeNull();
+  expect(session.getSnapshot().userId).toBe('other');
+  session.onUnauthorized('at-1');
+  expect(await session.getAccessToken()).toBe('at-2');
 });
