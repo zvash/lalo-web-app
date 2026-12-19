@@ -363,4 +363,9 @@ export class AuthSession {
       this.#deps.browser.navigate(this.#deps.signedOutPath);
     }
   }
+  /** Get a new token now, for example after the person verified the email address. */
+  async refreshNow(): Promise<void> {
+    const current = this.#read();
+    if (current !== null) await this.#replace(current.accessToken);
+  }
 }

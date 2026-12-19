@@ -3942,7 +3942,29 @@ npm run verify
 ✔ verify passed.
 ```
 
-### PR 07 — _not started_
+### PR 07 — Verified
+
+The home page shows the profile name from GET /v1/me. Email verification retries with a new token. Profile conflicts offer sign-out. Unexpected errors show the trace ID until BC-09 clarifies 404 responses.
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '0.8'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.4'   │
+│ 2       │ 'lint'            │ 'passed' │ '3.5'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.7'   │
+│ 7       │ 'build'           │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '6.8'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
 
 ### PR 08 — _not started_
 

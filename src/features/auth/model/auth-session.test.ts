@@ -329,3 +329,8 @@ it('ID-09: a pending request cannot take a different account token', async () =>
   session.onUnauthorized('at-1');
   expect(await session.getAccessToken()).toBe('at-2');
 });
+it('ID-02: refreshNow replaces a fresh token after verification', async () => {
+  const { session } = setup();
+  await session.refreshNow();
+  expect(await session.getAccessToken()).toBe('at-2');
+});
