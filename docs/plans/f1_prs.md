@@ -3822,7 +3822,29 @@ npm run verify
 ✔ verify passed.
 ```
 
-### PR 02 — _not started_
+### PR 02 — Verified
+
+Added token checks and a refresh timer calculation. Local return paths are checked after URL parsing. Only the same user can recover a draft once within ten minutes. The composer will supply drafts in F4/F7.
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '0.7'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.2'   │
+│ 2       │ 'lint'            │ 'passed' │ '2.9'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.3'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.1'   │
+│ 7       │ 'build'           │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '4.4'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
 
 ### PR 03 — _not started_
 
