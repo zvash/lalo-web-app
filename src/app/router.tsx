@@ -49,6 +49,12 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
       errorElement: <RouteErrorPage />,
       children: [
         { index: true, element: <RootRedirect /> },
+        {
+          path: 'orgs/new',
+          lazy: async () => ({
+            Component: (await import('./routes/CreateOrganizationPage')).CreateOrganizationPage,
+          }),
+        },
         { path: 'orgs', element: <OrgsPage /> },
         {
           path: 'o/:orgId',

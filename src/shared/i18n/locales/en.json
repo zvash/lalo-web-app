@@ -196,5 +196,16 @@
   },
   "orgSettings": {
     "title": "Organization settings"
+  },
+  "orgCreate": {
+    "title": "Create an organization"
+  },
+  "orgForm": {
+    "name": "Name",
+    "slug": "Short name",
+    "slugHint": "3 to 40 lowercase English letters, digits or hyphens, for example acme-design.",
+    "description": "Description (optional)",
+    "create": "Create organization",
+    "creating": "Creating…"
   }
 }

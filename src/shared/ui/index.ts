@@ -5,3 +5,5 @@ export { FeatureErrorBoundary } from './FeatureErrorBoundary';
 export { InlineError } from './InlineError';
 export { PaneHeader } from './PaneHeader';
 export { ChevronIcon, BackIcon } from './icons';
+export { TextField, TextAreaField, SelectField } from './form-fields';
+export { useFieldErrors } from './use-field-errors';

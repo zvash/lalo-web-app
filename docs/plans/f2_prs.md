@@ -5041,7 +5041,24 @@ The sidebar and main pane share the screen on desktop. Phones show one pane and 
 | bundle-size | passed | 0.0 |
 | e2e | passed | 5.9 |
 
-### PR 09 — not started
+### PR 09 — verified
+
+People can create an organization and correct errors beside each field. Retrying the same details reuses the request key so a lost reply cannot create a duplicate. No open follow-ups.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | ---: |
+| format | passed | 1.4 |
+| typecheck | passed | 1.9 |
+| lint | passed | 5.1 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.3 |
+| unit-tests | passed | 4.8 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 7.3 |
 
 ### PR 10 — not started
 

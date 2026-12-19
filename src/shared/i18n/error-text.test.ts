@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 import { ApiError, ErrorCodes } from '@/shared/api';
-import { errorKey, fieldErrorKey } from './error-text';
+import { fieldErrorsOf, serverFieldProblems, errorKey, fieldErrorKey } from './error-text';
 import en from './locales/en.json';
 
 function key(status: number, code: string) {
@@ -27,4 +27,38 @@ it('TRD 8.10: field problems use field and reason, else the fallback', () => {
   expect(fieldErrorKey('slug', 'PATTERN')).toBe('fields.slug.PATTERN');
   expect(fieldErrorKey('slug', 'NEW')).toBe('fieldFallback');
   expect(fieldErrorKey('emails[0]', 'INVALID_FORMAT')).toBe('fieldFallback');
+});
+
+it('ORG-01: SLUG_TAKEN becomes a short name problem only when requested', () => {
+  const error = new ApiError({ status: 409, code: 'SLUG_TAKEN', title: '' });
+  expect(serverFieldProblems(error)).toEqual([]);
+  expect(serverFieldProblems(error, { SLUG_TAKEN: 'slug' })).toEqual([
+    { field: 'slug', reason: 'SLUG_TAKEN' },
+  ]);
+});
+it('TRD 7.3: validation keeps only field and reason', () => {
+  const problem = { field: 'slug', reason: 'SIZE' };
+  expect(
+    serverFieldProblems(
+      new ApiError({
+        status: 400,
+        code: 'VALIDATION_FAILED',
+        title: '',
+        fieldErrors: [{ ...problem, message: 'unused' }],
+      }),
+    ),
+  ).toEqual([problem]);
+});
+it('TRD 7.3: a 400 without errors gives no field problem', () => {
+  expect(
+    serverFieldProblems(new ApiError({ status: 400, code: 'VALIDATION_FAILED', title: '' })),
+  ).toEqual([]);
+});
+it('TRD 8.10: first problem wins', () => {
+  expect(
+    fieldErrorsOf([
+      { field: 'slug', reason: 'SIZE' },
+      { field: 'slug', reason: 'PATTERN' },
+    ]),
+  ).toEqual({ slug: 'fields.slug.SIZE' });
 });

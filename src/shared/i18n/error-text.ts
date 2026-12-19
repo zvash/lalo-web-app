@@ -1,4 +1,4 @@
-import { isApiError } from '@/shared/api';
+import { ErrorCodes, isApiError } from '@/shared/api';
 import en from './locales/en.json';
 
 /**
@@ -34,4 +34,31 @@ export function errorKey(error: unknown): ErrorTextKey {
 export function fieldErrorKey(field: string, reason: string): FieldErrorKey {
   const key = `fields.${field}.${reason}`;
   return isFieldErrorKey(key) ? key : 'fieldFallback';
+}
+
+export type FieldErrors = Readonly<Partial<Record<string, FieldErrorKey>>>;
+
+/** One key per field; the first problem of a field wins (the server sorts by field, then reason). */
+export function fieldErrorsOf(
+  problems: readonly { readonly field: string; readonly reason: string }[],
+): FieldErrors {
+  const errors: Record<string, FieldErrorKey> = {};
+  for (const { field, reason } of problems) errors[field] ??= fieldErrorKey(field, reason);
+  return errors;
+}
+
+/**
+ * The server's field problems in the same terms: 400 VALIDATION_FAILED → its `errors`; a code that belongs to
+ * one field (`{ SLUG_TAKEN: 'slug' }`) → that field, with the code as reason. Anything else → [] (form-level).
+ */
+export function serverFieldProblems(
+  error: unknown,
+  codeFields: Readonly<Record<string, string>> = {},
+): { field: string; reason: string }[] {
+  if (!isApiError(error)) return [];
+  if (error.is(ErrorCodes.VALIDATION_FAILED))
+    return error.fieldErrors.map(({ field, reason }) => ({ field, reason }));
+  if (!Object.hasOwn(codeFields, error.code)) return [];
+  const field = codeFields[error.code];
+  return field === undefined ? [] : [{ field, reason: error.code }];
 }
