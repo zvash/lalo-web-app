@@ -3798,7 +3798,29 @@ to FE-ADR-002 and keeps the BFF as the fallback, and TQ-02 is deferred. If secur
 
 Filled after each PR: what changed, the `npm run verify` table, follow-ups.
 
-### PR 01 — _not started_
+### PR 01 — Verified
+
+Recorded the approved choices and pinned oidc-client-ts 3.5.0. The [GitHub issue list](https://github.com/authts/oidc-client-ts/issues) showed 122 issues in the available snapshot. Tabs can watch shared keys. Boot rejects unexpected callback paths and offline access. Security sign-off remains open.
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '0.7'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.2'   │
+│ 2       │ 'lint'            │ 'passed' │ '2.8'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.3'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '1.4'   │
+│ 7       │ 'build'           │ 'passed' │ '0.4'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '4.6'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
 
 ### PR 02 — _not started_
 

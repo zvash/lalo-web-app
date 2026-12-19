@@ -4,12 +4,12 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.1.1 (draft for review) |
-| Date | 18 December 2026 |
+| Version | 0.2.0 (draft for review) |
+| Date | 19 December 2026 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
 | Owner | Tech lead (Siavash) until a front-end lead is hired |
-| Related documents | Backend `PRD-v3.md` (0.3), backend `TRD-v3.md` (0.3.17), `contracts/` (OpenAPI 3.1 and AsyncAPI 3.0 copies), [Phase 1 development guide](Lalo_frontend_Phase_1_development_guide_v2.md), [local setup](Lalo_frontend_local_development_environment_setup.md), [AI Studio prompt](google-ui-studio-prompt.md) |
+| Related documents | Backend `PRD-v3.md` (0.3), backend `TRD-v3.md` (0.3.20), `contracts/` (OpenAPI 3.1 and AsyncAPI 3.0 copies), [Phase 1 development guide](Lalo_frontend_Phase_1_development_guide_v2.md), [local setup](Lalo_frontend_local_development_environment_setup.md), [AI Studio prompt](google-ui-studio-prompt.md) |
 
 ---
 
@@ -170,6 +170,7 @@ flowchart LR
 ### 4.3 Boot sequence
 
 1. **Capture the invitation fragment** (first import of `main.tsx`, section 10.5).
+   Then capture the URL on `/callback` in memory and call `replaceState` immediately.
 2. **Start i18n** with the stored or browser language; set `<html lang dir>` (section 8.10).
 3. **Load `/config.json`** and validate it; on failure show a static error screen (section 10.2).
 4. **Restore the auth session** (F1): handle `/callback`; read the shared token set; refresh if needed.
@@ -302,7 +303,7 @@ membership changes?
 | Connection state | `RealtimeClient` (F5) | memory; UI reads it with `useSyncExternalStore` | `idle`, `connecting`, `live`, `reconnecting`, `offline`, `stopped` |
 | URL state | React Router | address bar | current org, conversation, `?seq=`, search query |
 | UI state | components | `useState` | open dialogs, input values, scroll position |
-| Drafts | composer (F7) | memory, per conversation | Never persisted except during a forced re-sign-in (7.2.6) |
+| Drafts | composer (F7) | memory, per conversation | Never persisted except during a forced re-sign-in (7.2.5) |
 | Preferences | `preferences` | `localStorage` `lalo.ui.locale`; profile `locale` after F2 | Not personal data |
 
 ### 7.2 Authentication: Keycloak OIDC with PKCE
@@ -318,6 +319,8 @@ membership changes?
 | Clock skew on the server | 30 s | backend TRD 12.2 |
 | Local issuer | `http://localhost:8180/realms/lalo` (never `127.0.0.1`) | backend TRD 14.7 |
 | Local redirect | `http://127.0.0.1:3000/callback` | realm file |
+| Local web origin | `http://127.0.0.1:3000` | BC-01 |
+| Local logout redirect | `http://127.0.0.1:3000/signed-out` | BC-01 |
 
 #### 7.2.2 The multi-tab problem
 
@@ -332,22 +335,19 @@ current refresh token per client session, not per tab. So:
 
 #### 7.2.3 Design (FE-ADR-002)
 
-- **Library:** `oidc-client-ts` `UserManager` for the protocol: discovery, PKCE `S256`, state and nonce,
-  code exchange, refresh grant (`signinSilent()` uses the refresh token when one exists), end session.
-  Turn off its own timers (`automaticSilentRenew: false`, `monitorSession: false`), because they do not
-  coordinate across tabs.
-- **Shared token set:** `userStore: new WebStorageStateStore({ store: localStorage })` behind the
-  `shared/lib/storage` wrapper, key `lalo.auth.v1`. Every tab reads it at the moment of use. A tab
-  learns about changes from the `storage` event and updates its in-memory copy.
+- **Library:** Use `oidc-client-ts` `OidcClient` for discovery, PKCE S256, state, code exchange,
+  refresh and the end-session endpoint. Requests time out after 10 s. `UserManager` adds independent timers.
+- **Shared token set:** `AuthSession` owns timers, events and `lalo.auth.v1`. Read it at use and
+  watch storage events. Use `shared/lib/storage` for this key and its prefix store for `oidc.*`.
 - **Cross-tab single flight:** every refresh runs inside
   `navigator.locks.request('lalo:auth:refresh', { mode: 'exclusive' }, ...)` (Web Locks API: Chrome 69,
   Firefox 96, Safari 15.4). Inside the lock the tab **re-reads** the token set. If another tab already
-  refreshed (the access token has more than 60 s left), it uses that and does not call Keycloak.
+  refreshed, use the new set. Wait at most 30 s for the lock. On `invalid_grant`, read again.
+  End the session only if the stored refresh token still matches the failed token.
 - **In-tab single flight:** concurrent callers of `getAccessToken()` in one tab share one promise.
-- **Schedule:** refresh when the access token has ≤ 60 s left, plus a random 0–10 s jitter so tabs do
-  not line up. With a 300 s token that is about every 4 minutes. Timers are throttled in background
-  tabs, so `getAccessToken()` also checks the expiry before every request, and the
-  `visibilitychange`/`online` events trigger a check.
+- **Schedule:** Refresh 60–70 s before expiry (60 s plus random jitter of 0–10 s, or 230–240 s
+  after issue for a 300 s token). Background timers can run late. Check for ≤60 s remaining
+  before every request and on `visibilitychange` and `online`.
 - **Expiry time:** compute it from `expires_in` at the time the response arrives (`oidc-client-ts`
   stores `expires_at`), not from the JWT `exp` against the local clock. A wrong local clock then does not
   matter.
@@ -378,10 +378,10 @@ sequenceDiagram
 
 | Flow | Steps |
 | --- | --- |
-| Sign in | Save the current path (`returnTo`, same-origin path only) in the OIDC `state`. `signinRedirect()`. Keycloak page. Back on `/callback`: `signinRedirectCallback()`, then `replaceState` to `returnTo`. |
-| Sign up | Same, with `extra_query_params: { prompt: 'create' }` (Keycloak opens the registration page). Verify in F1; fallback: the "Register" link on the Keycloak sign-in page. |
+| Sign in | Save the local path as `returnTo`. Send `response_mode=fragment` and the UI language in `ui_locales`. After the boot guard cleans the URL, the callback loader exchanges the code once and replaces the path with `returnTo`. |
+| Sign up | Send `prompt=create` to open registration. Check this in F1 integration. |
 | First API call | `GET /v1/me`. The backend creates the profile on first use (backend TRD 8.1). Handle `403 EMAIL_NOT_VERIFIED` and `409 PROFILE_EMAIL_CONFLICT` with dedicated screens. |
-| Sign out | Stop the RealtimeClient, clear the query cache, remove `lalo.auth.v1` (other tabs see the `storage` event and sign out too), then `signoutRedirect({ id_token_hint })` to Keycloak's end-session endpoint with `post_logout_redirect_uri = /signed-out`. |
+| Sign out | Stop real-time, clear queries and remove `lalo.auth.v1`, `oidc.*` and session records. POST a hidden form to Keycloak's end-session endpoint with `id_token_hint`, `client_id` and `post_logout_redirect_uri` pointing to `/signed-out`. No token in URLs. Other tabs see the removal and show “Your session ended. Sign in again.” |
 | Open a new tab | Read the shared token set. Valid → render at once. Missing → start page with "Sign in". |
 | Reload with an expired access token | Refresh inside the lock before the first API call. |
 
@@ -392,24 +392,26 @@ The session ends when Keycloak rejects a refresh with `invalid_grant`, when the 
 days idle, the 30-day maximum, sign-out in another tab or device, password change, account disabled
 by an operator (ID-12), or a detected replay.
 
-What the app does, in this order:
+Read the open draft before teardown. Then follow these steps.
 
 1. Stop the RealtimeClient (no reconnect).
 2. Cancel queries, clear the query cache (no data of the old session stays in memory).
 3. Remove `lalo.auth.v1` (all tabs follow).
-4. Keep `returnTo` and the current composer draft in `sessionStorage` (`lalo.reauth.v1`, 10 minutes)
-   so the user continues after signing in again.
+4. Save `lalo.reauth.v1` in session storage for 10 minutes with `sub`, `returnTo` and the open draft
+   `{ orgId, conversationId, text }`. Restore only for the same user. Otherwise delete it.
 5. Show "Your session ended. Sign in again." with a button. No automatic redirect loop.
+
+If storage changes to another user (`sub`), run steps 1–2 and remount the signed-in screens
+with `key={userId}`. Load `GET /v1/me` for the new user.
 
 #### 7.2.6 Why not a BFF now
 
-The backend TRD 12.1 says "Web clients (later): use a back-end-for-frontend (BFF) that keeps tokens out
-of the browser. We decide this in the web app project." FE-ADR-002 decides: **public browser client in
+Backend TRD 0.3.19 §12.1 now points to FE-ADR-002 (BC-06 complete). We propose a **public client in
 Phase 1**, because a BFF adds a server component to build, run and secure (backend principle P1), and the
 main risk (XSS) is controlled by CSP, one HTML sink and DOMPurify. The design keeps the BFF option open:
 only `features/auth` and the API middleware know about tokens. Moving to a BFF later changes those two
 places (cookies instead of bearer tokens) and the WebSocket ticket request. **Security must approve
-this decision (FQ-06)** and the backend TRD 12.1 gets a changelog entry (BC-06).
+this decision (FQ-06)**.
 
 ### 7.3 API client
 
@@ -721,6 +723,7 @@ Vitest, and parse the same frames with the zod/mini schemas, so both stay in ste
 | `404 CONVERSATION_NOT_FOUND`, `conversation.left` | remove from the list and cache; if open: go to the org home with a notice (GRP-08) |
 | `403 EMAIL_NOT_VERIFIED` | "Verify your email address first." screen with a link to the Keycloak account page |
 | `409 PROFILE_EMAIL_CONFLICT` | "We could not set up your profile. Contact support." |
+| `404 NOT_FOUND` on `GET /v1/me` | Route error with `traceId` until the backend documents it (BC-09) |
 | `429 RATE_LIMITED` | wait `Retry-After`; show "Too many requests. Wait and try again." only when a user action waits > 2 s |
 | `5xx`, network | retry rules (7.3); a non-blocking banner after the last retry, with the `traceId` |
 
@@ -749,7 +752,7 @@ URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must ke
 
 | Route | Screen | Milestone |
 | --- | --- | --- |
-| `/` | Start page (signed out) or redirect to the last organization | F0, F1 |
+| `/` | Start page when signed out. Signed in users see their display name and Sign out in F1. F2 redirects to the last organization. | F0–F2 |
 | `/callback`, `/signed-out` | OIDC return; after sign-out or session end | F1 |
 | `/invite` (fragment `#<token>`) | Invitation preview → sign in or sign up → accept | F0 (capture), F3 |
 | `/orgs/new` | Create an organization | F2 |
@@ -1118,8 +1121,8 @@ Kubernetes ConfigMap). The app loads it with `cache: 'no-store'` before renderin
 | `realtimeUrl` | `null` | `null` = `ws(s)://<page host>/v1/realtime`; else `ws(s)://...` (WSS outside local) |
 | `oidc.authority` | `https://auth.lalo.example/realms/lalo` | HTTPS outside local |
 | `oidc.clientId` | `lalo-web` | |
-| `oidc.redirectPath` / `postLogoutRedirectPath` | `/callback` / `/signed-out` | must match the Keycloak client |
-| `oidc.scope` | `openid profile email` | never `offline_access` |
+| `oidc.redirectPath` / `postLogoutRedirectPath` | `/callback` / `/signed-out` | must equal these paths at boot |
+| `oidc.scope` | `openid profile email` | reject at boot if it includes `offline_access` |
 | `features.devPreview` | `false` | must be `false` in staging and production (validated) |
 
 `config.json` is public: never put a secret in it. Build-time variables (`import.meta.env`) are used only
@@ -1207,10 +1210,10 @@ request URL and no history entry contains the token).
 | Key | Storage | Content | Lifetime | Cleared on sign-out |
 | --- | --- | --- | --- | --- |
 | `lalo.auth.v1` | localStorage | OIDC token set (access, refresh, id token, expiry) — F1 | until refresh fails or sign-out | yes |
-| `oidc.*` (library state) | localStorage | PKCE verifier and state during a redirect — F1 | minutes | yes |
+| `oidc.*` (library state) | localStorage | PKCE verifier and state during a redirect via prefix store | 15 min | yes |
 | `lalo.ui.locale` | localStorage | `en` / `fa` | until changed | no (not personal) |
 | `lalo.invite.pending` | sessionStorage | invitation token + time | ≤ 30 min | yes |
-| `lalo.reauth.v1` | sessionStorage | `returnTo` path + composer draft during forced re-sign-in — F1 | ≤ 10 min | yes |
+| `lalo.reauth.v1` | sessionStorage | user ID, `returnTo` and draft for the same user only | ≤ 10 min | yes |
 
 No IndexedDB, Cache Storage or service worker in Phase 1. A new key needs a row here and an entry in
 `StorageKeys`.
@@ -1266,13 +1269,15 @@ backend (development guide v2).
 
 | ID | Change | Where | Needed by | Why |
 | --- | --- | --- | --- | --- |
-| BC-01 | Add `"webOrigins": ["http://127.0.0.1:3000"]` and `"attributes": { "post.logout.redirect.uris": "http://127.0.0.1:3000/signed-out" }` to the `lalo-web` client in `dev/keycloak/import/lalo-realm.json`; recreate the Keycloak container | backend repo, local realm | F1 | The browser calls Keycloak's token endpoint cross-origin (CORS needs web origins). Sign-out needs an allowed post-logout redirect. |
-| BC-02 | Set `lalo.realtime.allowed-origins: [http://127.0.0.1:3000]` in `application-local.yaml` | backend repo | F5 integration | The server rejects a browser WebSocket whose `Origin` is not listed (backend TRD 10.1). |
+| BC-01 | Done on `web/local-client` (`2c3946f`). Merge before PR 09. Add `"webOrigins": ["http://127.0.0.1:3000"]` and `"attributes": { "post.logout.redirect.uris": "http://127.0.0.1:3000/signed-out" }` to the `lalo-web` client in `dev/keycloak/import/lalo-realm.json`; recreate the Keycloak container | backend repo, local realm | F1 | The browser calls Keycloak's token endpoint cross-origin (CORS needs web origins). Sign-out needs an allowed post-logout redirect. |
+| BC-02 | Done on `web/local-client` (`2c3946f`). Merge before PR 09. Set `lalo.realtime.allowed-origins: [http://127.0.0.1:3000]` in `application-local.yaml` | backend repo | F5 integration | The server rejects a browser WebSocket whose `Origin` is not listed (backend TRD 10.1). |
 | BC-03 | Same-origin edge routing: `/v1/*` on the app host to the backend, or CORS with `Access-Control-Max-Age` if not | platform (P3) / ADR | W2 | Avoids a CORS preflight before every bearer request (FE-ADR-009) |
 | BC-04 | Mark always-present response properties `required` in OpenAPI (springdoc customizer) | backend, before milestone 21 | F4 (nice), W-phase (must) | Generated types are all-optional today (FQ-03) |
 | BC-05 | Document the message search highlight format (safe text ranges, not HTML) | backend milestone 17 | F8 | Snippets must not need a second HTML sink (FQ-09) |
-| BC-06 | Update backend TRD 12.1 "Web clients (later)" to point to FE-ADR-002 | backend docs | F1 | The decision moves from "BFF later" to "public client now, BFF option kept" |
+| BC-06 | Done in 0.3.19. Update backend TRD 12.1 "Web clients (later)" to point to FE-ADR-002 | backend docs | F1 | The decision moves from "BFF later" to "public client now, BFF option kept" |
 | BC-07 | Per-environment `lalo-web` redirect URIs and web origins in the realm code | platform (P3) | W2 | Exact redirect URIs per environment (backend TRD 12.1) |
+| BC-08 | Add `fa` to realm `lalo` supportedLocales and translate login and email | Backend 20 then P3 | W-phase | Show Persian for `ui_locales=fa` |
+| BC-09 | Document when GET /v1/me returns 404 in backend TRD 9.2/9.5 or remove it from the contract | Backend docs | F2 | Decide whether to end the session |
 
 ---
 
@@ -1296,11 +1301,11 @@ backend (development guide v2).
 | ID | Question | Owner | Needed by |
 | --- | --- | --- | --- |
 | FQ-01 | Same-origin routing for `/v1` on the app host (FE-ADR-009), or a separate API host with CORS? | Platform, tech lead | W2 |
-| FQ-02 | Who changes the local realm (BC-01) and `allowed-origins` (BC-02) in the backend repository? | Tech lead | F1, F5 |
+| FQ-02 | Answered on `web/local-client` (F1 Q10) | Tech lead | F1, F5 |
 | FQ-03 | When does the backend mark required response properties (BC-04)? | Backend | F4 / W-phase |
 | FQ-04 | Which UI languages ship in Phase 1? Proposal: English and Persian. Who translates and reviews? | Product | F2 |
 | FQ-05 | May the web app bundle the Vazirmatn font (OFL-1.1)? Proposal: allow OFL-1.1 for fonts only | Legal | F7 |
-| FQ-06 | Security sign-off for FE-ADR-002 (public client, tokens in `localStorage`, rotation, Web Locks) | Security | F1 |
+| FQ-06 Review F1 §4 and Q2–Q4, Q8 before PR 09 (package sent by owner). | Security sign-off for FE-ADR-002 (public client, tokens in `localStorage`, rotation, Web Locks) Review F1 §4 and Q2–Q4, Q8 before PR 09 (package sent by owner). | Security | F1 |
 | FQ-07 | Where do client error reports and privacy-safe product events go (OTel Collector OTLP/HTTP or a backend route)? | Platform, product | W3 |
 | FQ-08 | Browser support matrix (FQA-11): confirm "last 2 versions + Firefox ESR + Samsung Internet" | Product | F10 |
 | FQ-09 | Message search snippet format (BC-05) | Backend | F8 |
@@ -1326,8 +1331,9 @@ accepted it on 16 December 2026; "Proposed" needs the named owner.
 
 ### FE-ADR-002: Public OIDC client with shared token storage and cross-tab single-flight refresh
 
-- **Decision:** `oidc-client-ts` public client with PKCE S256. Token set in `localStorage` (one per browser
-  profile), every refresh inside a Web Lock with re-read. No BFF in Phase 1.
+- **Decision:** Public `OidcClient` with PKCE S256 and fragment responses. `AuthSession` owns timers
+  and shared localStorage tokens. Re-read inside a Web Lock before refresh. On `invalid_grant` end
+  only the failed token set. Sign out by form POST. No BFF in Phase 1.
 - **Why:** Keycloak rotates refresh tokens (`refreshTokenMaxReuse: 0`); tabs must share one chain and
   refresh one at a time. Memory-only tokens would force a redirect in every new tab and cannot share a
   chain safely across frozen tabs.
@@ -1335,6 +1341,7 @@ accepted it on 16 December 2026; "Proposed" needs the named owner.
   WebSocket ticket changes; (b) tokens in memory + `BroadcastChannel` — breaks with frozen tabs and
   reloads; (c) `keycloak-js` — no cross-tab coordination either, iframe-based check-sso suffers from
   third-party cookie blocking; (d) SharedWorker owner — not supported in all target mobile browsers.
+  (e) `UserManager` starts its own timers and keeps another user copy.
 - **Consequences:** XSS is the main threat → CSP, one HTML sink, DOMPurify, no third-party code. Tokens
   survive reloads (better UX). Moving to a BFF later changes `features/auth` and the API middleware only.
 - **Status:** Proposed — needs security sign-off (FQ-06).

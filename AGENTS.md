@@ -77,7 +77,8 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - Only `src/features/realtime/transport/` may create a `WebSocket`.
 - Only `src/shared/api/` (and the runtime config loader) may call `fetch`.
 - Only `src/shared/lib/storage.ts` may touch `localStorage` or `sessionStorage`. Add new keys to its
-  `StorageKeys` list and to TRD §10.7.
+  `StorageKeys` list and to TRD §10.7. Library keys such as `oidc.*` use a `StoragePrefixes` entry
+  and a prefix store in the same file.
 
 ## Data and state rules (TRD §7)
 
