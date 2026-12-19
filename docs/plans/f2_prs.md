@@ -4965,7 +4965,24 @@ Organization lists now load one page at a time. Saves update cached details and 
 | bundle-size | passed | 0.0 |
 | e2e | passed | 4.6 |
 
-### PR 05 — not started
+### PR 05 — verified
+
+Reads and saves now share one access-loss handler. It leaves the affected organization before clearing its data and shows one notice for simultaneous failures. Local tests can inspect copies of cache keys. Staging and production reject that option. Step 7.1 will connect the saved organization ID.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | ---: |
+| format | passed | 1.0 |
+| typecheck | passed | 1.6 |
+| lint | passed | 4.0 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.3 |
+| unit-tests | passed | 3.8 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 4.7 |
 
 ### PR 06 — not started
 

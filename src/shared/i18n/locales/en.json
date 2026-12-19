@@ -166,5 +166,9 @@
   "common": {
     "retry": "Try again",
     "cancel": "Cancel"
+  },
+  "access": {
+    "lost": "You are no longer a member of <name>{{org}}</name>.",
+    "gone": "<name>{{org}}</name> is not available any more."
   }
 }

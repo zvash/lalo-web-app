@@ -11,6 +11,8 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
 import { ConfigErrorScreen, RootErrorBoundary } from '@/app/errors/ErrorScreens';
 import { AppProviders } from '@/app/providers/AppProviders';
+import { installTestHooks } from '@/app/test-hooks';
+import { createAccessLossHandler } from '@/app/access-loss';
 import { createQueryClient } from '@/app/query-client';
 import { createAppRouter } from '@/app/router';
 import { loadRuntimeConfig, type RuntimeConfig } from '@/shared/config';
@@ -43,7 +45,14 @@ async function start(): Promise<void> {
     return;
   }
 
-  const queryClient = createQueryClient();
+  let onApiError: (error: unknown, key: readonly unknown[] | undefined) => void = () => undefined;
+  const queryClient = createQueryClient({
+    onError: (error, key) => {
+      onApiError(error, key);
+    },
+  });
+
+  if (config.features.testHooks) installTestHooks(queryClient);
   const auth = createBrowserAuthSession(config);
   // TRD 7.2.5 step 2. F5 registers "stop the RealtimeClient" BEFORE this line.
   auth.onTeardown(() => {
@@ -54,6 +63,19 @@ async function start(): Promise<void> {
   auth.start(); // storage watch, wake events; refreshes at once if the stored token is due
   const api = createApiClient({ baseUrl: config.apiBaseUrl, tokens: auth });
   const router = createAppRouter(config, { auth, callback: initialOidcCallback });
+
+  const handleAccessLoss = createAccessLossHandler({
+    queryClient,
+    currentPath: () => router.state.location.pathname,
+    navigate: (to) => router.navigate(to, { replace: true }),
+    notify: (notice) => {
+      notifications.notify(notice);
+    },
+    forgetLastOrg: () => undefined, // from @/features/organizations (Step 7.1); until then a no-op `() => undefined`
+  });
+  onApiError = (error, key) => {
+    void handleAccessLoss(error, key);
+  };
 
   root.render(
     <StrictMode>
