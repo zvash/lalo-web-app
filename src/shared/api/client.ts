@@ -8,14 +8,19 @@ import { apiErrorFromResponse, networkError } from './problem';
  * Types come from contracts/openapi.json (`npm run api:generate`). Paths are typed, so a
  * wrong path, method, parameter or body is a compile error.
  *
- * Milestone F1 adds the auth middleware with the single-flight refresh and the one retry
+ * F1 includes the auth middleware with the single-flight refresh and the one retry
  * after a 401 (TRD 7.2). Do not add a second client: every request goes through this one.
  */
 export type LaloApiClient = Client<paths>;
 
 export interface AccessTokenSource {
-  /** Returns a valid access token, refreshing first when needed, or null when signed out. */
+  /** A valid access token (refreshed first if needed), or null when signed out. */
   getAccessToken(): Promise<string | null>;
+  /** The API rejected `rejectedToken` with 401. Refresh once (shared) and return the new token, or null. */
+  forceRefresh(rejectedToken: string): Promise<string | null>;
+  /** A retried request got 401 again: the session is over (TRD 7.2.5). */
+  getSnapshot?(): unknown;
+  onUnauthorized(rejected: string): void;
 }
 
 export interface ApiClientOptions {
@@ -41,23 +46,51 @@ export function createApiClient(options: ApiClientOptions): LaloApiClient {
       }),
   });
   if (options.tokens) {
-    client.use(bearerToken(options.tokens));
+    client.use(bearerAuth(options.tokens));
   }
   return client;
 }
 
-function bearerToken(tokens: AccessTokenSource): Middleware {
+/** Routes that never get a bearer token. Key: "METHOD schemaPath" (contract: `security: []`). */
+const PUBLIC_ROUTES = new Set(['GET /v1/invitations/{token}']);
+
+function bearerAuth(tokens: AccessTokenSource): Middleware {
+  // A copy of every request that carried a token, taken BEFORE the body is sent: a body can be read
+  // only once, and a retry must send the same body and headers (same Idempotency-Key).
+  const copies = new Map<
+    string,
+    { readonly owner: unknown; readonly request: Request; readonly token: string }
+  >();
   return {
-    async onRequest({ request, schemaPath }) {
-      // Public routes (backend TRD 9.2): the invitation preview ignores Authorization.
-      if (schemaPath === '/v1/invitations/{token}') return request;
+    async onRequest({ request, schemaPath, id }) {
+      if (PUBLIC_ROUTES.has(`${request.method} ${schemaPath}`)) {
+        request.headers.delete('Authorization');
+        return request;
+      }
+      // May throw AuthUnavailableError; unwrap() turns it into a network ApiError (status 0).
       const token = await tokens.getAccessToken();
-      if (token) request.headers.set('Authorization', `Bearer ${token}`);
+      if (token === null) return request; // signed out: the server answers 401, no retry
+      request.headers.set('Authorization', `Bearer ${token}`);
+      copies.set(id, { owner: tokens.getSnapshot?.(), request: request.clone(), token });
       return request;
+    },
+    async onResponse({ response, id, options }) {
+      const copy = copies.get(id);
+      copies.delete(id);
+      if (copy === undefined || response.status !== 401) return response;
+      if (copy.owner !== tokens.getSnapshot?.() || copy.request.signal.aborted) return response;
+      const fresh = await tokens.forceRefresh(copy.token); // 10 parallel 401s share one refresh
+      if (fresh === null || copy.owner !== tokens.getSnapshot?.()) return response; // the session ended meanwhile
+      copy.request.headers.set('Authorization', `Bearer ${fresh}`);
+      const retried = await options.fetch(copy.request); // our fetch wrapper: timeout again
+      if (retried.status === 401) tokens.onUnauthorized(fresh);
+      return retried;
+    },
+    onError({ id }) {
+      copies.delete(id);
     },
   };
 }
-
 interface FetchResult<T> {
   data?: T;
   error?: unknown;
@@ -79,4 +112,12 @@ export async function unwrap<T>(call: Promise<FetchResult<T>>): Promise<T> {
     throw apiErrorFromResponse(result.response, result.error);
   }
   return result.data as T;
+}
+/**
+ * unwrap() for the strict models in models.ts (TRD 7.3). The generated types mark every field optional
+ * until FQ-03 is fixed; the backend always sends them (backend TRD 9.2), and FE-ADR-015 trusts REST
+ * responses. This is the one documented place for that assumption.
+ */
+export async function unwrapModel<M>(call: Promise<FetchResult<Partial<M>>>): Promise<M> {
+  return (await unwrap(call)) as M;
 }

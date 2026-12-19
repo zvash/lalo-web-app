@@ -3894,7 +3894,29 @@ npm run verify
 ✔ verify passed.
 ```
 
-### PR 05 — _not started_
+### PR 05 — Verified
+
+Protected calls reuse the original request body and key on retry. Public previews omit credentials. A user change cancels the retry. Added a shared client provider and a typed response helper pending backend required fields (FQ-03).
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '0.8'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.3'   │
+│ 2       │ 'lint'            │ 'passed' │ '3.2'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.3'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.0'   │
+│ 7       │ 'build'           │ 'passed' │ '0.4'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '4.4'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
 
 ### PR 06 — _not started_
 
