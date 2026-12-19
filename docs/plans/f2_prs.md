@@ -4908,7 +4908,24 @@ Shared cache keys let the app remove one organization without disturbing another
 | bundle-size | passed | 0.0 |
 | e2e | passed | 4.6 |
 
-### PR 02 — not started
+### PR 02 — verified
+
+Forms can show English errors by code. Notices clear on sign-out and keep names isolated. A failed area can retry independently. Shared reports include only a fixed area, error name and optional API code and trace ID. No follow-ups.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | ---: |
+| format | passed | 1.0 |
+| typecheck | passed | 1.6 |
+| lint | passed | 4.0 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.3 |
+| unit-tests | passed | 2.9 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 4.6 |
 
 ### PR 03 — not started
 

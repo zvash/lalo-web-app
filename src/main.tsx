@@ -15,6 +15,8 @@ import { createQueryClient } from '@/app/query-client';
 import { createAppRouter } from '@/app/router';
 import { loadRuntimeConfig, type RuntimeConfig } from '@/shared/config';
 import { removeRetiredKeys } from '@/shared/lib/storage';
+import { notifications } from '@/shared/lib/notifications';
+import { NotificationArea } from '@/shared/ui';
 import { initI18n } from '@/shared/i18n';
 
 /**
@@ -47,6 +49,7 @@ async function start(): Promise<void> {
   auth.onTeardown(() => {
     void queryClient.cancelQueries();
     queryClient.clear();
+    notifications.clear();
   });
   auth.start(); // storage watch, wake events; refreshes at once if the stored token is due
   const api = createApiClient({ baseUrl: config.apiBaseUrl, tokens: auth });
@@ -57,6 +60,7 @@ async function start(): Promise<void> {
       <RootErrorBoundary>
         <AppProviders config={config} queryClient={queryClient} auth={auth} api={api}>
           <RouterProvider router={router} />
+          <NotificationArea />
         </AppProviders>
       </RootErrorBoundary>
     </StrictMode>,

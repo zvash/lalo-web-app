@@ -103,7 +103,8 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - Render HTML **only** through `<SafeHtml>` / `<MessageText>` from `@/shared/content`. Never use
   `dangerouslySetInnerHTML`, `innerHTML` or `insertAdjacentHTML` anywhere else.
 - Never log, trace or put into an error message: message text, names, group names, email addresses,
-  tokens, tickets, invitation tokens, or URLs that contain them. Log error names and codes only.
+  tokens, tickets, invitation tokens, or URLs that contain them. Log only error names, codes, fixed area identifiers
+  and API trace IDs (TRD 10.8). Never log error messages or stack traces.
 - Tokens: only the auth feature reads or writes them. Never put a token in a URL, except the
   WebSocket ticket that the protocol requires.
 - The invitation token is captured and removed from the URL in `src/app/boot/`. Do not move that

@@ -1,2 +1,5 @@
 // Design-system primitives. They know nothing about Lalo data (TRD 6.1).
 export { Avatar } from './Avatar';
+export { NotificationArea } from './NotificationArea';
+export { FeatureErrorBoundary } from './FeatureErrorBoundary';
+export { InlineError } from './InlineError';
