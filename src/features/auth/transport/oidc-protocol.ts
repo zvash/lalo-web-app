@@ -1,4 +1,4 @@
-import { ErrorResponse, OidcClient, RefreshState, type SigninResponse } from 'oidc-client-ts';
+import { ErrorResponse, OidcClient, type RefreshState, type SigninResponse } from 'oidc-client-ts';
 import type { RuntimeConfig } from '@/shared/config';
 import type { PrefixedStore } from '@/shared/lib/storage';
 import { AuthUnavailableError, RefreshRejectedError, type OidcProtocol } from '../model/ports';
@@ -59,13 +59,7 @@ export function createOidcProtocol(
       try {
         response = await client.useRefreshToken({
           timeoutInSeconds: 10,
-          state: new RefreshState({
-            refresh_token: current.refreshToken,
-            id_token: current.idToken,
-            session_state: current.sessionState,
-            scope: current.scope,
-            profile: current.claims,
-          }),
+          state: refreshGrant(current),
         });
       } catch (error) {
         // Never keep, wrap or log `error`: ErrorResponse.form holds the refresh token we sent.
@@ -126,4 +120,16 @@ function returnToOf(userState: unknown): string {
     return userState.returnTo;
   }
   return '/';
+}
+
+// 3.5.0 declares RefreshState but does not export its constructor in the browser build.
+
+function refreshGrant(tokens: TokenSet): Readonly<RefreshState> {
+  return {
+    refresh_token: tokens.refreshToken,
+    id_token: tokens.idToken,
+    session_state: tokens.sessionState,
+    scope: tokens.scope,
+    profile: tokens.claims,
+  };
 }

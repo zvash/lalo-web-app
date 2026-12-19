@@ -1,3 +1,5 @@
+import { AuthSessionProvider, type AuthSession } from '@/features/auth';
+import { ApiClientProvider, type LaloApiClient } from '@/shared/api';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { RuntimeConfigProvider, type RuntimeConfig } from '@/shared/config';
@@ -10,10 +12,14 @@ const ReactQueryDevtools = import.meta.env.DEV
   : null;
 
 export function AppProviders({
+  auth,
+  api,
   config,
   queryClient,
   children,
 }: {
+  auth: AuthSession;
+  api: LaloApiClient;
   config: RuntimeConfig;
   queryClient: QueryClient;
   children: ReactNode;
@@ -21,7 +27,9 @@ export function AppProviders({
   return (
     <RuntimeConfigProvider config={config}>
       <QueryClientProvider client={queryClient}>
-        {children}
+        <AuthSessionProvider session={auth}>
+          <ApiClientProvider client={api}>{children}</ApiClientProvider>
+        </AuthSessionProvider>
         {ReactQueryDevtools && (
           <Suspense fallback={null}>
             <ReactQueryDevtools buttonPosition="bottom-left" />

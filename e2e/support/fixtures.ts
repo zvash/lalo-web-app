@@ -14,7 +14,7 @@ import fa from '../../src/shared/i18n/locales/fa.json' with { type: 'json' };
 type Messages = typeof en;
 const catalogs: Record<string, Messages> = { en, fa };
 
-type Translate = (key: string, values?: Record<string, string | number>) => string;
+export type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 function translator(locale: string): Translate {
   const catalog = catalogs[locale.split('-')[0] ?? 'en'] ?? en;
@@ -29,6 +29,8 @@ function translator(locale: string): Translate {
 
 interface Fixtures {
   t: Translate;
+  allowConsoleErrors: (pattern: RegExp) => void;
+  guardPage: (page: Page) => Promise<void>;
   isRtl: boolean;
   expectNoA11yViolations: (page: Page) => Promise<void>;
 }
@@ -55,27 +57,45 @@ export const test = base.extend<Fixtures>({
       expect(summary).toEqual([]);
     });
   },
-  page: async ({ page }, use) => {
+  allowConsoleErrors: async ({ context }, use) => {
+    const allowed: RegExp[] = [];
     const problems: string[] = [];
-    // Collect CSP violations inside the page (they do not always reach the console).
-    await page.addInitScript(() => {
-      document.addEventListener('securitypolicyviolation', (event) => {
-        const store = ((window as unknown as { __csp?: string[] }).__csp ??= []);
-        store.push(`${event.violatedDirective} ${event.blockedURI}`);
+    context.on('console', (message) => {
+      if (message.type() === 'error' && !allowed.some((pattern) => pattern.test(message.text())))
+        problems.push('unexpected console error');
+    });
+    await use((pattern) => {
+      allowed.push(pattern);
+    });
+    expect(problems).toEqual([]);
+  },
+  guardPage: async ({ allowConsoleErrors }, use) => {
+    expect(allowConsoleErrors).toBeDefined();
+    const problems: string[] = [];
+    const pages: Page[] = [];
+    await use(async (page) => {
+      pages.push(page);
+      // Collect CSP violations inside the page (they do not always reach the console).
+      await page.addInitScript(() => {
+        document.addEventListener('securitypolicyviolation', (event) => {
+          const store = ((window as unknown as { __csp?: string[] }).__csp ??= []);
+          store.push(event.violatedDirective);
+        });
+      });
+      page.on('pageerror', (error) => {
+        problems.push(error.name);
       });
     });
-    page.on('pageerror', (error) => problems.push(`pageerror: ${error.name}: ${error.message}`));
-    page.on('console', (message) => {
-      if (message.type() === 'error') problems.push(`console: ${message.text()}`);
-    });
-
+    for (const page of pages) {
+      const csp = await page
+        .evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? [])
+        .catch(() => []);
+      expect([...problems, ...csp.map((c) => `csp: ${c}`)]).toEqual([]);
+    }
+  },
+  page: async ({ page, guardPage }, use) => {
+    await guardPage(page);
     await use(page);
-
-    const csp = await page
-      .evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? [])
-      .catch(() => []);
-    expect([...problems, ...csp.map((c) => `csp: ${c}`)]).toEqual([]);
   },
 });
-
 export { expect };

@@ -1,14 +1,12 @@
 {
-  "app": {
-    "name": "Lalo",
-    "skipToMain": "Skip to main content"
-  },
+  "app": { "name": "Lalo", "skipToMain": "Skip to main content" },
   "home": {
     "title": "Welcome to Lalo",
     "body": "Sign in to talk with your team.",
     "signIn": "Sign in",
-    "signInLater": "Sign-in comes in milestone F1.",
-    "openPreview": "Open the design preview"
+    "openPreview": "Open the design preview",
+    "createAccount": "Create account",
+    "signedInTitle": "You are signed in"
   },
   "invite": {
     "foundTitle": "We found your invitation",
@@ -18,10 +16,7 @@
     "missingTitle": "No invitation found",
     "missingBody": "Open the link in your invitation email again."
   },
-  "notFound": {
-    "title": "We could not find this page",
-    "back": "Go to the start page"
-  },
+  "notFound": { "title": "We could not find this page", "back": "Go to the start page" },
   "error": {
     "title": "Something went wrong",
     "body": "Reload the page. If the problem stays, contact support.",
@@ -53,11 +48,24 @@
     "send": "Send",
     "hint": "Enter to send. Shift+Enter for a new line."
   },
-  "preferences": {
-    "language": "Language",
-    "languages": {
-      "en": "English",
-      "fa": "فارسی"
-    }
+  "preferences": { "language": "Language", "languages": { "en": "English", "fa": "فارسی" } },
+  "auth": {
+    "signOut": "Sign out",
+    "loading": "Loading…",
+    "callback": {
+      "pending": "Signing you in…",
+      "failedTitle": "Sign-in did not finish",
+      "failedBody": "Start again. If it does not work, close this tab and open Lalo again."
+    },
+    "signedOut": { "title": "You signed out", "body": "Sign in again to continue." },
+    "sessionEnded": { "title": "Your session ended. Sign in again." },
+    "emailNotVerified": {
+      "title": "Verify your email address first.",
+      "body": "Open the link in the email that we sent you. Then select Try again.",
+      "account": "Open your account page",
+      "retry": "Try again"
+    },
+    "profileConflict": { "title": "We could not set up your profile. Contact support." },
+    "unavailable": "Could not open the sign-in page. Try again."
   }
 }

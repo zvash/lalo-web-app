@@ -3918,7 +3918,29 @@ npm run verify
 ✔ verify passed.
 ```
 
-### PR 06 — _not started_
+### PR 06 — Verified
+
+The callback guard clears the address bar before boot. Protected routes show sign-in, while invitations and preview remain public. Mocked browser tests exercise PKCE, registration, return paths and form logout. FQ-04 covers Persian copy review. Profile loading follows in PR 07.
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '1.0'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.4'   │
+│ 2       │ 'lint'            │ 'passed' │ '3.5'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.3'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.5'   │
+│ 7       │ 'build'           │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '5.8'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
 
 ### PR 07 — _not started_
 
