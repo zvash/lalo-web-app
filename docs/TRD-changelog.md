@@ -3,6 +3,14 @@
 Add one entry for every change to [`TRD.md`](TRD.md), newest first. Give the version, the date, the
 sections that changed, the reason, and any effect on code that already exists.
 
+## 0.1.1 — 18 December 2026
+
+- [Section 1.3](TRD.md#13-backend-status-that-this-plan-depends-on): backend milestone 13 (real-time
+  delivery) is done locally since 16 December 2026 (backend `m13_prs.md`, PRs 0–10). The table date is now
+  18 December 2026.
+- Reason: the table still said "In progress (PR 0 done)". The development guide's F5 entry has the same fix.
+- No effect on existing code. F5 still starts with WebSocket mocks, then integrates with the local backend.
+
 ## 0.1.0 — 16 December 2026
 
 - First version of the frontend TRD for the Lalo web app (Phase 1).

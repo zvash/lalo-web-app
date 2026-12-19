@@ -47,7 +47,7 @@ When the plan and the TRD disagree, the TRD wins, unless you agree on a change a
 | F2 | App shell, organizations and profile | F1 | 6–8 (done) | |
 | F3 | Members and invitations | F2 | 8–10 (done) | |
 | F4 | Direct messages over REST | F3 | 11–12 (done) | |
-| F5 | Real-time | F4 | 13 (in progress) + BC-02 — start with mocks | |
+| F5 | Real-time | F4 | 13 (done) + BC-02 — start with mocks | |
 | F6 | Groups | F5 | 14, 15 — start with mocks of backend TRD 9.3 | |
 | F7 | Rich composer and message polish | F4 | — | |
 | F8 | Search | F4, F6 | 16–17 + BC-05 | |
@@ -601,9 +601,9 @@ assuming. Stop after the plan and wait for my answers.
 **Goal:** messages, edits, deletes and read changes appear without a reload, and the app recovers
 correctly from network loss, sleep, rolling deploys and server-side closes.
 
-**Depends on:** F4. Backend milestone 13 (in progress) — build and test against `page.routeWebSocket`
-mocks that follow `contracts/realtime/` exactly, then integrate when backend 13 is merged. **BC-02** for the
-integration test.
+**Depends on:** F4. Backend milestone 13 (done locally, 16 December 2026) — build and test against
+`page.routeWebSocket` mocks that follow `contracts/realtime/` exactly, then integrate with the local backend.
+**BC-02** for the integration test.
 
 **Scope:** TRD 7.8 (all), 7.9, 7.10, 8.6 (live region), 8.7, FE-ADR-004, FE-ADR-015. PRD CHT-05, CHT-09,
 CHT-11, ID-11, ID-12 (client side), NFR-02 (client part, FQA-06/07).
@@ -649,8 +649,9 @@ docs/TRD.md sections 7.1, 7.4, 7.5, 7.6, 7.8 (all), 7.9, 7.10, 8.6, 8.7, 9.5, FE
 contracts/realtime/asyncapi.yaml and every file in contracts/realtime/schemas/, the backend TRD
 (../lalo-backend/docs/TRD-v3.md) sections 8.4, 10.1 to 10.5 and 9.5 (realtime errors), and the backend
 PRD CHT-05, CHT-09, CHT-11, ID-11, ID-12 and NFR-02. Also read ../lalo-backend/docs/m13_prs.md (design
-decisions) because backend milestone 13 is still in progress: build against Playwright WebSocket mocks
-that follow the contract exactly, and list every point where the backend plan and our TRD differ. Check the
+decisions). Backend milestone 13 is done locally: build against Playwright WebSocket mocks that follow
+the contract exactly, then integrate with the local backend, and list every point where the backend plan and
+our TRD differ. Check the
 current code, especially src/features/realtime/model/close-policy.ts, src/shared/lib/backoff.ts and the F4
 reducers, and docs/plans/f4_prs.md. F0 to F4 are done.
 

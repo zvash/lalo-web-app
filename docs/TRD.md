@@ -4,8 +4,8 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.1.0 (draft for review) |
-| Date | 16 December 2026 |
+| Version | 0.1.1 (draft for review) |
+| Date | 18 December 2026 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
 | Owner | Tech lead (Siavash) until a front-end lead is hired |
@@ -62,13 +62,13 @@ The browser client for everything that the Phase 1 backend offers:
 
 ### 1.3 Backend status that this plan depends on
 
-The web app follows the backend. On 16 December 2026 the backend has:
+The web app follows the backend. On 18 December 2026 the backend has:
 
 | Backend milestone | Content | Status | Web app impact |
 | --- | --- | --- | --- |
 | 6–10 | Profile, authorization, organizations, invitations, isolation | Done locally | F1–F3 can use the real API now |
 | 11–12 | DMs over REST, list, read state, edit, delete | Done locally | F4 can use the real API now |
-| 13 | Real-time delivery | In progress (PR 0 done) | F5 starts against mocked WebSockets, then integrates |
+| 13 | Real-time delivery | Done locally (16 December 2026) | F5 starts against mocked WebSockets, then integrates with the local backend |
 | 14–15 | Groups and group events | Not started | F6 starts with mocks of the TRD 9.3 examples |
 | 16–17 | Search | Not started | F8 waits for the response shape (FQ-09) |
 | 18–21 | Operations, observability, lifecycle, product gate | Not started | F9 waits for USR-06/07 endpoints |

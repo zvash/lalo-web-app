@@ -696,7 +696,7 @@ wording; keep the TRD's short sentences when you adapt it.
 
 | Where | Change |
 | --- | --- |
-| Header | Version 0.2.0 and the date of the PR. Related documents: backend `TRD-v3.md` (0.3.19). |
+| Header | Version 0.2.0 and the date of the PR. Related documents: backend `TRD-v3.md` (0.3.20). |
 | 4.3 Boot sequence | New step 1b: "Capture the OIDC callback on `/callback`: keep the URL in memory and call `replaceState` at once." |
 | 7.1 table | "Drafts … except during a forced re-sign-in (7.2.6)" → "(7.2.5)" (wrong reference today). |
 | 7.2.1 Facts | Two rows from the realm file (BC-01): web origin `http://127.0.0.1:3000`; post-logout redirect `http://127.0.0.1:3000/signed-out`. |
