@@ -3846,7 +3846,29 @@ npm run verify
 ✔ verify passed.
 ```
 
-### PR 03 — _not started_
+### PR 03 — Verified
+
+A tab waits for the shared lock and reads the latest token before refreshing. A delayed response cannot restore a signed-out session. Tests cover rotation, rejection, timing, offline recovery and retries. Browser wiring follows in PR 04.
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '0.8'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.2'   │
+│ 2       │ 'lint'            │ 'passed' │ '3.1'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.1'   │
+│ 7       │ 'build'           │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '4.5'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
 
 ### PR 04 — _not started_
 
