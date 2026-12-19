@@ -5,7 +5,11 @@ import { SignedOutPage } from '@/features/auth';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import type { RuntimeConfig } from '@/shared/config';
 import { RouteErrorPage } from './errors/ErrorScreens';
-import { HomePage } from './routes/HomePage';
+import { RootRedirect } from './routes/RootRedirect';
+import { OrgsPage } from './routes/OrgsPage';
+import { OrgLayout } from './routes/OrgLayout';
+import { OrgHomePage } from './routes/OrgHomePage';
+import { ORG_HOME_ROUTE_ID } from './shell/panes';
 import { InvitePage } from './routes/InvitePage';
 import { NotFoundPage } from './routes/NotFoundPage';
 import { RootLayout } from './routes/RootLayout';
@@ -43,7 +47,14 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
       element: <RootLayout />,
       errorElement: <RouteErrorPage />,
       children: [
-        { index: true, element: <HomePage /> },
+        { index: true, element: <RootRedirect /> },
+        { path: 'orgs', element: <OrgsPage /> },
+        {
+          path: 'o/:orgId',
+          element: <OrgLayout />,
+          children: [{ index: true, id: ORG_HOME_ROUTE_ID, element: <OrgHomePage /> }],
+        },
+
         {
           path: 'callback',
           handle: { access: 'callback' } satisfies RouteHandle,

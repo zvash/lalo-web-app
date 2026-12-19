@@ -5003,7 +5003,24 @@ The browser tests can now simulate organization pages, saves, lost responses and
 | bundle-size | passed | 0.0 |
 | e2e | passed | 4.6 |
 
-### PR 07 — not started
+### PR 07 — verified
+
+After sign-in the app opens the last accessible organization for this account, the first membership, or the picker. It stores only the two IDs after a successful load. F1 tests now check the destination and heading, including the exact privacy URL and return query. The shell follows in PR 08, creation in PR 09 and live sign-in tests in PR 12.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | ---: |
+| format | passed | 1.0 |
+| typecheck | passed | 1.6 |
+| lint | passed | 4.3 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.3 |
+| unit-tests | passed | 3.9 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 4.9 |
 
 ### PR 08 — not started
 

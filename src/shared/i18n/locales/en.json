@@ -8,8 +8,7 @@
     "body": "Sign in to talk with your team.",
     "signIn": "Sign in",
     "openPreview": "Open the design preview",
-    "createAccount": "Create account",
-    "signedInTitle": "You are signed in"
+    "createAccount": "Create account"
   },
   "invite": {
     "foundTitle": "We found your invitation",
@@ -170,5 +169,22 @@
   "access": {
     "lost": "You are no longer a member of <name>{{org}}</name>.",
     "gone": "<name>{{org}}</name> is not available any more."
+  },
+  "orgs": {
+    "title": "Your organizations",
+    "loading": "Loading organizations…",
+    "showMore": "Show more",
+    "loadingMore": "Loading…",
+    "create": "Create organization",
+    "emptyTitle": "You are not in an organization yet",
+    "emptyBody": "Create one, or open the link in your invitation email."
+  },
+  "roles": {
+    "OWNER": "Owner",
+    "ADMIN": "Admin",
+    "MEMBER": "Member"
+  },
+  "orgHome": {
+    "empty": "No conversation is open."
   }
 }

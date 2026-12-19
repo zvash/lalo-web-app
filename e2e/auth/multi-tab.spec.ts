@@ -1,7 +1,7 @@
 import { test, expect } from '../support/fixtures';
 import { FakeKeycloak } from '../support/fake-keycloak';
 import { FakeApi } from '../support/fake-api';
-import { signIn } from '../support/auth-flow';
+import { signIn, expectSignedIn } from '../support/auth-flow';
 test.describe('session across tabs (TRD 7.2.2, FE-ADR-002)', () => {
   test('ID-03: two tabs make exactly one token request after 4 minutes', async ({
     context,
@@ -19,7 +19,7 @@ test.describe('session across tabs (TRD 7.2.2, FE-ADR-002)', () => {
     const second = await context.newPage();
     await guardPage(second); // the same console/CSP checks as `page`
     await second.goto('/');
-    await expect(second.getByRole('heading', { name: t('home.signedInTitle') })).toBeVisible();
+    await expectSignedIn(second);
     expect(keycloak.refreshCount()).toBe(0);
 
     // Jump 4 minutes, like a laptop that wakes up: both tabs' refresh timers (230–240 s after issue, Q1)
@@ -62,7 +62,7 @@ test('ID-12: a rejected refresh shows "Your session ended. Sign in again." in bo
   const second = await context.newPage();
   await guardPage(second);
   await second.goto('/');
-  await expect(second.getByRole('heading', { name: t('home.signedInTitle') })).toBeVisible();
+  await expectSignedIn(second);
 
   keycloak.refreshAnswer = 'invalid_grant';
   await context.clock.fastForward('04:00');
@@ -87,7 +87,7 @@ test('ID-04: signing out in one tab signs out the other tab', async ({
   const second = await context.newPage();
   await guardPage(second);
   await second.goto('/');
-  await expect(second.getByRole('heading', { name: t('home.signedInTitle') })).toBeVisible();
+  await expectSignedIn(second);
 
   await page.getByRole('button', { name: t('auth.signOut') }).click();
 
@@ -114,9 +114,9 @@ test('ID-02: a sign-in that ends in another tab still completes', async ({
   const second = await context.newPage();
   await guardPage(second);
   await second.goto(keycloak.callbackUrl);
-  await expect(second.getByRole('heading', { name: t('home.signedInTitle') })).toBeVisible();
+  await expectSignedIn(second);
   await page.bringToFront();
-  await expect(page.getByRole('heading', { name: t('home.signedInTitle') })).toBeVisible();
+  await expectSignedIn(page);
   expect(
     await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('oidc.'))),
   ).toBe(false);

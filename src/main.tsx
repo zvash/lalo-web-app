@@ -4,6 +4,7 @@ import '@/app/boot/invite-fragment-guard';
 import { initialOidcCallback } from '@/app/boot/oidc-callback-guard';
 import '@/styles/app.css';
 
+import { forgetLastOrg } from '@/features/organizations';
 import { createApiClient } from '@/shared/api';
 import { createBrowserAuthSession } from '@/features/auth';
 import { StrictMode } from 'react';
@@ -71,7 +72,7 @@ async function start(): Promise<void> {
     notify: (notice) => {
       notifications.notify(notice);
     },
-    forgetLastOrg: () => undefined, // from @/features/organizations (Step 7.1); until then a no-op `() => undefined`
+    forgetLastOrg,
   });
   onApiError = (error, key) => {
     void handleAccessLoss(error, key);

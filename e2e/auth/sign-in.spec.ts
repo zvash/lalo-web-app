@@ -1,7 +1,7 @@
 import { test, expect } from '../support/fixtures';
 import { FakeKeycloak } from '../support/fake-keycloak';
 import { FakeApi } from '../support/fake-api';
-import { signIn } from '../support/auth-flow';
+import { signIn, expectSignedIn } from '../support/auth-flow';
 test('ID-03: signs in through Keycloak and comes back without code or state in the URL', async ({
   context,
   page,
@@ -16,8 +16,7 @@ test('ID-03: signs in through Keycloak and comes back without code or state in t
   await expectNoA11yViolations(page);
   await page.getByRole('button', { name: t('home.signIn') }).click();
 
-  await expect(page.getByRole('heading', { name: t('home.signedInTitle') })).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe('/');
+  await expectSignedIn(page);
   expect(page.url()).not.toMatch(/code=|state=/);
   expect(keycloak.authorizeParams?.get('code_challenge_method')).toBe('S256');
   expect(keycloak.authorizeParams?.get('response_mode')).toBe('fragment'); // Q4
@@ -40,9 +39,10 @@ test('ID-01: Create account asks Keycloak for the registration page', async ({
   const keycloak = new FakeKeycloak();
   await keycloak.install(context);
   await new FakeApi().install(context);
-  await page.goto('/?view=1');
+  await page.goto('/orgs?view=1');
   await page.getByRole('button', { name: t('home.createAccount') }).click();
-  await expect(page.getByRole('heading', { name: t('home.signedInTitle') })).toBeVisible();
+  await expect(page.getByRole('heading', { name: t('orgs.title') })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/orgs');
   expect(keycloak.authorizeParams?.get('prompt')).toBe('create');
   expect(new URL(page.url()).search).toBe('?view=1');
 });

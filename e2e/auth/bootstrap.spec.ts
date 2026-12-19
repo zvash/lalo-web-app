@@ -1,7 +1,7 @@
 import { test, expect } from '../support/fixtures';
 import { FakeKeycloak } from '../support/fake-keycloak';
 import { FakeApi } from '../support/fake-api';
-import { signIn } from '../support/auth-flow';
+import { signIn, expectSignedIn } from '../support/auth-flow';
 test('ID-03: a 401 refreshes the token once and the app loads', async ({
   context,
   page,
@@ -62,7 +62,7 @@ for (const [title, status, code, heading] of [
         page.getByRole('link', { name: t('auth.emailNotVerified.account') }),
       ).toHaveAttribute('rel', 'noopener noreferrer');
       await page.getByRole('button', { name: t('auth.emailNotVerified.retry') }).click();
-      await expect(page.getByRole('heading', { name: t('home.signedInTitle') })).toBeVisible();
+      await expectSignedIn(page);
       expect(keycloak.refreshCount()).toBe(1);
       expect(api.meRequests.map((r) => r.status)).toEqual([403, 200]);
       await expectNoA11yViolations(page);
@@ -98,7 +98,7 @@ test('ID-03: announces the callback and profile loading states', async ({
     await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true');
     await expectNoA11yViolations(page);
     profile.resolve();
-    await expect(page.getByRole('heading', { name: t('home.signedInTitle') })).toBeVisible();
+    await expectSignedIn(page);
   } finally {
     exchange.resolve();
     profile.resolve();
