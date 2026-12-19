@@ -5022,7 +5022,24 @@ After sign-in the app opens the last accessible organization for this account, t
 | bundle-size | passed | 0.0 |
 | e2e | passed | 4.9 |
 
-### PR 08 — not started
+### PR 08 — verified
+
+The sidebar and main pane share the screen on desktop. Phones show one pane and a Back link. Keyboard focus follows navigation. Browser tests cover switching, Persian names and removal of only the affected cache after access loss. PR 10 replaces the temporary settings heading with the form.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | ---: |
+| format | passed | 1.1 |
+| typecheck | passed | 1.6 |
+| lint | passed | 4.5 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.3 |
+| unit-tests | passed | 4.3 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 5.9 |
 
 ### PR 09 — not started
 

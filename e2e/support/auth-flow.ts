@@ -8,7 +8,7 @@ export async function expectSignedIn(
   org: { id: string; name: string } = ACME,
 ): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`/o/${org.id}$`));
-  await expect(page.getByRole('heading', { level: 1, name: org.name })).toBeVisible();
+  await expect(page.getByRole('button').filter({ hasText: org.name })).toBeVisible();
 }
 
 export async function signIn(page: Page, t: Translate): Promise<void> {

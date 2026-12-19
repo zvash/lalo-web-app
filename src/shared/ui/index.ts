@@ -3,3 +3,5 @@ export { Avatar } from './Avatar';
 export { NotificationArea } from './NotificationArea';
 export { FeatureErrorBoundary } from './FeatureErrorBoundary';
 export { InlineError } from './InlineError';
+export { PaneHeader } from './PaneHeader';
+export { ChevronIcon, BackIcon } from './icons';

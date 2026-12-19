@@ -40,7 +40,10 @@
     "groups": "Groups",
     "messages": "Messages in {{name}}",
     "unread_one": "{{count}} unread message",
-    "unread_other": "{{count}} unread messages"
+    "unread_other": "{{count}} unread messages",
+    "back": "Back",
+    "navigation": "Main menu",
+    "settings": "Organization settings"
   },
   "timeline": {
     "edited": "edited",
@@ -186,5 +189,12 @@
   },
   "orgHome": {
     "empty": "No conversation is open."
+  },
+  "switcher": {
+    "label": "Switch organization",
+    "all": "All organizations"
+  },
+  "orgSettings": {
+    "title": "Organization settings"
   }
 }

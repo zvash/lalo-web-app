@@ -1,12 +1,15 @@
-import { SignOutButton } from '@/features/auth';
+import { AppShell } from '../shell/AppShell';
+import { OrgNav } from '../shell/OrgNav';
+import { UserMenu } from '../shell/UserMenu';
+import { useRouteFocus } from '../shell/use-route-focus';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
-import { Outlet, useParams } from 'react-router';
-import { accessLossOf, orgQuery, rememberLastOrg } from '@/features/organizations';
+import { useEffect, useRef } from 'react';
+import { useLocation, Outlet, useParams } from 'react-router';
+import { OrgSwitcher, accessLossOf, orgQuery, rememberLastOrg } from '@/features/organizations';
 import { meQuery } from '@/features/profile';
 import { isApiError, useApiClient } from '@/shared/api';
 import { isUuid } from '@/shared/lib/ids';
-import { InlineError } from '@/shared/ui';
+import { FeatureErrorBoundary, InlineError } from '@/shared/ui';
 import { LoadingScreen } from './LoadingScreen';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -18,6 +21,9 @@ export function OrgLayout() {
 }
 
 function OrgArea({ orgId }: { orgId: string }) {
+  const location = useLocation();
+  const shellRef = useRef<HTMLDivElement>(null);
+  useRouteFocus(shellRef, location.pathname);
   const api = useApiClient();
   const me = useQuery(meQuery(api)).data;
   const org = useQuery(orgQuery(api, orgId));
@@ -42,12 +48,21 @@ function OrgArea({ orgId }: { orgId: string }) {
     );
   }
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="flex items-center justify-between gap-4 border-b border-line p-4">
-        <span dir="auto">{me?.displayName}</span>
-        <SignOutButton />
-      </header>
-      <Outlet />
+    <div ref={shellRef} className="contents">
+      <AppShell
+        sidebar={
+          <FeatureErrorBoundary area="sidebar" resetKey={location.pathname}>
+            <OrgSwitcher orgId={orgId} />
+            <OrgNav orgId={orgId} />
+            <UserMenu />
+          </FeatureErrorBoundary>
+        }
+        connectionStatus={null}
+      >
+        <FeatureErrorBoundary area="main" resetKey={location.pathname}>
+          <Outlet />
+        </FeatureErrorBoundary>
+      </AppShell>
     </div>
   );
 }
