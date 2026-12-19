@@ -3,6 +3,11 @@
 Add one entry for every change to [`TRD.md`](TRD.md), newest first. Give the version, the date, the
 sections that changed, the reason, and any effect on code that already exists.
 
+## 0.2.1 — 19 December 2026
+
+Section 9.4 records how F1 integration runs on the registered port and checks the live web
+origin (Q9 and Q10). The separate test command leaves the existing verification gate unchanged.
+
 ## 0.2.0 — 19 December 2026
 
 F1 Q1–Q15 (option A) update boot, session ownership, refresh, sign-out, account errors,

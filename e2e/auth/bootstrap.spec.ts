@@ -69,3 +69,50 @@ for (const [title, status, code, heading] of [
     }
   });
 }
+
+test('ID-03: announces the callback and profile loading states', async ({
+  context,
+  page,
+  t,
+  expectNoA11yViolations,
+}) => {
+  await new FakeKeycloak().install(context);
+  await new FakeApi().install(context);
+  const exchange = holdRequest();
+  const profile = holdRequest();
+  await context.route('**/openid-connect/token', async (route) => {
+    await exchange.promise;
+    await route.fallback();
+  });
+  await context.route('**/v1/me', async (route) => {
+    await profile.promise;
+    await route.fallback();
+  });
+  try {
+    await page.goto('/');
+    await page.getByRole('button', { name: t('home.signIn') }).click();
+    await expect(page.getByRole('heading', { name: t('auth.callback.pending') })).toBeVisible();
+    await expectNoA11yViolations(page);
+    exchange.resolve();
+    await expect(page.getByRole('heading', { name: t('auth.loading') })).toBeVisible();
+    await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+    await expectNoA11yViolations(page);
+    profile.resolve();
+    await expect(page.getByRole('heading', { name: t('home.signedInTitle') })).toBeVisible();
+  } finally {
+    exchange.resolve();
+    profile.resolve();
+  }
+});
+function holdRequest() {
+  let resume: (() => void) | undefined;
+  const promise = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  return {
+    promise,
+    resolve() {
+      resume?.();
+    },
+  };
+}

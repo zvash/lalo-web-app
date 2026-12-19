@@ -4,7 +4,7 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.2.0 (draft for review) |
+| Version | 0.2.1 (draft for review) |
 | Date | 19 December 2026 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
@@ -999,7 +999,7 @@ Rules that a tool enforces do not depend on an agent's memory.
 | `npm run verify:fast` | format, typecheck, lint, RTL check, API types, licenses, unit tests | ~30 s |
 | `npm run verify` | the above + production build, bundle budget, e2e (Chromium, LTR + RTL) | ~1–2 min today; ≤ 5 min target (FQA-13) |
 | `npm run test:e2e:all` | e2e in Chromium, Firefox, WebKit, mobile viewport | nightly in CI |
-| `npm run test:integration` (F1) | e2e against the local backend + Keycloak (real sign-in, two users) | before a milestone is done |
+| `npm run test:integration` (F1) | Production build with `vite preview --port 3000` or reuse the server on port 3000. One worker runs LTR and RTL. Setup checks the backend, Keycloak and the BC-01 web origin. | before a milestone is done |
 
 ### 9.5 Test strategy: verify behavior, not pixels
 

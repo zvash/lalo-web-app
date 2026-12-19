@@ -69,7 +69,7 @@ export const test = base.extend<Fixtures>({
     });
     expect(problems).toEqual([]);
   },
-  guardPage: async ({ allowConsoleErrors }, use) => {
+  guardPage: async ({ allowConsoleErrors }, use, testInfo) => {
     expect(allowConsoleErrors).toBeDefined();
     const problems: string[] = [];
     const pages: Page[] = [];
@@ -83,6 +83,20 @@ export const test = base.extend<Fixtures>({
         });
       });
       page.on('pageerror', (error) => {
+        // Integration also visits the external Keycloak theme (F1 step 9.2).
+        // Report provider errors separately. An unknown source still fails the test.
+        const provider = 'http://localhost:8180/realms/lalo/';
+        if (
+          testInfo.project.name.startsWith('integration-') &&
+          testInfo.title.startsWith('ID-01:') &&
+          error.name === 'TypeError' &&
+          error.message === "Cannot read properties of null (reading 'addEventListener')" &&
+          page.url().startsWith(provider) &&
+          error.stack?.split('\n')[1]?.includes(provider)
+        ) {
+          testInfo.annotations.push({ type: 'Keycloak page error', description: error.name });
+          return;
+        }
         problems.push(error.name);
       });
     });

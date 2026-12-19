@@ -3796,6 +3796,9 @@ to FE-ADR-002 and keeps the BFF as the fallback, and TQ-02 is deferred. If secur
 
 ## 9. Reports
 
+**F1 Done — 19 December 2026.** The nine local branches run from `mf1/pr01` to `mf1/pr09`.
+The owner confirmed the Q15 handoff before PR 09. Security sign-off is still pending (FQ-06).
+
 Filled after each PR: what changed, the `npm run verify` table, follow-ups.
 
 ### PR 01 — Verified
@@ -3990,7 +3993,31 @@ npm run verify
 ✔ verify passed.
 ```
 
-### PR 09 — _not started_
+### PR 09 — Verified
+
+Added the integration suite, setup checks and documentation. Backend main contains 2c3946f. After the approved reset, startup and seed, the live token endpoint allowed http://127.0.0.1:3000. All 10 integration tests passed in English and Persian, including one real refresh across two tabs and profile reloads in both. The final gate passed 149 unit and component tests and 62 browser tests. Integration recording is off to protect credentials.
+
+Follow-up for the Keycloak theme owner — registration renders the email form without a password input. Its inline script calls addEventListener on that missing input. The integration fixture annotates this specific Keycloak exception during ID-01. It still fails on Lalo errors. Guard the listener when the input is absent. Registration was opened without submitting a new account.
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '1.1'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.8'   │
+│ 2       │ 'lint'            │ 'passed' │ '4.4'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.4'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.7'   │
+│ 7       │ 'build'           │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '8.6'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
 
 **Milestone done when:** all rows of section 7 pass; `npm run verify` passes on the last PR;
 `npm run test:integration` passes against a clean local stack (`make reset && make up && make run && make

@@ -178,7 +178,7 @@ export default defineConfig([
 
   // Node files: configs, scripts and end-to-end tests.
   {
-    files: ['*.config.{ts,js}', 'config/**/*.ts', 'e2e/**/*.ts'],
+    files: ['*.config.{ts,js}', 'config/**/*.ts', 'e2e-integration/**/*.ts', 'e2e/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
   {
