@@ -1,8 +1,11 @@
 // SECURITY: this import MUST stay first. It removes the invitation token from the URL
 // before any other code runs (TRD section 10.5).
 import '@/app/boot/invite-fragment-guard';
+import { initialOidcCallback } from '@/app/boot/oidc-callback-guard';
 import '@/styles/app.css';
 
+import { createApiClient } from '@/shared/api';
+import { createBrowserAuthSession } from '@/features/auth';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
@@ -18,7 +21,7 @@ import { initI18n, initialUiLocale } from '@/shared/i18n';
  * 1. Remove the invitation token from the URL (first import above).
  * 2. Start i18n with the stored or browser language, and set <html lang dir>.
  * 3. Load and check /config.json.
- * 4. Render. Milestone F1 adds: restore the auth session, then start the real-time client.
+ * 4. Restore authentication and render the router.
  */
 async function start(): Promise<void> {
   const container = document.getElementById('root');
@@ -36,18 +39,25 @@ async function start(): Promise<void> {
     return;
   }
 
-  const router = createAppRouter(config);
   const queryClient = createQueryClient();
+  const auth = createBrowserAuthSession(config);
+  // TRD 7.2.5 step 2. F5 registers "stop the RealtimeClient" BEFORE this line.
+  auth.onTeardown(() => {
+    void queryClient.cancelQueries();
+    queryClient.clear();
+  });
+  auth.start(); // storage watch, wake events; refreshes at once if the stored token is due
+  const api = createApiClient({ baseUrl: config.apiBaseUrl, tokens: auth });
+  const router = createAppRouter(config, { auth, callback: initialOidcCallback });
 
   root.render(
     <StrictMode>
       <RootErrorBoundary>
-        <AppProviders config={config} queryClient={queryClient}>
+        <AppProviders config={config} queryClient={queryClient} auth={auth} api={api}>
           <RouterProvider router={router} />
         </AppProviders>
       </RootErrorBoundary>
     </StrictMode>,
   );
 }
-
 void start();

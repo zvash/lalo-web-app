@@ -43,7 +43,7 @@ When the plan and the TRD disagree, the TRD wins, unless you agree on a change a
 | # | Milestone | Depends on (web) | Backend needed | Status |
 | --- | --- | --- | --- | --- |
 | F0 | Project foundation | — | — (contracts copied) | **Done** (initial structure, 16 Dec 2026) |
-| F1 | Sign-in and session | F0 | 6 (done) + BC-01 | |
+| F1 | Sign-in and session | F0 | 6 (done) + BC-01 | **Done** (19 Dec 2026) |
 | F2 | App shell, organizations and profile | F1 | 6–8 (done) | |
 | F3 | Members and invitations | F2 | 8–10 (done) | |
 | F4 | Direct messages over REST | F3 | 11–12 (done) | |

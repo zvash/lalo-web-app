@@ -34,3 +34,12 @@ describe('runtime configuration (FE-ADR-008)', () => {
     );
   });
 });
+it.each([
+  { redirectPath: '/other' },
+  { postLogoutRedirectPath: '/other' },
+  { scope: 'openid offline_access email' },
+])('ID-03: rejects invalid OIDC settings %o', (change) => {
+  expect(() =>
+    parseRuntimeConfig({ ...localConfig, oidc: { ...localConfig.oidc, ...change } }),
+  ).toThrow(RuntimeConfigError);
+});

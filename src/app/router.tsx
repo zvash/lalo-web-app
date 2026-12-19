@@ -1,3 +1,7 @@
+import { publicRoute, type RouteHandle } from './routes/route-access';
+import { callbackLoader } from './routes/callback-loader';
+import { CallbackPage, CallbackPendingPage } from './routes/CallbackPage';
+import { SignedOutPage } from '@/features/auth';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import type { RuntimeConfig } from '@/shared/config';
 import { RouteErrorPage } from './errors/ErrorScreens';
@@ -19,11 +23,12 @@ import { RootLayout } from './routes/RootLayout';
  *   /o/:orgId/search?q=             message search (F8)
  *   /settings/profile               own profile (F2)
  */
-export function createAppRouter(config: RuntimeConfig) {
+export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof callbackLoader>[0]) {
   const devRoutes: RouteObject[] = config.features.devPreview
     ? [
         {
           path: 'dev/preview',
+          handle: publicRoute,
           lazy: async () => {
             const { ShellPreviewPage } = await import('./routes/ShellPreviewPage');
             return { Component: ShellPreviewPage };
@@ -39,9 +44,17 @@ export function createAppRouter(config: RuntimeConfig) {
       errorElement: <RouteErrorPage />,
       children: [
         { index: true, element: <HomePage /> },
-        { path: 'invite', element: <InvitePage /> },
-        ...devRoutes,
-        { path: '*', element: <NotFoundPage /> },
+        {
+          path: 'callback',
+          handle: { access: 'callback' } satisfies RouteHandle,
+          loader: callbackLoader(deps),
+          HydrateFallback: CallbackPendingPage, // "Signing you in…" while the first load runs the loader
+          element: <CallbackPage />,
+        },
+        { path: 'signed-out', handle: publicRoute, element: <SignedOutPage /> },
+        { path: 'invite', handle: publicRoute, element: <InvitePage /> },
+        ...devRoutes, // each with handle: publicRoute
+        { path: '*', handle: publicRoute, element: <NotFoundPage /> },
       ],
     },
   ]);

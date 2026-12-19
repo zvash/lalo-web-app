@@ -3796,25 +3796,228 @@ to FE-ADR-002 and keeps the BFF as the fallback, and TQ-02 is deferred. If secur
 
 ## 9. Reports
 
+**F1 Done — 19 December 2026.** The nine local branches run from `mf1/pr01` to `mf1/pr09`.
+The owner confirmed the Q15 handoff before PR 09. Security sign-off is still pending (FQ-06).
+
 Filled after each PR: what changed, the `npm run verify` table, follow-ups.
 
-### PR 01 — _not started_
+### PR 01 — Verified
 
-### PR 02 — _not started_
+Recorded the approved choices and pinned oidc-client-ts 3.5.0. The [GitHub issue list](https://github.com/authts/oidc-client-ts/issues) showed 122 issues in the available snapshot. Tabs can watch shared keys. Boot rejects unexpected callback paths and offline access. Security sign-off remains open.
 
-### PR 03 — _not started_
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '0.7'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.2'   │
+│ 2       │ 'lint'            │ 'passed' │ '2.8'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.3'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '1.4'   │
+│ 7       │ 'build'           │ 'passed' │ '0.4'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '4.6'   │
+└─────────┴───────────────────┴──────────┴─────────┘
 
-### PR 04 — _not started_
+✔ verify passed.
+```
 
-### PR 05 — _not started_
+### PR 02 — Verified
 
-### PR 06 — _not started_
+Added token checks and a refresh timer calculation. Local return paths are checked after URL parsing. Only the same user can recover a draft once within ten minutes. The composer will supply drafts in F4/F7.
 
-### PR 07 — _not started_
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '0.7'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.2'   │
+│ 2       │ 'lint'            │ 'passed' │ '2.9'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.3'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.1'   │
+│ 7       │ 'build'           │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '4.4'   │
+└─────────┴───────────────────┴──────────┴─────────┘
 
-### PR 08 — _not started_
+✔ verify passed.
+```
 
-### PR 09 — _not started_
+### PR 03 — Verified
+
+A tab waits for the shared lock and reads the latest token before refreshing. A delayed response cannot restore a signed-out session. Tests cover rotation, rejection, timing, offline recovery and retries. Browser wiring follows in PR 04.
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '0.8'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.2'   │
+│ 2       │ 'lint'            │ 'passed' │ '3.1'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.1'   │
+│ 7       │ 'build'           │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '4.5'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+### PR 04 — Verified
+
+Tabs react to sign-in, user changes and session end. Cleanup reads the draft first. Sign-out posts the ID token in a hidden form. The browser tests in PRs 06–08 will exercise the protocol.
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '1.0'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.5'   │
+│ 2       │ 'lint'            │ 'passed' │ '4.3'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.5'   │
+│ 7       │ 'build'           │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '6.0'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+### PR 05 — Verified
+
+Protected calls reuse the original request body and key on retry. Public previews omit credentials. A user change cancels the retry. Added a shared client provider and a typed response helper pending backend required fields (FQ-03).
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '0.8'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.3'   │
+│ 2       │ 'lint'            │ 'passed' │ '3.2'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.3'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.0'   │
+│ 7       │ 'build'           │ 'passed' │ '0.4'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '4.4'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+### PR 06 — Verified
+
+The callback guard clears the address bar before boot. Protected routes show sign-in, while invitations and preview remain public. Mocked browser tests exercise PKCE, registration, return paths and form logout. FQ-04 covers Persian copy review. Profile loading follows in PR 07.
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '1.0'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.4'   │
+│ 2       │ 'lint'            │ 'passed' │ '3.5'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.3'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.5'   │
+│ 7       │ 'build'           │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '5.8'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+### PR 07 — Verified
+
+The home page shows the profile name from GET /v1/me. Email verification retries with a new token. Profile conflicts offer sign-out. Unexpected errors show the trace ID until BC-09 clarifies 404 responses.
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '0.8'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.4'   │
+│ 2       │ 'lint'            │ 'passed' │ '3.5'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.7'   │
+│ 7       │ 'build'           │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '6.8'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+### PR 08 — Verified
+
+Two tabs share one refresh and both react to rejection or logout. The email-link test returns the original tab to the app origin before the second tab finishes registration. Privacy checks cover app and API URLs, console output and leftover OIDC keys. Real Keycloak remains for PR 09.
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '0.9'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.4'   │
+│ 2       │ 'lint'            │ 'passed' │ '3.7'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.3'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.5'   │
+│ 7       │ 'build'           │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '8.0'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+### PR 09 — Verified
+
+Added the integration suite, setup checks and documentation. Backend main contains 2c3946f. After the approved reset, startup and seed, the live token endpoint allowed http://127.0.0.1:3000. All 10 integration tests passed in English and Persian, including one real refresh across two tabs and profile reloads in both. The final gate passed 149 unit and component tests and 62 browser tests. Integration recording is off to protect credentials.
+
+Follow-up for the Keycloak theme owner — registration renders the email form without a password input. Its inline script calls addEventListener on that missing input. The integration fixture annotates this specific Keycloak exception during ID-01. It still fails on Lalo errors. Guard the listener when the input is absent. Registration was opened without submitting a new account.
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '1.1'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.8'   │
+│ 2       │ 'lint'            │ 'passed' │ '4.4'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.4'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.7'   │
+│ 7       │ 'build'           │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '8.6'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
 
 **Milestone done when:** all rows of section 7 pass; `npm run verify` passes on the last PR;
 `npm run test:integration` passes against a clean local stack (`make reset && make up && make run && make

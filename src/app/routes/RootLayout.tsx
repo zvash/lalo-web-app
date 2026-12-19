@@ -1,9 +1,22 @@
-import { Outlet } from 'react-router';
-
-/**
- * Top of the route tree. Milestone F1 adds the auth gate here: signed-out users see the
- * sign-in page, signed-in users get the app shell with the real-time connection.
- */
+import { useLocation, useMatches, Outlet } from 'react-router';
+import { useAuthSnapshot, SessionEndedScreen, StartPage } from '@/features/auth';
+import { SignedInGate } from './SignedInGate';
+import { accessOf } from './route-access';
+// RootLayout.tsx
 export function RootLayout() {
-  return <Outlet />;
+  const auth = useAuthSnapshot();
+  const access = accessOf(useMatches().map((match) => match.handle));
+  const location = useLocation();
+
+  if (access === 'callback') return <Outlet />;
+  if (auth.status === 'ended') return <SessionEndedScreen />;
+  if (access === 'public') return <Outlet />;
+  if (auth.status === 'signedOut')
+    return <StartPage returnTo={`${location.pathname}${location.search}`} />;
+  // key: another user in another tab remounts everything below (Q7)
+  return (
+    <SignedInGate key={auth.userId}>
+      <Outlet />
+    </SignedInGate>
+  );
 }

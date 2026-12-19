@@ -1,3 +1,4 @@
+import { OIDC_CALLBACK_PATH, OIDC_SIGNED_OUT_PATH } from './oidc-paths';
 import * as z from 'zod/mini';
 
 /**
@@ -14,8 +15,6 @@ const environments = ['local', 'test', 'dev', 'staging', 'production'] as const;
 
 const httpUrl = z.url({ protocol: /^https?$/ });
 const wsUrl = z.url({ protocol: /^wss?$/ });
-const path = z.string().check(z.startsWith('/'));
-
 export const runtimeConfigSchema = z
   .object({
     environment: z.enum(environments),
@@ -23,12 +22,16 @@ export const runtimeConfigSchema = z
     apiBaseUrl: z.union([z.literal('/'), httpUrl]),
     /** null means "derive from the page origin": ws(s)://<host>/v1/realtime. */
     realtimeUrl: z.nullable(wsUrl),
+
     oidc: z.object({
       authority: httpUrl,
       clientId: z.string().check(z.minLength(1)),
-      redirectPath: path,
-      postLogoutRedirectPath: path,
-      scope: z.string().check(z.minLength(1)),
+      redirectPath: z.literal(OIDC_CALLBACK_PATH),
+      postLogoutRedirectPath: z.literal(OIDC_SIGNED_OUT_PATH),
+      scope: z.string().check(
+        z.minLength(1),
+        z.refine((s) => !s.split(/\s+/).includes('offline_access')),
+      ),
     }),
     features: z._default(
       z.object({
