@@ -3,7 +3,13 @@ export type { AccessTokenSource, ApiClientOptions, LaloApiClient } from './clien
 export type * from './models';
 export { ApiError, ErrorCodes, isApiError } from './problem';
 export type { FieldViolation, KnownErrorCode } from './problem';
-export { queryRetryDelay, shouldRetryQuery } from './retry-policy';
+export {
+  queryRetryDelay,
+  shouldRetryQuery,
+  writeRetryDelay,
+  shouldRetryIdempotentWrite,
+  shouldRetryIdempotentPost,
+} from './retry-policy';
 export { ApiClientProvider, useApiClient } from './ApiClientContext';
-export { unwrapModel } from './client';
+export { unwrapModel, unwrapPage } from './client';
 export { queryKeys, mutationKeys, orgIdOfKey } from './query-keys';

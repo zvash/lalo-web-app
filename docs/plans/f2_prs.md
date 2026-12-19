@@ -4946,7 +4946,24 @@ Organization and profile forms now share the server’s text rules. Updates incl
 | bundle-size | passed | 0.0 |
 | e2e | passed | 4.7 |
 
-### PR 04 — not started
+### PR 04 — verified
+
+Organization lists now load one page at a time. Saves update cached details and flag affected lists for refresh. Writes retry all 500–599 responses up to three times. A busy key also retries on HTTP 409 for keyed POST requests. Reads keep their existing rules. No open issues.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | ---: |
+| format | passed | 1.1 |
+| typecheck | passed | 1.6 |
+| lint | passed | 4.3 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.3 |
+| unit-tests | passed | 3.5 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 4.6 |
 
 ### PR 05 — not started
 

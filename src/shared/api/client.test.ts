@@ -1,6 +1,6 @@
 import type { Me } from './models';
 import { describe, expectTypeOf, expect, it, vi } from 'vitest';
-import { createApiClient, unwrap, unwrapModel } from './client';
+import { createApiClient, unwrap, unwrapModel, unwrapPage } from './client';
 import { ApiError } from './problem';
 
 function jsonResponse(status: number, body: unknown, headers: Record<string, string> = {}) {
@@ -152,4 +152,12 @@ it('ID-09: does not retry as a different user', async () => {
   });
   expect((await client.GET('/v1/me')).response.status).toBe(401);
   expect(fetch).toHaveBeenCalledOnce();
+});
+
+it('TRD 7.3: unwrapPage returns items and null for a missing cursor', async () => {
+  const items = [{ id: 'one' }];
+  expect(await unwrapPage(Promise.resolve({ data: { items }, response: new Response() }))).toEqual({
+    items,
+    nextCursor: null,
+  });
 });
