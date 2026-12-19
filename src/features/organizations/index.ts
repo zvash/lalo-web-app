@@ -12,3 +12,4 @@ export { readLastOrg, rememberLastOrg, forgetLastOrg } from './transport/last-or
 export { OrgList } from './ui/OrgList';
 export { OrgSwitcher } from './ui/OrgSwitcher';
 export { CreateOrganizationForm } from './ui/CreateOrganizationForm';
+export { OrgSettingsForm } from './ui/OrgSettingsForm';

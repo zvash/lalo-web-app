@@ -195,7 +195,12 @@
     "all": "All organizations"
   },
   "orgSettings": {
-    "title": "Organization settings"
+    "title": "Organization settings",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Changes saved.",
+    "slugOwnerOnly": "Only an Owner can change the short name.",
+    "readOnly": "Only Owners and Admins can change these settings."
   },
   "orgCreate": {
     "title": "Create an organization"

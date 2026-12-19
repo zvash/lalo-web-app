@@ -5060,7 +5060,24 @@ People can create an organization and correct errors beside each field. Retrying
 | bundle-size | passed | 0.0 |
 | e2e | passed | 7.3 |
 
-### PR 10 — not started
+### PR 10 — verified
+
+Owners and Admins can save changed settings. Only Owners can change the short name. Members can read and copy all fields. Losing access during a save clears local organization data and opens the picker. No open follow-ups.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | ---: |
+| format | passed | 1.1 |
+| typecheck | passed | 1.8 |
+| lint | passed | 5.1 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.4 |
+| unit-tests | passed | 5.4 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 7.5 |
 
 ### PR 11 — not started
 

@@ -7,7 +7,7 @@ import type { RuntimeConfig } from '@/shared/config';
 import { RouteErrorPage } from './errors/ErrorScreens';
 import { RootRedirect } from './routes/RootRedirect';
 import { OrgsPage } from './routes/OrgsPage';
-import { OrgSettingsStub } from './routes/OrgSettingsStub';
+
 import { OrgLayout } from './routes/OrgLayout';
 import { OrgHomePage } from './routes/OrgHomePage';
 import { ORG_HOME_ROUTE_ID } from './shell/panes';
@@ -61,7 +61,12 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
           element: <OrgLayout />,
           children: [
             { index: true, id: ORG_HOME_ROUTE_ID, element: <OrgHomePage /> },
-            { path: 'settings', element: <OrgSettingsStub /> },
+            {
+              path: 'settings',
+              lazy: async () => ({
+                Component: (await import('./routes/OrgSettingsPage')).OrgSettingsPage,
+              }),
+            },
           ],
         },
 
