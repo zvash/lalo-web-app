@@ -55,6 +55,10 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
             Component: (await import('./routes/CreateOrganizationPage')).CreateOrganizationPage,
           }),
         },
+        {
+          path: 'settings/profile',
+          lazy: async () => ({ Component: (await import('./routes/ProfilePage')).ProfilePage }),
+        },
         { path: 'orgs', element: <OrgsPage /> },
         {
           path: 'o/:orgId',

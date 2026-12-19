@@ -5079,7 +5079,24 @@ Owners and Admins can save changed settings. Only Owners can change the short na
 | bundle-size | passed | 0.0 |
 | e2e | passed | 7.5 |
 
-### PR 11 — not started
+### PR 11 — verified
+
+The sidebar opens a profile page where people can change names and time zone. Email links to the account page. Saves send only changed fields and the sidebar reflects the saved name. No open follow-ups.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | ---: |
+| format | passed | 1.3 |
+| typecheck | passed | 1.8 |
+| lint | passed | 5.5 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.3 |
+| unit-tests | passed | 4.9 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 7.8 |
 
 ### PR 12 — not started
 

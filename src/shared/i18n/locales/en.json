@@ -43,7 +43,8 @@
     "unread_other": "{{count}} unread messages",
     "back": "Back",
     "navigation": "Main menu",
-    "settings": "Organization settings"
+    "settings": "Organization settings",
+    "profile": "Your profile"
   },
   "timeline": {
     "edited": "edited",
@@ -212,5 +213,16 @@
     "description": "Description (optional)",
     "create": "Create organization",
     "creating": "Creating…"
+  },
+  "profile": {
+    "title": "Your profile",
+    "fullName": "Full name",
+    "displayName": "Display name",
+    "displayNameHint": "People see this name in the invitations you send. Inside an organization they see your nickname or username.",
+    "email": "Email address",
+    "changeEmail": "Change your email address on your account page",
+    "timeZone": "Time zone",
+    "useDeviceTimeZone": "Use this device's time zone",
+    "saved": "Profile saved."
   }
 }
