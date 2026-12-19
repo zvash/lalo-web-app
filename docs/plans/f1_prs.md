@@ -3966,7 +3966,29 @@ npm run verify
 ✔ verify passed.
 ```
 
-### PR 08 — _not started_
+### PR 08 — Verified
+
+Two tabs share one refresh and both react to rejection or logout. The email-link test returns the original tab to the app origin before the second tab finishes registration. Privacy checks cover app and API URLs, console output and leftover OIDC keys. Real Keycloak remains for PR 09.
+
+```text
+npm run verify
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ step              │ result   │ seconds │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'format'          │ 'passed' │ '0.9'   │
+│ 1       │ 'typecheck'       │ 'passed' │ '1.4'   │
+│ 2       │ 'lint'            │ 'passed' │ '3.7'   │
+│ 3       │ 'rtl-classes'     │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'       │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'        │ 'passed' │ '0.3'   │
+│ 6       │ 'unit-tests'      │ 'passed' │ '2.5'   │
+│ 7       │ 'build'           │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size'     │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e (LTR + RTL)' │ 'passed' │ '8.0'   │
+└─────────┴───────────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
 
 ### PR 09 — _not started_
 

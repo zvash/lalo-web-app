@@ -8,6 +8,8 @@ const CORS = { 'access-control-allow-origin': APP_ORIGIN };
 const AUTH_TIME = 1_800_000_000; // stays the same across refreshes, like Keycloak
 
 export class FakeKeycloak {
+  holdCallback = false;
+  callbackUrl = '';
   readonly tokenRequests: { readonly grantType: string }[] = [];
   readonly logoutRequests: { readonly method: string; readonly url: string }[] = [];
   /** Every token, code and state this fake handed out, for the privacy test. */
@@ -70,12 +72,19 @@ export class FakeKeycloak {
     const target = new URL(params.get('redirect_uri') ?? `${APP_ORIGIN}/callback`);
     if (params.get('response_mode') === 'fragment') target.hash = answer.toString();
     else target.search = answer.toString();
+    if (this.holdCallback) {
+      this.callbackUrl = target.href;
+      await route.fulfill({ contentType: 'text/html', body: '<p>Check your email</p>' });
+      return;
+    }
     await route.fulfill({ status: 302, headers: { location: target.href } }); // "the password was right"
   }
 
   async #token(route: Route): Promise<void> {
     const form = new URLSearchParams(route.request().postData() ?? '');
     const grantType = form.get('grant_type') ?? '';
+    const verifier = form.get('code_verifier');
+    if (verifier) this.secrets.push(verifier);
     this.tokenRequests.push({ grantType });
     if (grantType === 'refresh_token') {
       // Like Keycloak with refreshTokenMaxReuse 0: only the newest refresh token works.
