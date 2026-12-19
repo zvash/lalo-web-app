@@ -13,14 +13,13 @@ test.describe('design preview shell', () => {
     ).toBeVisible();
   });
 
-  test('mirrors the layout in RTL', async ({ page, isRtl, viewport }) => {
+  test('Q1: the sidebar stays on the left', async ({ page, viewport }) => {
     test.skip((viewport?.width ?? 0) < 768, 'The sidebar is hidden on small screens.');
     const sidebar = await page.getByTestId('sidebar').boundingBox();
     const main = await page.getByTestId('main').boundingBox();
     expect(sidebar && main).toBeTruthy();
     if (sidebar && main) {
-      // LTR: sidebar on the left. RTL: sidebar on the right.
-      expect(sidebar.x < main.x).toBe(!isRtl);
+      expect(sidebar.x < main.x).toBe(true);
     }
   });
 
@@ -58,7 +57,7 @@ test.describe('design preview shell', () => {
     await expect.poll(overlaps).toEqual([]);
   });
 
-  test('gives Persian and English paragraphs their own direction (dir="auto")', async ({
+  test('TRD 8.4: Persian and English messages keep their own direction in the English UI', async ({
     page,
   }) => {
     const paragraphs = page.getByTestId('timeline').locator('.message-body p');
@@ -87,6 +86,28 @@ test.describe('design preview shell', () => {
     await expect(sent).toBeInViewport();
     expect(await sent.textContent()).toBe('first line\nsecond line');
     await expect(composer).toHaveText('');
+  });
+
+  test('TRD 8.4: each line of a mixed message has its own direction', async ({ page }) => {
+    await page.getByRole('textbox').click();
+    await page.keyboard.insertText('سلام');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('Hello');
+    await page.keyboard.press('Enter');
+    const paragraph = page
+      .getByTestId('timeline')
+      .locator('.message-body p')
+      .filter({ hasText: 'سلام Hello' });
+    await expect(paragraph).toBeInViewport();
+    await expect(paragraph).toHaveCSS('unicode-bidi', 'plaintext');
+    const edges = await paragraph.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const lines = Array.from(range.getClientRects()).filter((rect) => rect.width > 0);
+      return lines.map((rect) => rect.x);
+    });
+    expect(edges).toHaveLength(2);
+    expect(edges[0]).toBeGreaterThan(edges[1] ?? Infinity);
   });
 
   test('does not send blank text', async ({ page, t }) => {

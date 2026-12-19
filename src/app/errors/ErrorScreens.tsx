@@ -1,4 +1,5 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { reportError } from '@/shared/lib/report-error';
+import { Component, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router';
 import { isApiError } from '@/shared/api';
@@ -47,7 +48,7 @@ export function RouteErrorPage() {
       </main>
     );
   }
-  reportError(error);
+  reportError(error, 'route');
   return <ErrorPanel traceId={isApiError(error) ? error.traceId : null} />;
 }
 
@@ -58,8 +59,8 @@ export class RootErrorBoundary extends Component<{ children: ReactNode }, { fail
     return { failed: true };
   }
 
-  override componentDidCatch(error: unknown, info: ErrorInfo): void {
-    reportError(error, info.componentStack ?? undefined);
+  override componentDidCatch(error: unknown): void {
+    reportError(error, 'root');
   }
 
   override render() {
@@ -75,13 +76,4 @@ export function ConfigErrorScreen() {
       <p className="text-ink-muted">{t('error.configBody')}</p>
     </main>
   );
-}
-
-/**
- * Placeholder for client error reporting (TRD 10.8, open question FQ-07).
- * Log only the error type and name, never its message: messages can contain user data.
- */
-function reportError(error: unknown, componentStack?: string): void {
-  const name = error instanceof Error ? error.name : typeof error;
-  console.error('Unhandled UI error', { name, hasComponentStack: Boolean(componentStack) });
 }

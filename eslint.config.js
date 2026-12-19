@@ -71,6 +71,32 @@ const restrictedProperties = [
   { object: 'globalThis', property: 'fetch', message: 'Use the API client from "@/shared/api".' },
 ];
 
+/** model/ is pure TypeScript (TRD 6.2): no React family, no DOM. Hooks go to ui/ or api/. */
+const modelImportPatterns = [
+  ...baseImportPatterns,
+  {
+    group: [
+      'react',
+      'react/*',
+      'react-dom',
+      'react-dom/*',
+      'react-router',
+      'react-router/*',
+      'react-i18next',
+      'react-i18next/*',
+      '@tanstack/react-*/*',
+      '@tanstack/react-*',
+    ],
+    message:
+      'model/ files are pure TypeScript: no React. Put hooks and components in ui/ or api/. (TRD 6.2)',
+  },
+];
+const domGlobals = ['window', 'document', 'navigator', 'location'].map((name) => ({
+  name,
+  message:
+    'model/ files do not touch the browser. Pass what you need as an argument (a port). (TRD 6.2)',
+}));
+
 export default defineConfig([
   globalIgnores([
     'dist',
@@ -176,6 +202,13 @@ export default defineConfig([
     },
   },
 
+  {
+    files: ['src/features/*/model/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: modelImportPatterns }],
+      'no-restricted-globals': ['error', ...restrictedGlobals, ...domGlobals],
+    },
+  },
   // Node files: configs, scripts and end-to-end tests.
   {
     files: ['*.config.{ts,js}', 'config/**/*.ts', 'e2e-integration/**/*.ts', 'e2e/**/*.ts'],

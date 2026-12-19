@@ -1,3 +1,4 @@
+import type { CursorPage } from './models';
 import createClient, { type Client, type Middleware } from 'openapi-fetch';
 import type { paths } from './generated/lalo-api';
 import { apiErrorFromResponse, networkError } from './problem';
@@ -120,4 +121,14 @@ export async function unwrap<T>(call: Promise<FetchResult<T>>): Promise<T> {
  */
 export async function unwrapModel<M>(call: Promise<FetchResult<Partial<M>>>): Promise<M> {
   return (await unwrap(call)) as M;
+}
+/**
+ * unwrap() for CursorPage responses (backend TRD 9.1). Same documented assumption as unwrapModel: the backend
+ * always sends every field of each item (FQ-03). A missing or null nextCursor means "no next page".
+ */
+export async function unwrapPage<T>(
+  call: Promise<FetchResult<{ items?: Partial<T>[]; nextCursor?: string | null }>>,
+): Promise<CursorPage<T>> {
+  const page = await unwrap(call);
+  return { items: (page.items ?? []) as T[], nextCursor: page.nextCursor ?? null };
 }

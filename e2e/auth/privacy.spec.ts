@@ -1,7 +1,7 @@
 import { test, expect } from '../support/fixtures';
 import { FakeKeycloak } from '../support/fake-keycloak';
-import { FakeApi } from '../support/fake-api';
-import { signIn } from '../support/auth-flow';
+import { FakeApi, ACME } from '../support/fake-api';
+import { signIn, expectSignedIn } from '../support/auth-flow';
 test('NFR-11: no token, code or state in app URLs, the console or the address bar', async ({
   context,
   page,
@@ -30,9 +30,9 @@ test('NFR-11: no token, code or state in app URLs, the console or the address ba
     )
     .toBe(true);
   await page.reload();
-  await expect(page.getByRole('heading', { name: t('home.signedInTitle') })).toBeVisible();
+  await expectSignedIn(page);
 
-  expect(page.url()).toBe('http://127.0.0.1:4173/');
+  expect(page.url()).toBe('http://127.0.0.1:4173/o/' + ACME.id);
   for (const secret of keycloak.secrets) {
     expect(appUrls.some((url) => url.includes(secret))).toBe(false);
     expect(consoleTexts.some((text) => text.includes(secret))).toBe(false);

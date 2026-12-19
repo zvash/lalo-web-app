@@ -1,0 +1,63 @@
+import { it, expect, vi } from 'vitest';
+import { ApiError, queryKeys } from '@/shared/api';
+import { createQueryClient } from './query-client';
+import { createAccessLossHandler } from './access-loss';
+
+const failure = (status = 403, code = 'NOT_A_MEMBER') =>
+  new ApiError({ status, code, title: 'error' });
+const key = queryKeys.members('a');
+const detail = queryKeys.org('a');
+function setup(path = '/o/a/settings') {
+  const queryClient = createQueryClient();
+  const navigate = vi.fn(() => {
+    expect(queryClient.getQueryData(detail)).toBeDefined();
+    return Promise.resolve();
+  });
+  const notify = vi.fn();
+  const forgetLastOrg = vi.fn();
+  const handle = createAccessLossHandler({
+    queryClient,
+    currentPath: () => path,
+    navigate,
+    notify,
+    forgetLastOrg,
+  });
+  return { queryClient, navigate, notify, forgetLastOrg, handle };
+}
+it('ID-11: leaves before removing only the lost organization and names it once for ten failures', async () => {
+  const { queryClient, navigate, notify, forgetLastOrg, handle } = setup();
+  queryClient.setQueryData(detail, { name: 'Acme Design' });
+  queryClient.setQueryData(key, []);
+  queryClient.setQueryData(queryKeys.conversations('a'), []);
+  queryClient.setQueryData(queryKeys.org('b'), { name: 'B' });
+  queryClient.setQueryData(queryKeys.me(), {});
+  queryClient.setQueryData(queryKeys.orgs(), {});
+  await Promise.all(Array.from({ length: 10 }, () => handle(failure(), key)));
+  expect(navigate).toHaveBeenCalledExactlyOnceWith('/orgs');
+  expect(queryClient.getQueriesData({ queryKey: detail })).toEqual([]);
+  expect(queryClient.getQueryData(queryKeys.org('b'))).toEqual({ name: 'B' });
+  expect(forgetLastOrg).toHaveBeenCalledExactlyOnceWith('a');
+  for (const k of [queryKeys.me(), queryKeys.orgs()])
+    expect(queryClient.getQueryState(k)?.isInvalidated).toBe(true);
+  expect(notify).toHaveBeenCalledExactlyOnceWith({
+    kind: 'error',
+    key: 'access.lost',
+    values: { org: 'Acme Design' },
+  });
+});
+it('ID-11: cleans up an unknown organization without leaving another one', async () => {
+  const { queryClient, navigate, notify, handle } = setup('/o/b');
+  queryClient.setQueryData(key, []);
+  await handle(failure(404, 'ORGANIZATION_NOT_FOUND'), key);
+  expect(navigate).not.toHaveBeenCalled();
+  expect(queryClient.getQueryData(key)).toBeUndefined();
+  expect(notify).toHaveBeenCalledWith({ kind: 'error', key: 'errors.ORGANIZATION_NOT_FOUND' });
+});
+it('TRD 7.9: FORBIDDEN and 500 leave everything alone', async () => {
+  const { queryClient, navigate, notify, forgetLastOrg, handle } = setup();
+  queryClient.setQueryData(key, []);
+  await handle(failure(403, 'FORBIDDEN'), key);
+  await handle(failure(500), key);
+  expect(queryClient.getQueryData(key)).toEqual([]);
+  for (const fn of [navigate, notify, forgetLastOrg]) expect(fn).not.toHaveBeenCalled();
+});

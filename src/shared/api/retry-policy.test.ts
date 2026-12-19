@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './problem';
-import { queryRetryDelay, shouldRetryQuery } from './retry-policy';
+import {
+  queryRetryDelay,
+  shouldRetryQuery,
+  writeRetryDelay,
+  shouldRetryIdempotentWrite,
+  shouldRetryIdempotentPost,
+} from './retry-policy';
 
 const error = (status: number, retryAfterMs: number | null = null) =>
   new ApiError({ status, code: 'X', title: 'x', retryAfterMs });
@@ -24,5 +30,33 @@ describe('query retry policy', () => {
 
   it('waits at least Retry-After', () => {
     expect(queryRetryDelay(0, error(429, 7_000))).toBeGreaterThanOrEqual(7_000);
+  });
+});
+
+describe('TRD 7.3: idempotent writes', () => {
+  const conflict = (status: number, code = 'IDEMPOTENCY_KEY_IN_USE') =>
+    new ApiError({ status, code, title: 'x' });
+  it('retries network failures, timeouts and every 5xx for three retries', () => {
+    for (const retry of [shouldRetryIdempotentPost, shouldRetryIdempotentWrite]) {
+      for (const status of [0, 408, ...Array.from({ length: 100 }, (_, i) => 500 + i)]) {
+        expect(retry(0, error(status))).toBe(true);
+        expect(retry(2, error(status))).toBe(true);
+        expect(retry(3, error(status))).toBe(false);
+      }
+      for (const status of [400, 403, 409, 422, 429, 499, 600])
+        expect(retry(0, error(status))).toBe(false);
+      expect(retry(0, new Error())).toBe(false);
+    }
+    expect(shouldRetryQuery(0, error(501))).toBe(false);
+  });
+  it('only retries a busy key on a keyed POST with HTTP 409', () => {
+    expect(shouldRetryIdempotentPost(2, conflict(409))).toBe(true);
+    expect(shouldRetryIdempotentPost(3, conflict(409))).toBe(false);
+    expect(shouldRetryIdempotentPost(0, conflict(422))).toBe(false);
+    expect(shouldRetryIdempotentPost(0, conflict(409, 'SLUG_TAKEN'))).toBe(false);
+    expect(shouldRetryIdempotentWrite(0, conflict(409))).toBe(false);
+  });
+  it('waits at least Retry-After', () => {
+    expect(writeRetryDelay(0, error(503, 7000))).toBeGreaterThanOrEqual(7000);
   });
 });

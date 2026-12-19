@@ -24,14 +24,14 @@ Every plan and every pull request report must explain front-end concepts in plai
 
 ## Commands
 
-| Command                                          | Use                                                                                                                                        |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run dev`                                    | Dev server on http://127.0.0.1:3000 (proxies `/v1` to the backend on 127.0.0.1:8080)                                                       |
-| `npm run verify`                                 | **The merge gate.** Format, types, lint, RTL check, API types, licenses, unit tests, build, bundle budget, end-to-end tests in LTR and RTL |
-| `npm run verify:fast`                            | Same without build and end-to-end tests. Run it after every step.                                                                          |
-| `npm test` / `npm run test:watch`                | Vitest unit and component tests                                                                                                            |
-| `npm run test:e2e`                               | Build, then Playwright (Chromium, English LTR and Persian RTL)                                                                             |
-| `npm run contracts:sync && npm run api:generate` | Update the API contracts and the generated types                                                                                           |
+| Command                                          | Use                                                                                                                                                                   |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                    | Dev server on http://127.0.0.1:3000 (proxies `/v1` to the backend on 127.0.0.1:8080)                                                                                  |
+| `npm run verify`                                 | **The merge gate.** Format, types, lint, logical-CSS check, API types, licenses, unit tests, build, bundle budget, end-to-end tests with right-to-left content checks |
+| `npm run verify:fast`                            | Same without build and end-to-end tests. Run it after every step.                                                                                                     |
+| `npm test` / `npm run test:watch`                | Vitest unit and component tests                                                                                                                                       |
+| `npm run test:e2e`                               | Build, then Playwright (Chromium, one English project; F2 PR 00 removes the Persian RTL project)                                                                      |
+| `npm run contracts:sync && npm run api:generate` | Update the API contracts and the generated types                                                                                                                      |
 
 A step is done only when `npm run verify:fast` passes. A pull request is ready only when
 `npm run verify` passes. Paste the summary table of the last run into the PR report.
@@ -73,7 +73,7 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - Import a feature only through its `index.ts`: `import { Timeline } from '@/features/timeline'`.
 - `src/shared` never imports `src/features`, `src/app` or `src/mocks`.
 - Use the `@/` alias for anything outside the current folder group (no `../../`).
-- `model/` files are pure TypeScript (no React, no DOM, no fetch). Put logic there and unit-test it.
+- `model/` files are pure TypeScript (no React, no DOM, no fetch). Put logic there and unit-test it. ESLint blocks React imports and browser globals in models and their tests.
 - Only `src/features/realtime/transport/` may create a `WebSocket`.
 - Only `src/shared/api/` (and the runtime config loader) may call `fetch`.
 - Only `src/shared/lib/storage.ts` may touch `localStorage` or `sessionStorage`. Add new keys to its
@@ -103,7 +103,8 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - Render HTML **only** through `<SafeHtml>` / `<MessageText>` from `@/shared/content`. Never use
   `dangerouslySetInnerHTML`, `innerHTML` or `insertAdjacentHTML` anywhere else.
 - Never log, trace or put into an error message: message text, names, group names, email addresses,
-  tokens, tickets, invitation tokens, or URLs that contain them. Log error names and codes only.
+  tokens, tickets, invitation tokens, or URLs that contain them. Log only error names, codes, fixed area identifiers
+  and API trace IDs (TRD 10.8). Never log error messages or stack traces.
 - Tokens: only the auth feature reads or writes them. Never put a token in a URL, except the
   WebSocket ticket that the protocol requires.
 - The invitation token is captured and removed from the URL in `src/app/boot/`. Do not move that
@@ -115,14 +116,18 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 
 ## UI rules (TRD §8)
 
-- **Direction.** The UI direction comes from the UI language (`<html dir>`). Content direction comes from
-  the text: put `dir="auto"` on every element that shows user content (messages, names, previews,
-  inputs). Wrap user content inside a translated sentence with `<bdi>`.
+- **Direction.** The UI is English and left to right: `<html lang="en" dir="ltr">`, never changed at runtime
+  (backend PRD Q12). Content direction comes from the text: put `dir="auto"` on every element that shows user
+  content (messages, nicknames, group and organization names, previews, inputs). Each line of a message gets
+  its own direction. Wrap user content inside a UI sentence with `<bdi>`.
 - **Logical CSS only:** `ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`, `border-s`,
-  `rounded-e-*`. `npm run check:rtl` fails on `ml-*`, `pr-*`, `left-*`, `text-left` and similar. Use
-  `rtl:` only to mirror a directional icon.
-- **Text:** every UI string goes through i18n (`t('...')`), in both `en.json` and `fa.json`. A unit test
-  fails when keys differ. Write simple English.
+  `rounded-e-*`. `npm run check:rtl` fails on `ml-*`, `pr-*`, `left-*`, `text-left` and similar. Do not
+  use `rtl:` or `ltr:` variants: the UI never mirrors.
+- **Text:** every UI string goes through i18n (`t('...')`) and lives in `en.json`, the only catalog. Write
+  simple English. There is no language picker and no Persian catalog.
+- **Names inside an organization (TRD 8.11, from F3):** show the nickname, else `@username`, through
+  `memberLabel()`. Never show the profile full name or display name on an organization screen. Profile
+  names belong only on `/settings/profile` and the invitation page.
 - **Accessibility (WCAG 2.2 AA):** use real elements (`button`, `a`, `label`), accessible names, visible
   focus, keyboard support. Tests find elements by role and name. axe must report zero violations.
 - **Performance:** long lists use `@tanstack/react-virtual`. Rows are `memo` components with stable
@@ -136,7 +141,8 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - Every behavior change has a test **in the same PR**. Pure logic: Vitest unit test next to the file
   (`*.test.ts`). Components: Vitest + Testing Library (`*.test.tsx`). Flows: Playwright in `e2e/`.
 - Test names start with the requirement ID when there is one: `it('CHT-07: a retry reuses the clientMessageId', ...)`.
-- End-to-end tests run in English (LTR) and Persian (RTL). Use the `t()` fixture for names, never
+- End-to-end tests run in one English project (`chromium`). Check user content direction with
+  `:dir(rtl)` and `:dir(ltr)` on Persian and English text. Use the `t()` fixture for UI strings, never
   hard-coded English strings. Call `expectNoA11yViolations(page)` on every new screen and state.
 - Mock HTTP with `page.route()` and WebSockets with `page.routeWebSocket()`. Control time with
   `page.clock` (Playwright) or `vi.useFakeTimers()` (Vitest). **Never** use `waitForTimeout` or
@@ -153,7 +159,7 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
    **Tests**, **How to check it yourself** (commands and what you should see in the browser or
    DevTools), and **Common mistakes**.
 3. Work in small pull requests (about 400 changed lines or fewer, generated files excluded). One
-   branch per PR: `f<N>/pr<NN>`.
+   branch per PR: `mf<N>/pr<NN>`.
 4. After each PR add a short report to the plan file: what changed, the `npm run verify` table, and
    anything left open.
 5. A design change needs a TRD edit: update the TRD version and date and add an entry to
@@ -163,8 +169,8 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 ## Definition of done (every PR)
 
 - [ ] `npm run verify` passes; the PR report shows the summary table.
-- [ ] New behavior has unit, component or end-to-end tests, in LTR and RTL where the UI changed.
+- [ ] New behavior has unit, component or end-to-end tests, with right-to-left and left-to-right content where the UI shows user text.
 - [ ] No new ESLint disables without a reason in the comment.
-- [ ] New UI strings exist in `en.json` and `fa.json`.
+- [ ] New UI strings exist in `en.json`; organization screens name people by TRD 8.11.
 - [ ] No user data or secrets in logs, errors, URLs or storage (outside the documented keys).
 - [ ] The plan file has the PR report; the TRD and changelog are updated if the design changed.

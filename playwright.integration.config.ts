@@ -9,15 +9,12 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
   globalSetup: './e2e-integration/support/global-setup.ts',
   fullyParallel: false,
-  workers: 1, // one shared backend; tests change real data
+  workers: 1, // one shared backend
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 10_000 },
   use: { baseURL: 'http://127.0.0.1:3000', trace: 'off', screenshot: 'off', video: 'off' },
-  projects: [
-    { name: 'integration-ltr', use: { ...devices['Desktop Chrome'], locale: 'en-US' } },
-    { name: 'integration-rtl', use: { ...devices['Desktop Chrome'], locale: 'fa-IR' } },
-  ],
+  projects: [{ name: 'integration', use: { ...devices['Desktop Chrome'], locale: 'en-US' } }],
   // Q9: the production build with the production CSP, on port 3000. `vite preview` uses the same /v1
   // proxy as the dev server (preview.proxy defaults to server.proxy).
   webServer: {

@@ -4,12 +4,12 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.2.1 (draft for review) |
+| Version | 0.3.1 (draft for review) |
 | Date | 19 December 2026 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
 | Owner | Tech lead (Siavash) until a front-end lead is hired |
-| Related documents | Backend `PRD-v3.md` (0.3), backend `TRD-v3.md` (0.3.20), `contracts/` (OpenAPI 3.1 and AsyncAPI 3.0 copies), [Phase 1 development guide](Lalo_frontend_Phase_1_development_guide_v2.md), [local setup](Lalo_frontend_local_development_environment_setup.md), [AI Studio prompt](google-ui-studio-prompt.md) |
+| Related documents | Backend `PRD-v3.md` (0.4), backend `TRD-v3.md` (0.3.27), `contracts/` (OpenAPI 3.1 and AsyncAPI 3.0 copies), [Phase 1 development guide](Lalo_frontend_Phase_1_development_guide_v2.md), [local setup](Lalo_frontend_local_development_environment_setup.md), [AI Studio prompt](google-ui-studio-prompt.md) |
 
 ---
 
@@ -21,7 +21,7 @@
   `lalo-backend/docs/TRD-v3.md`.
 - **Section 3** sets measurable targets (FQA-xx). **Sections 4–6** describe the architecture and the
   folder layout. **Section 7** is the core: authentication, cache and real-time sync. **Section 8** is
-  the UI: layout, RTL/LTR, rich text and the virtualized timeline. **Section 9** is the coding-agent
+  the UI: layout, content direction, names, rich text and the virtualized timeline. **Section 9** is the coding-agent
   workflow and the verification loop. **Section 10** covers environments, security and handover.
 - **Section 11** lists the changes that the backend and the platform must make for the web app, and
   **section 13** lists the decisions (FE-ADR-xxx).
@@ -44,7 +44,7 @@ The browser client for everything that the Phase 1 backend offers:
 | --- | --- | --- |
 | Sign-up, sign-in, sign-out, session end | ID-01…ID-05, ID-07, ID-08, ID-12 | F1 |
 | Profile, organizations, organization switch | USR-01…USR-05, ORG-01, ORG-02 | F2 |
-| Members, roles, remove, leave; invitations and the invitation link | ORG-03…ORG-10, ID-11, ID-13 (audit log in F9) | F3 |
+| Members, roles, remove, leave; invitations and the invitation link; usernames and nicknames | ORG-03…ORG-10, ORG-17…ORG-19, ID-11, ID-13 (audit log in F9) | F3 |
 | Direct messages: list, history, send, edit, delete, read state | CHT-01…CHT-15 | F4 |
 | Real-time delivery and recovery | CHT-05, CHT-09, CHT-11, GRP-13, ID-11 | F5 |
 | Groups | GRP-01…GRP-19 | F6 |
@@ -59,17 +59,21 @@ The browser client for everything that the Phase 1 backend offers:
 - Files, images, reactions, mentions, threads, typing and presence (PRD non-goals, CHT-17/18 are Could).
 - Server-side rendering. A back-end-for-frontend (BFF) — see FE-ADR-002.
 - Enterprise SSO screens (Phase 3).
+- A translated UI and a right-to-left UI layout (backend PRD Q12). The UI is English and left to right. User
+  content keeps full right-to-left and left-to-right support (section 8.4).
+- Showing an `@username` typed in a message as the nickname (mentions, PRD Phase 2).
 
 ### 1.3 Backend status that this plan depends on
 
-The web app follows the backend. On 18 December 2026 the backend has:
+The web app follows the backend. On 19 December 2026 the backend has:
 
 | Backend milestone | Content | Status | Web app impact |
 | --- | --- | --- | --- |
 | 6–10 | Profile, authorization, organizations, invitations, isolation | Done locally | F1–F3 can use the real API now |
 | 11–12 | DMs over REST, list, read state, edit, delete | Done locally | F4 can use the real API now |
 | 13 | Real-time delivery | Done locally (16 December 2026) | F5 starts against mocked WebSockets, then integrates with the local backend |
-| 14–15 | Groups and group events | Not started | F6 starts with mocks of the TRD 9.3 examples |
+| 14–15 | Groups and group events | Done locally (19 December 2026) | F6 can use the real API after a contract sync |
+| CO1 | English-only interface and membership names: `username` and `nickname` per membership, organization responses without profile names (backend TRD 0.3.26) | Not started | F3 syncs the contract after CO1 and shows usernames and nicknames (8.11) |
 | 16–17 | Search | Not started | F8 waits for the response shape (FQ-09) |
 | 18–21 | Operations, observability, lifecycle, product gate | Not started | F9 waits for USR-06/07 endpoints |
 
@@ -115,7 +119,7 @@ class. Lab numbers come from Playwright performance checks in F10.
 | FQA-06 | Real-time render | A pushed message is on screen ≤ 100 ms after the frame arrives (client part of NFR-02) | F5 test with `page.clock` |
 | FQA-07 | Recovery | After close code 1012: connected again and reconciled ≤ `reconnectAfterMs` + 3 s | F5 e2e |
 | FQA-08 | Correctness | A message is never shown twice, never lost, never out of `seq` order, after retries, reconnects and duplicate events | F4/F5 unit + e2e tests |
-| FQA-09 | Accessibility | WCAG 2.2 AA. Zero axe violations on every covered screen and state, in LTR and RTL; keyboard-only flows work | every e2e test, F10 manual audit |
+| FQA-09 | Accessibility | WCAG 2.2 AA. Zero axe violations on every covered screen and state, with left-to-right and right-to-left content; keyboard-only flows work | every e2e test, F10 manual audit |
 | FQA-10 | Security | OWASP ASVS L2 client controls; CSP without `unsafe-inline` or `unsafe-eval`; one HTML sink (`SafeHtml`) | lint, e2e CSP check, F10 review |
 | FQA-11 | Browsers | Last 2 versions of Chrome, Edge, Firefox, Safari (macOS, iOS), Firefox ESR; Samsung Internet current | Playwright matrix (nightly), F10 |
 | FQA-12 | Developer onboarding | Clone → running design preview ≤ 15 min; → signed in against the local backend ≤ 30 min (after the backend runs) | local setup guide |
@@ -171,7 +175,7 @@ flowchart LR
 
 1. **Capture the invitation fragment** (first import of `main.tsx`, section 10.5).
    Then capture the URL on `/callback` in memory and call `replaceState` immediately.
-2. **Start i18n** with the stored or browser language; set `<html lang dir>` (section 8.10).
+2. **Start i18n** with the English catalog. `index.html` sets `<html lang="en" dir="ltr">` (section 8.10).
 3. **Load `/config.json`** and validate it; on failure show a static error screen (section 10.2).
 4. **Restore the auth session** (F1): handle `/callback`; read the shared token set; refresh if needed.
 5. **Render** the router. Signed out → start page. Signed in → `GET /v1/me` (creates the profile on
@@ -190,7 +194,7 @@ flowchart LR
 | Routing | React Router, data mode | 8.5 | MIT | Familiar to most React developers; lazy routes; error elements | 011 |
 | Server state | TanStack Query | 5.108 | MIT | Cache, dedupe, retries, invalidation, devtools | 003 |
 | Lists | TanStack Virtual | 3.15 | MIT | Dynamic row heights, end anchoring for chat (`anchorTo: 'end'`, `followOnAppend`) | 003 |
-| Styling | Tailwind CSS v4 (`@tailwindcss/vite`) | 4.3 | MIT | CSS-first tokens, logical utilities, `rtl:`/`ltr:` variants | 007 |
+| Styling | Tailwind CSS v4 (`@tailwindcss/vite`) | 4.3 | MIT | CSS-first tokens, logical utilities | 007 |
 | Composer | Lexical (extension API) | 0.54 | MIT | Accessible contenteditable, IME support, per-paragraph `dir="auto"` | 006 |
 | Markdown | markdown-it (`html: false`) | 15.1 | MIT | Fast, configurable subset | 005 |
 | Sanitizer | DOMPurify | 3.5 | MPL-2.0 OR Apache-2.0 (we use Apache-2.0) | Proven XSS sanitizer | 005 |
@@ -220,7 +224,7 @@ lalo-web-app/
   contracts/                    copies of backend api/openapi.json and api/realtime/**
   docs/                         this TRD, changelog, guides, docs/plans/f<N>_prs.md
   e2e/                          Playwright tests; e2e/support/ fixtures (t(), axe, CSP guard)
-  scripts/                      verify, license check, RTL check, bundle check, contract sync
+  scripts/                      verify, license check, logical-CSS check (check:rtl), bundle check, contract sync
   src/
     main.tsx                    boot sequence (4.3)
     app/                        router, providers, route pages, error boundaries, boot/
@@ -237,12 +241,11 @@ lalo-web-app/
       groups/                   F6: create, members, add/remove/leave/rename, system messages
       search/                   F8
       admin/                    F9: audit log, account deletion, data export
-      preferences/              UI language (F0), theme later
     shared/
       api/                      client, Problem Details, models, retry policy, query keys, generated/
       config/                   runtime config schema, loader, provider
       content/                  Markdown → SafeHtml (the only HTML sink)
-      i18n/                     i18next setup, direction rules, locales/en.json, fa.json
+      i18n/                     i18next setup, locales/en.json (the only catalog)
       lib/                      ids, seq, backoff, storage, datetime
       ui/                       design-system primitives (Button, Dialog, Avatar, ...)
     mocks/                      sample data for /dev/preview and tests
@@ -257,7 +260,7 @@ lalo-web-app/
 | A feature is imported only through its `index.ts` | Each feature has a small public API; internals can change | `no-restricted-imports` on `@/features/*/*` |
 | `shared/` never imports `features/`, `app/` or `mocks/` | Shared code stays generic and reusable | `no-restricted-imports` in `src/shared/**` |
 | No `../../` imports | Paths show the layer (`@/shared/...`) | `no-restricted-imports` |
-| `model/` is pure TypeScript | Logic is testable without a DOM or React | review + convention; F2 adds a lint rule for `model/**` (no `react` imports) |
+| `model/` is pure TypeScript | Test logic without a DOM or React | ESLint blocks imports of `react`, `react-dom`, `react-router`, `react-i18next`, `@tanstack/react-*` and globals `window`, `document`, `navigator`, `location` in `src/features/*/model/**`, including tests |
 | Only `features/realtime/transport/` opens a WebSocket | One owner for connection state | `no-restricted-syntax` |
 | Only `shared/api/` calls `fetch` | One place for auth, retries, errors | `no-restricted-globals` |
 | Only `shared/lib/storage.ts` touches Web Storage | Storage inventory stays complete (10.7) | `no-restricted-globals` / `-properties` |
@@ -304,7 +307,8 @@ membership changes?
 | URL state | React Router | address bar | current org, conversation, `?seq=`, search query |
 | UI state | components | `useState` | open dialogs, input values, scroll position |
 | Drafts | composer (F7) | memory, per conversation | Never persisted except during a forced re-sign-in (7.2.5) |
-| Preferences | `preferences` | `localStorage` `lalo.ui.locale`; profile `locale` after F2 | Not personal data |
+| Notices | `shared/lib/notifications` | memory | Clear at sign-out |
+| Remembered organization | `features/organizations` | `lalo.ui.lastOrg.v1` | See 10.7 |
 
 ### 7.2 Authentication: Keycloak OIDC with PKCE
 
@@ -378,7 +382,7 @@ sequenceDiagram
 
 | Flow | Steps |
 | --- | --- |
-| Sign in | Save the local path as `returnTo`. Send `response_mode=fragment` and the UI language in `ui_locales`. After the boot guard cleans the URL, the callback loader exchanges the code once and replaces the path with `returnTo`. |
+| Sign in | Save the local path as `returnTo`. Send `response_mode=fragment`. Keycloak pages are English, so no `ui_locales`. After the boot guard cleans the URL, the callback loader exchanges the code once and replaces the path with `returnTo`. |
 | Sign up | Send `prompt=create` to open registration. Check this in F1 integration. |
 | First API call | `GET /v1/me`. The backend creates the profile on first use (backend TRD 8.1). Handle `403 EMAIL_NOT_VERIFIED` and `409 PROFILE_EMAIL_CONFLICT` with dedicated screens. |
 | Sign out | Stop real-time, clear queries and remove `lalo.auth.v1`, `oidc.*` and session records. POST a hidden form to Keycloak's end-session endpoint with `id_token_hint`, `client_id` and `post_logout_redirect_uri` pointing to `/signed-out`. No token in URLs. Other tabs see the removal and show “Your session ended. Sign in again.” |
@@ -437,12 +441,13 @@ this decision (FQ-06)**.
 | --- | --- | --- |
 | GET | Network error, 408, 429, 5xx: up to 3 times, jittered backoff, at least `Retry-After` | `shouldRetryQuery` / `queryRetryDelay` |
 | POST message (`/messages`) | Network error, timeout, 5xx, 503: up to 5 attempts over about 60 s, **same `clientMessageId`** | the database deduplicates (CHT-07) |
-| POST with `Idempotency-Key` (org create, invite, resend, group create, add members) | Network error, timeout, 5xx; `409 IDEMPOTENCY_KEY_IN_USE` after `Retry-After: 1` | **same key** for every retry of one user action |
+| PATCH /v1/me or /v1/orgs/{orgId} | Retry network errors, timeouts, 408 and 5xx up to three times | Setting the same fields again has the same effect |
+| POST with `Idempotency-Key` | Same as PATCH plus `409 IDEMPOTENCY_KEY_IN_USE`. Wait at least `Retry-After`. Never retry 429 automatically. | Use one key per action. Manual retries reuse it for the same body. A changed body gets a new key. |
 | PATCH message (edit), DELETE message, PUT read | Network error, 5xx: up to 3 | naturally idempotent (backend TRD 8.3) |
 | POST DM open (`/direct`) | Network error, 5xx: up to 3 | get-or-create, safe to repeat |
 | POST realtime ticket | Never by the API layer | the RealtimeClient decides (7.8) |
 | Any 4xx except 408/409-in-use/429 | Never | show the error |
-| 429 on any request | After `Retry-After` | message sends share one quota (10/s, 300/min) |
+| 429 on any request | Reads wait for `Retry-After` | Show the error for user actions |
 
 ### 7.4 Query keys and cache rules
 
@@ -456,6 +461,7 @@ an organization in one call (membership loss, 7.9).
 | `['orgs']` | my organizations (cursor pages) | 60 s | REST; membership events |
 | `['org', orgId]` | organization detail with my role | 60 s | REST |
 | `['org', orgId, 'members', filter]` | member pages | 30 s | REST; invalidated after role/remove/leave |
+| `['org', orgId, 'people']` | names by user ID: `username`, `nickname`, status (F3, 8.11) | ∞ (kept fresh by responses) | every response that names people: member pages, history `people`, group members, DM `otherUser` |
 | `['org', orgId, 'invitations', filter]` | invitation pages (Owner/Admin) | 30 s | REST |
 | `['org', orgId, 'conversations']` | **conversation list state** (7.5) | ∞ (kept fresh by events) | REST page 1 on load and reconcile; reducers |
 | `['org', orgId, 'conversation', id]` | conversation detail | 30 s | REST; reducers |
@@ -480,6 +486,8 @@ an organization in one call (membership loss, 7.9).
 - **Memory bounds:** `gcTime` 5 minutes; at most 600 messages per timeline window (trim the side far
   from the reader); at most 20 timeline entries (a query-cache subscriber removes the least recently used);
   no persistence to disk in Phase 1 (privacy, simplicity).
+- Use `mutationKeys` for organization changes. Their keys start with `['org', orgId]`.
+  `queryKeys.org(orgId)` identifies both the detail and the prefix. Use `exact: true` for the detail alone.
 
 ### 7.5 Conversation list model
 
@@ -719,12 +727,12 @@ Vitest, and parse the same frames with the zod/mini schemas, so both stay in ste
 
 | Signal | Action |
 | --- | --- |
-| `membership.removed` event, `403 NOT_A_MEMBER`, `404 ORGANIZATION_NOT_FOUND`, `organizationIds` without the org | `removeQueries(['org', orgId])`; invalidate `['me']`, `['orgs']`; if the user is in that org: go to the org picker with "You are no longer a member of {org}." (ID-11) |
+| `membership.removed` event, `403 NOT_A_MEMBER`, `404 ORGANIZATION_NOT_FOUND`, `organizationIds` without the org | Both cache callbacks (`QueryCache` and `MutationCache` onError) call `app/access-loss.ts`. F5 events use it too. Read the name. If this organization is open, replace the current route with `/orgs`. Cancel and remove `['org', orgId]`, forget its saved ID, invalidate `['me']` and `['orgs']`, then notify (ID-11). Show "You are no longer a member of {org}." for lost membership, "{org} is not available any more." for a missing organization or "We could not find this organization." without a name. |
 | `404 CONVERSATION_NOT_FOUND`, `conversation.left` | remove from the list and cache; if open: go to the org home with a notice (GRP-08) |
 | `403 EMAIL_NOT_VERIFIED` | "Verify your email address first." screen with a link to the Keycloak account page |
 | `409 PROFILE_EMAIL_CONFLICT` | "We could not set up your profile. Contact support." |
 | `404 NOT_FOUND` on `GET /v1/me` | Route error with `traceId` until the backend documents it (BC-09) |
-| `429 RATE_LIMITED` | wait `Retry-After`; show "Too many requests. Wait and try again." only when a user action waits > 2 s |
+| `429 RATE_LIMITED` | Reads wait for `Retry-After`. For user actions show "Too many requests. Wait and try again." |
 | `5xx`, network | retry rules (7.3); a non-blocking banner after the last retry, with the `traceId` |
 
 ### 7.10 IDs, sequence numbers and time (FE-ADR-010)
@@ -738,13 +746,13 @@ Vitest, and parse the same frames with the zod/mini schemas, so both stay in ste
 
 ### 7.11 Dates and time zones
 
-Show times in the profile `timeZone` (USR-01) and UI language with `Intl.DateTimeFormat`; create the
-formatters once per (locale, time zone) (`shared/lib/datetime.ts`). Persian uses Persian digits through
-`Intl` automatically. Relative times ("5 minutes ago") use `Intl.RelativeTimeFormat`.
+Show times in the profile `timeZone` (USR-01) in English (`en`) with `Intl.DateTimeFormat`; create the
+formatters once per time zone (`shared/lib/datetime.ts`). The fixed `en` locale keeps Western digits and
+English month names even in a browser set to another language. Relative times ("5 minutes ago") use `Intl.RelativeTimeFormat`.
 
 ---
 
-## 8. UI, layout, RTL/LTR and rich text
+## 8. UI, layout, content direction and rich text
 
 ### 8.1 Screens and routes
 
@@ -752,17 +760,18 @@ URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must ke
 
 | Route | Screen | Milestone |
 | --- | --- | --- |
-| `/` | Start page when signed out. Signed in users see their display name and Sign out in F1. F2 redirects to the last organization. | F0–F2 |
+| `/` | Signed out visitors see Start. Use `me.memberships` after sign-in. Open the remembered organization if still a member, then fall back to the first membership or `/orgs`. | F0–F2 |
 | `/callback`, `/signed-out` | OIDC return; after sign-out or session end | F1 |
 | `/invite` (fragment `#<token>`) | Invitation preview → sign in or sign up → accept | F0 (capture), F3 |
-| `/orgs/new` | Create an organization | F2 |
+| `/orgs` | Picker and Create. Both picker and switcher page through `GET /v1/orgs`. | F2 |
+| `/orgs/new` | Create an organization. Suggest a short name using Latin letters without accents and digits. Leave it empty if none remain. | F2 |
 | `/o/:orgId` | App shell; empty state or last conversation | F2 |
 | `/o/:orgId/c/:conversationId` | Conversation; `?seq=<n>` opens near a message | F4, F8 |
 | `/o/:orgId/members`, `/o/:orgId/invitations` | Member list; invitations (Owner/Admin) | F3 |
-| `/o/:orgId/settings` | Organization settings (name, description, slug) | F2 |
+| `/o/:orgId/settings` | Members see read-only fields and a note without Save. Owners and Admins can edit name and description. Only Owners can edit the short name. | F2 |
 | `/o/:orgId/search?q=` | Message search | F8 |
 | `/o/:orgId/audit-log` | Security audit log (Owner/Admin) | F9 |
-| `/settings/profile` | Own profile, language, time zone, account | F2, F9 |
+| `/settings/profile` | Standalone profile page with names, time zone and Back to `/`. F9 adds account actions. | F2, F9 |
 | `/dev/preview` | Design preview with sample data (`features.devPreview` only) | F0 |
 
 ### 8.2 Layout
@@ -779,10 +788,9 @@ URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must ke
    sidebar           main                                     optional
 ```
 
-- Flexbox and grid follow the document direction: in RTL the sidebar is on the **right** without any
-  extra CSS. The e2e test checks it (`preview-shell.spec.ts`).
-- **< 768 px:** one pane at a time (list → conversation, with a back button that points in the reading
-  direction). **≥ 768 px:** sidebar + main. **≥ 1280 px:** optional details panel.
+- The UI is left to right (`<html dir="ltr">`): the sidebar is on the left. Layout uses logical utilities
+  anyway (8.3), so a later right-to-left UI needs no layout rewrite.
+- **< 768 px:** show the sidebar at `/o/:orgId`. Child pages show only the main pane with a Back arrow that always points left. **≥ 768 px:** sidebar + main. **≥ 1280 px:** optional details panel.
 - Use `h-dvh` (dynamic viewport height) so the composer stays above the phone keyboard.
 - Connection status shows as a thin banner above the timeline (`role="status"`).
 
@@ -799,9 +807,11 @@ URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must ke
 - **Logical utilities only:** `ms/me`, `ps/pe`, `start/end`, `text-start/end`, `border-s/e`,
   `rounded-s/e/ss/se/es/ee`, `float-start/end`, `scroll-ms/me`. `npm run check:rtl` fails on physical
   utilities (`ml-*`, `pr-*`, `left-*`, `text-left`, `border-l`, `rounded-tr-*`, ...) and on physical CSS
-  properties in `.css` files.
-- `rtl:` / `ltr:` variants only for **mirroring**: arrows, "send", "back", progress direction. Never
-  mirror logos, check marks, media controls or clocks.
+  properties in `.css` files. Logical properties also follow each content element's own direction, so a
+  Persian message with `dir="auto"` aligns to the right inside the English UI.
+- No `rtl:` / `ltr:` variants in Phase 1: the UI chrome never mirrors (backend PRD Q12). A later right-to-left
+  UI would use them only for mirroring (arrows, "send", "back"), never for logos, check marks, media controls or
+  clocks.
 - Dark theme: not in Phase 1 (`color-scheme: light`). The token layer makes it a later change in
   `app.css` only.
 
@@ -809,18 +819,18 @@ URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must ke
 
 | Level | Source | Implementation |
 | --- | --- | --- |
-| UI chrome (menus, layout, buttons) | UI language | `<html lang dir>` from `directionOf(locale)`; changes at runtime without reload |
-| User content (messages, names, group names, previews, search snippets) | the text itself | `dir="auto"` on the element; the browser uses the first strong character |
+| UI chrome (menus, layout, buttons) | fixed | English, left to right: `<html lang="en" dir="ltr">` in `index.html`; never changes at runtime |
+| User content (messages, nicknames, group and organization names, descriptions, previews, search snippets) | the text itself | `dir="auto"` on the element; the browser uses the first strong character |
 | Lines inside one message | each line | `white-space: pre-wrap` + `unicode-bidi: plaintext` + `text-align: start` on `<p>` and `<pre>`: every line gets its own direction and alignment |
-| User content inside a UI sentence ("Sara added علی") | isolation | `<bdi>` around each interpolated name; i18n templates never concatenate names |
+| User content inside a UI sentence ("Sara added علی") | isolation | `<bdi>` around each interpolated name (8.11); i18n templates never concatenate names |
 | Code blocks | each line | `<pre dir="auto">` + `unicode-bidi: plaintext`, wrapping instead of horizontal scroll |
-| Inputs | the typed text | `dir="auto"` on text inputs and search; `dir="ltr"` on email, URL, slug and token inputs |
+| Inputs | the typed text | `dir="auto"` on text inputs and search; `dir="ltr"` on email, URL, slug, username and token inputs |
 | Composer | each paragraph | Lexical sets `dir="auto"` on top-level paragraphs (verified in Lexical 0.54 and by e2e) |
-| Numbers and dates | UI language | `Intl` formatters; Persian digits in `fa` |
+| Numbers and dates | fixed | `Intl` formatters with `en` and the profile time zone (7.11) |
 | Truncation | each element | `truncate` works per element direction; never truncate in JavaScript |
 
-Never derive content direction from the UI language. A Persian user writes English code; an English
-user gets Persian messages.
+Never derive content direction from the UI. The UI is English, but people write Persian, Arabic, English
+or a mix, sometimes in one message. Content e2e checks run inside the English UI (9.6).
 
 ### 8.5 Rich text: Lexical in, Markdown on the wire, DOMPurify out (FE-ADR-005, FE-ADR-006)
 
@@ -909,12 +919,13 @@ flowchart LR
 - Landmarks: `nav` (conversations), `main`, labelled `section` for the timeline, `header` per pane.
   "Skip to main content" link.
 - Every control is a real `button`, `a` or form element with an accessible name. Icon buttons have
-  `aria-label` from i18n.
-- Focus: visible ring (`ring-focus`), logical order, focus moves to the conversation heading on route
-  change, dialogs trap focus and return it.
+  `aria-label` from the English catalog.
+- Focus: visible ring (`ring-focus`), logical order, dialogs trap focus and return it. After navigation inside the shell,
+  focus the visible pane's `h1` (`data-route-focus`) or the phone list's organization switcher. Skip initial load.
+  Focus the first invalid field on a form error.
 - Keyboard: `Alt+↑/↓` next/previous conversation (F4), `Esc` closes dialogs, `↑` in an empty composer
   edits the last own message (F7).
-- Contrast: tokens meet 4.5:1 for text, 3:1 for UI parts. axe checks it in every e2e test, in LTR and RTL.
+- Contrast: tokens meet 4.5:1 for text, 3:1 for UI parts. axe checks it in every e2e test, with left-to-right and right-to-left content.
 - Motion: respect `prefers-reduced-motion` (no smooth scrolling then).
 - Manual checks in F10: VoiceOver (macOS, iOS) and NVDA (Windows) smoke tests of send, receive, and
   invitation flows.
@@ -925,7 +936,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | 1. Root | `RootErrorBoundary` | anything that escapes the router | full-page "Something went wrong" + Reload |
 | 2. Route | router `errorElement` (`RouteErrorPage`) | loader and render errors of a page | page-level message; 404 page |
-| 3. Feature | `FeatureErrorBoundary` (F2) around timeline, composer, details panel | errors inside one area | "This part could not load. Try again." — the rest of the app keeps working |
+| 3. Feature | `FeatureErrorBoundary` in `shared/ui` around sidebar and main pane from F2. Reset on route change | errors inside one area | "This part could not load. Try again." — the rest of the app keeps working |
 | 4. Editor | Lexical `onError` | editor bugs | composer reset; draft kept when possible |
 
 Error reports contain the error name, the component area and the `traceId` of an API error. Never
@@ -935,13 +946,38 @@ the message text, names, emails, tokens or full URLs (10.8).
 
 - `i18next` + `react-i18next`, resources bundled (no network loading), typed keys
   (`CustomTypeOptions`), so a wrong key is a compile error.
-- Phase 1 UI languages: **English** (source, simple English, NFR-15) and **Persian** (proves RTL from
-  day one). The product decides the final list (FQ-04).
-- Language choice: stored choice → profile `locale` (after F2) → `navigator.languages` → English.
-  Changing it updates `<html lang dir>` at once and `PATCH /v1/me { locale }` (F2).
-- Error messages come from `errors.<CODE>` keys; unknown codes fall back to the HTTP status family text.
+- Phase 1 has one UI language: **English** (simple English, NFR-15; backend PRD Q12). There is no language
+  picker, no stored language and no `ui_locales`. The profile `locale` stays unused. All UI strings still
+  live in `locales/en.json`, so a later language is a new catalog, not a rewrite.
+- Use `errors.<CODE>` for backend TRD 9.5 codes and `NETWORK_ERROR`. Unknown 4xx codes use
+  `errorFallback.client`, others use `errorFallback.server`. Use `fields.<field>.<REASON>` or `fieldFallback`.
+- One polite live region at the bottom end shows up to three notices. Info and success close after
+  eight seconds. Errors stay until dismissed.
 - Plurals use `Intl.PluralRules` (i18next `_one`, `_other` keys).
-- A unit test fails when locale files have different keys or different `{{variables}}`.
+- A unit test fails when an English string is empty or a `{{variable}}` has a bad name. Typed keys catch a
+  missing key at compile time.
+
+### 8.11 People's names inside an organization (ORG-17–ORG-19, from F3)
+
+Backend change order 1 gives every membership a `username` and a nullable `nickname`. Organization responses then
+carry these instead of the profile names (backend TRD 9.2). F3 syncs the contract and applies these rules.
+
+- Inside an organization the app names a member by the `nickname`, or by `@username` when the nickname is null.
+  It never shows the profile `fullName` or `displayName` there. One helper, `memberLabel(person)`, builds the
+  label for every screen: member list, sidebar user area, conversation list, timeline sender, system messages,
+  group members and search results. Avatar initials come from the same label.
+- Profile names appear only on `/settings/profile` (the user's own) and on the invitation page (`inviterName`,
+  before the person joins).
+- A nickname is user content: `dir="auto"` on its element and `<bdi>` inside UI sentences ("{{actor}} added
+  {{people}}"). A username is ASCII: render it as `@username` with `dir="ltr"`.
+- Names are read fresh. The `['org', orgId, 'people']` entry (7.4) holds the newest names by user ID, and every
+  response that names people updates it. Rows read the label from that entry, not from the page they came with.
+  So an edited nickname replaces the old one on old messages as soon as a later response carries it. Phase 1 has
+  no push event for name changes.
+- People who left or were removed show "Removed member"; people who deleted their account show "Deleted user"
+  (backend TRD 9.2).
+- An `@username` typed inside a message stays plain text. Showing it as the nickname is part of mentions (PRD
+  Phase 2).
 
 ---
 
@@ -956,7 +992,7 @@ the message text, names, emails, tokens or full URLs (10.8).
 | `docs/TRD.md` + `docs/TRD-changelog.md` | The design and its history. |
 | `docs/plans/f<N>_prs.md` | One plan per milestone: steps, answers, PR reports. |
 | `contracts/` | The backend contracts. Agents read them instead of guessing. |
-| `src/mocks/sample-data.ts` | Deterministic sample data with RTL, code and long text. |
+| `src/mocks/sample-data.ts` | Deterministic sample data with right-to-left and mixed-direction text, code and long text. |
 
 Unlike `lalo-backend`, this repository **commits** `docs/` and `AGENTS.md`: they are the handover
 material for the future front-end team.
@@ -974,7 +1010,7 @@ Rules that a tool enforces do not depend on an agent's memory.
 | Generated API types match the contract | `npm run api:check` |
 | Licenses | `npm run check:licenses` |
 | Bundle budgets | `npm run check:bundle` |
-| Locale files in sync | Vitest `locales.test.ts` |
+| English catalog complete (no empty strings, valid `{{variables}}`) | Vitest `locales.test.ts` |
 | CSP holds, no console errors, axe clean | Playwright fixtures in `e2e/support/fixtures.ts` |
 | Formatting | Prettier with the Tailwind class sorter |
 
@@ -996,10 +1032,10 @@ Rules that a tool enforces do not depend on an agent's memory.
 
 | Command | Steps | Time (laptop) |
 | --- | --- | --- |
-| `npm run verify:fast` | format, typecheck, lint, RTL check, API types, licenses, unit tests | ~30 s |
-| `npm run verify` | the above + production build, bundle budget, e2e (Chromium, LTR + RTL) | ~1–2 min today; ≤ 5 min target (FQA-13) |
+| `npm run verify:fast` | format, typecheck, lint, logical-CSS check, API types, licenses, unit tests | ~30 s |
+| `npm run verify` | the above + production build, bundle budget, e2e (Chromium, English UI with right-to-left content checks) | ~1–2 min today; ≤ 5 min target (FQA-13) |
 | `npm run test:e2e:all` | e2e in Chromium, Firefox, WebKit, mobile viewport | nightly in CI |
-| `npm run test:integration` (F1) | Production build with `vite preview --port 3000` or reuse the server on port 3000. One worker runs LTR and RTL. Setup checks the backend, Keycloak and the BC-01 web origin. | before a milestone is done |
+| `npm run test:integration` (F1) | Production build with `vite preview --port 3000` or reuse the server on port 3000. One worker, one project. Setup checks the backend, Keycloak and the BC-01 web origin. | before a milestone is done |
 
 ### 9.5 Test strategy: verify behavior, not pixels
 
@@ -1008,7 +1044,7 @@ Rules that a tool enforces do not depend on an agent's memory.
 | Pure logic | Vitest | reducers, state machines, policies, parsers, sanitizer | `close-policy.test.ts`, `markdown.test.ts` (XSS corpus) |
 | Hooks and components | Vitest + Testing Library + jsdom | rendering by role, user events, cache effects with a real `QueryClient` and a fake API | composer disables Send for blank text |
 | Contract | Vitest + Ajv (test-only) | sample events valid against `contracts/realtime/schemas`; zod/mini parsers accept the same | F5 |
-| E2E mocked | Playwright + `page.route()` + `page.routeWebSocket()` + `page.clock` | full flows against the production build with production CSP, LTR and RTL | reconnect after 1012 without duplicates |
+| E2E mocked | Playwright + `page.route()` + `page.routeWebSocket()` + `page.clock` | full flows against the production build with production CSP, with left-to-right and right-to-left content | reconnect after 1012 without duplicates |
 | E2E integration | Playwright against the local stack | real Keycloak sign-in, real REST and WebSocket, two browser contexts | Mehmet sends, Ines receives (F3 flow) |
 | Accessibility | `@axe-core/playwright` | WCAG 2.2 AA tags on every screen and state | every e2e test |
 | Performance | Playwright + CDP (CPU throttling), `PerformanceObserver` | long tasks, DOM size, heap | F10 |
@@ -1016,14 +1052,14 @@ Rules that a tool enforces do not depend on an agent's memory.
 **Assertions an agent can make without looking at the screen**
 
 - DOM and ARIA: `getByRole('textbox', { name })`, `toBeInViewport()`, `toHaveAttribute('dir', 'auto')`,
-  `el.matches(':dir(rtl)')`, row counts, bounding boxes (no overlap, sidebar side).
+  `el.matches(':dir(rtl)')`, row counts, bounding boxes (no overlap).
 - Network: `page.on('request')` checks that a retry reused the `clientMessageId`, that no request URL
   contains the invitation token, that the ticket was requested once per attempt.
 - WebSocket: the test **is** the server: `page.routeWebSocket('**/v1/realtime**', ws => ...)` sends
   `session.ready`, events, `server.shutdown`, and closes with `ws.close({ code: 1012 })`.
 - Time: `page.clock.install()` / `runFor()` for token refresh at 4 minutes, backoff delays, debounce.
-- Storage and cache: `page.evaluate(() => localStorage...)`; in dev builds a test hook exposes
-  `queryClient` cache keys (never in production builds).
+- Storage and cache: `page.evaluate(() => localStorage...)`; route `/config.json` in browser tests to enable
+  `features.testHooks`. Only `window.__laloTest__.queryKeys()` is exposed, with keys only. Staging and production reject this flag.
 
 **Example: reconnect after a rolling deploy (F5)**
 
@@ -1055,13 +1091,13 @@ test('FQA-07: reconnects after 1012 with a fresh ticket and no duplicates', asyn
 });
 ```
 
-### 9.6 RTL and accessibility verification recipe
+### 9.6 Content direction and accessibility verification recipe
 
-- Every e2e test runs in two Playwright projects: `chromium-ltr` (`locale: en-US`) and `chromium-rtl`
-  (`locale: fa-IR`). The `t()` fixture returns the string of the project language.
-- Layout: compare bounding boxes (`sidebar.x > main.x` in RTL).
-- Content: `el.matches(':dir(rtl)')` for a Persian paragraph, `:dir(ltr)` for English, in the same
-  conversation, in both UI directions.
+- Every e2e test runs in one Playwright project, `chromium` (`locale: en-US`). The `t()` fixture returns the
+  English string.
+- Content: `el.matches(':dir(rtl)')` for a Persian paragraph and `:dir(ltr)` for an English one, in the same
+  conversation; each line of a mixed message gets its own direction; a Persian name inside an English sentence
+  sits in `<bdi>`.
 - Static: `npm run check:rtl` on every verify.
 - axe: `expectNoA11yViolations(page)` after each new screen or state (dialog open, error shown).
 
@@ -1124,6 +1160,7 @@ Kubernetes ConfigMap). The app loads it with `cache: 'no-store'` before renderin
 | `oidc.redirectPath` / `postLogoutRedirectPath` | `/callback` / `/signed-out` | must equal these paths at boot |
 | `oidc.scope` | `openid profile email` | reject at boot if it includes `offline_access` |
 | `features.devPreview` | `false` | must be `false` in staging and production (validated) |
+| `features.testHooks` | `false` | Reject true in staging and production |
 
 `config.json` is public: never put a secret in it. Build-time variables (`import.meta.env`) are used only
 for `DEV`/`PROD` switches.
@@ -1210,13 +1247,13 @@ request URL and no history entry contains the token).
 | Key | Storage | Content | Lifetime | Cleared on sign-out |
 | --- | --- | --- | --- | --- |
 | `lalo.auth.v1` | localStorage | OIDC token set (access, refresh, id token, expiry) — F1 | until refresh fails or sign-out | yes |
+| `lalo.ui.lastOrg.v1` | localStorage | Last opened organization `{ userId, orgId }` | Until changed or access is lost | No. Use only for the same user and a current membership. |
 | `oidc.*` (library state) | localStorage | PKCE verifier and state during a redirect via prefix store | 15 min | yes |
-| `lalo.ui.locale` | localStorage | `en` / `fa` | until changed | no (not personal) |
 | `lalo.invite.pending` | sessionStorage | invitation token + time | ≤ 30 min | yes |
 | `lalo.reauth.v1` | sessionStorage | user ID, `returnTo` and draft for the same user only | ≤ 10 min | yes |
 
 No IndexedDB, Cache Storage or service worker in Phase 1. A new key needs a row here and an entry in
-`StorageKeys`.
+`StorageKeys`. The retired key `lalo.ui.locale` (language picker, F0–F1) is removed once at start (F2 PR 00).
 
 ### 10.8 Privacy and telemetry
 
@@ -1238,8 +1275,8 @@ No IndexedDB, Cache Storage or service worker in Phase 1. A new key needs a row 
   linking), which can trigger their conditions. GPL, AGPL, BUSL, SSPL and Elastic are never allowed.
 - `markdown-it` pulls in `argparse` (PSF-2.0) for its command-line tool; it is not in the browser bundle.
 - DOMPurify is dual-licensed; Lalo uses it under Apache-2.0.
-- Fonts: Vazirmatn is OFL-1.1, which is not in the policy yet. The app uses system fonts until the policy
-  allows OFL for fonts (FQ-05).
+- Fonts: the UI uses system fonts. Persian user content also renders with system fonts. Vazirmatn (OFL-1.1)
+  would improve it but is not in the policy yet (FQ-05).
 - To add a package, the plan states: purpose, license, gzip size, maintenance (last release, open
   issues), alternatives. Exact versions only (`.npmrc save-exact`).
 
@@ -1258,7 +1295,7 @@ backend (development guide v2).
 | Entry points | `README.md` → `docs/TRD.md` → `AGENTS.md` → `docs/plans/` |
 | Ownership | One owner per feature folder (`CODEOWNERS` when the team exists) |
 | Decisions | New FE-ADR in section 13 + changelog entry; never silent changes |
-| Code review | Definition of done in `AGENTS.md`; reviewers check tests, RTL, a11y, privacy |
+| Code review | Definition of done in `AGENTS.md`; reviewers check tests, content direction, a11y, privacy |
 | Design system | Tokens in `app.css`, primitives in `shared/ui`; a Storybook-like catalog is a candidate for W-phase (`/dev/preview` covers Phase 1) |
 | Onboarding path | Day 1: local setup + `/dev/preview`. Day 2: read sections 7–8, run the e2e tests in UI mode. Day 3: pick a small issue with a plan file. |
 | Glossary | Appendix A |
@@ -1276,8 +1313,9 @@ backend (development guide v2).
 | BC-05 | Document the message search highlight format (safe text ranges, not HTML) | backend milestone 17 | F8 | Snippets must not need a second HTML sink (FQ-09) |
 | BC-06 | Done in 0.3.19. Update backend TRD 12.1 "Web clients (later)" to point to FE-ADR-002 | backend docs | F1 | The decision moves from "BFF later" to "public client now, BFF option kept" |
 | BC-07 | Per-environment `lalo-web` redirect URIs and web origins in the realm code | platform (P3) | W2 | Exact redirect URIs per environment (backend TRD 12.1) |
-| BC-08 | Add `fa` to realm `lalo` supportedLocales and translate login and email | Backend 20 then P3 | W-phase | Show Persian for `ui_locales=fa` |
+| BC-08 | Withdrawn 19 December 2026: the UI is English only (backend PRD Q12), so realm `lalo` keeps only `en` | — | — | — |
 | BC-09 | Document when GET /v1/me returns 404 in backend TRD 9.2/9.5 or remove it from the contract | Backend docs | F2 | Decide whether to end the session |
+| BC-10 | Document `409 SLUG_TAKEN` on `PATCH /v1/orgs/{orgId}` and alongside `IDEMPOTENCY_KEY_IN_USE` on `POST /v1/orgs` | Backend docs | F2 (optional) | Cover every code the UI handles |
 
 ---
 
@@ -1293,7 +1331,7 @@ backend (development guide v2).
 | FR-04 | Re-render storms on busy organizations | slow UI on low-end devices | slice selectors, memo rows, render-count tests, profiling in F10 |
 | FR-05 | AI tools generate outdated APIs (Tailwind v3, React Router 6, `LexicalComposer`) | broken builds, drift | version table in `AGENTS.md`, lint rules, review checklist in the AI Studio guide |
 | FR-06 | Backend contracts change during Phase 1 | compile errors, runtime surprises | `contracts:sync` + generated types + contract tests; breaking changes caught by the backend's oasdiff |
-| FR-07 | RTL regressions | broken layout for Persian users | RTL e2e project, `check:rtl`, `:dir()` assertions |
+| FR-07 | Content direction regressions | Persian or mixed text shows in the wrong direction or order | `:dir()` assertions on content in e2e, `<bdi>` for names, `check:rtl` |
 | FR-08 | More than 10 tabs per user hit the session limit (4003) | real-time stops in extra tabs | banner + slow retry; leader-tab shared socket is the documented upgrade (FE-ADR-004) |
 
 ### 12.2 Open questions
@@ -1303,13 +1341,13 @@ backend (development guide v2).
 | FQ-01 | Same-origin routing for `/v1` on the app host (FE-ADR-009), or a separate API host with CORS? | Platform, tech lead | W2 |
 | FQ-02 | Answered on `web/local-client` (F1 Q10) | Tech lead | F1, F5 |
 | FQ-03 | When does the backend mark required response properties (BC-04)? | Backend | F4 / W-phase |
-| FQ-04 | Which UI languages ship in Phase 1? Proposal: English and Persian. Who translates and reviews? | Product | F2 |
-| FQ-05 | May the web app bundle the Vazirmatn font (OFL-1.1)? Proposal: allow OFL-1.1 for fonts only | Legal | F7 |
+| FQ-04 | Answered 19 December 2026 (backend PRD Q12): English only, left to right; user content keeps both directions | Product | F2 |
+| FQ-05 | May the web app bundle the Vazirmatn font (OFL-1.1) for Persian content? Proposal: allow OFL-1.1 for fonts only | Legal | F7 |
 | FQ-06 Review F1 §4 and Q2–Q4, Q8 before PR 09 (package sent by owner). | Security sign-off for FE-ADR-002 (public client, tokens in `localStorage`, rotation, Web Locks) Review F1 §4 and Q2–Q4, Q8 before PR 09 (package sent by owner). | Security | F1 |
 | FQ-07 | Where do client error reports and privacy-safe product events go (OTel Collector OTLP/HTTP or a backend route)? | Platform, product | W3 |
 | FQ-08 | Browser support matrix (FQA-11): confirm "last 2 versions + Firefox ESR + Samsung Internet" | Product | F10 |
 | FQ-09 | Message search snippet format (BC-05) | Backend | F8 |
-| FQ-10 | Product copy for the group history warning (GRP-06) and system messages in each language | Product, design | F6 |
+| FQ-10 | Product copy for the group history warning (GRP-06) and system messages, in English | Product, design | F6 |
 | FQ-11 | Draft persistence across reloads (Phase 2?) and its privacy rule | Product | F7 |
 | FQ-12 | Production domain names (app, API, auth) on one registrable domain | Platform | W2 |
 
@@ -1387,8 +1425,10 @@ accepted it on 16 December 2026; "Proposed" needs the named owner.
 
 ### FE-ADR-007: Tailwind CSS v4, CSS-first, logical properties only
 
-- **Decision:** `@theme` tokens in `app.css`, logical utilities only, `rtl:`/`ltr:` for mirroring only.
-- **Why:** first-class RTL with no duplicate stylesheets; small CSS; static check possible.
+- **Decision:** `@theme` tokens in `app.css`, logical utilities only; no `rtl:`/`ltr:` variants while the UI is
+  left to right (backend PRD Q12).
+- **Why:** content elements with `dir="auto"` align with their own text; a later right-to-left UI needs no
+  second stylesheet; small CSS; static check possible.
 - **Status:** Accepted.
 
 ### FE-ADR-008: Runtime configuration file
@@ -1429,15 +1469,21 @@ accepted it on 16 December 2026; "Proposed" needs the named owner.
 ### FE-ADR-013: Testing with Vitest and Playwright, network-level mocks, axe in every e2e test
 
 - **Decision:** Vitest for logic and components; Playwright for flows with `page.route`,
-  `page.routeWebSocket` and `page.clock`; every test in LTR and RTL; axe and a CSP guard in the shared
-  fixture.
+  `page.routeWebSocket` and `page.clock`; one English project with right-to-left content checks (9.6); axe
+  and a CSP guard in the shared fixture.
 - **Alternatives:** MSW (another mocking layer; Playwright routing already tests the real client code),
   Cypress, Vitest browser mode for components (candidate later).
 - **Status:** Accepted.
 
-### FE-ADR-014: i18next with English and Persian in Phase 1
+### FE-ADR-014: i18next with one English catalog in Phase 1
 
-- **Status:** Accepted for the framework; the language list is Proposed (FQ-04).
+- **Decision:** keep i18next and react-i18next with typed keys and one catalog, `en.json`. No language picker,
+  no runtime direction change (backend PRD Q12, 19 December 2026).
+- **Why:** one place for every UI string (simple English review, plurals, safe interpolation with `<bdi>`); a
+  later language is a new catalog.
+- **Alternatives:** plain strings in components (smaller, but a later language means extracting every
+  string again); keeping the Persian catalog dormant (two catalogs and two e2e runs for no user).
+- **Status:** Accepted.
 
 ### FE-ADR-015: `zod/mini` for runtime validation at trust boundaries
 

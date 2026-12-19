@@ -16,7 +16,7 @@ it.each([
   [409, 'PROFILE_EMAIL_CONFLICT', en.auth.profileConflict.title],
   [404, 'NOT_FOUND', en.error.title],
 ] as const)('USR-01: routes %i %s to the correct screen', async (status, code, title) => {
-  initI18n('en');
+  initI18n();
   const config = parseRuntimeConfig(local);
   const auth = createBrowserAuthSession(config);
   const traceId = 'b'.repeat(32);

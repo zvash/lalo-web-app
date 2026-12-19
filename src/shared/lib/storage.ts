@@ -6,7 +6,8 @@
  * TRD change. Authentication tokens are stored by the auth feature through this module.
  */
 export const StorageKeys = {
-  uiLocale: 'lalo.ui.locale',
+  /** { userId, orgId } of the last opened organization (TRD 10.7, F2 Q4). IDs only. */
+  lastOrg: 'lalo.ui.lastOrg.v1',
   pendingInvite: 'lalo.invite.pending',
   /** OIDC token set shared by all tabs (TRD 7.2.3, 10.7). Only features/auth reads or writes it. */
   authTokenSet: 'lalo.auth.v1',
@@ -137,4 +138,12 @@ export interface KeyValueStore {
   get(key: StorageKey): string | null;
   set(key: StorageKey, value: string): void;
   remove(key: StorageKey): void;
+}
+
+/** Keys that older versions wrote (TRD 10.7). The boot removes them once. Nothing reads them. */
+const RETIRED_LOCAL_KEYS = ['lalo.ui.locale'] as const;
+
+export function removeRetiredKeys(): void {
+  // Use the same safe raw store that localStore uses: blocked storage must never break the start.
+  for (const key of RETIRED_LOCAL_KEYS) local.remove(key);
 }

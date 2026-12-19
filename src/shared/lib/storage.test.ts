@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest';
-import { localStore, StorageKeys, oidcStateStore } from './storage';
+import { removeRetiredKeys, localStore, StorageKeys, oidcStateStore } from './storage';
 
 it('ID-04: watches only the shared key and clear events until unsubscribe', () => {
   const changed = vi.fn();
@@ -7,7 +7,7 @@ it('ID-04: watches only the shared key and clear events until unsubscribe', () =
   function send(key: string | null, storageArea = globalThis.localStorage) {
     window.dispatchEvent(new StorageEvent('storage', { storageArea, key, newValue: 'changed' }));
   }
-  send(StorageKeys.uiLocale);
+  send('unrelated');
   send(StorageKeys.authTokenSet, globalThis.sessionStorage);
   send(StorageKeys.authTokenSet);
   send(null);
@@ -17,12 +17,26 @@ it('ID-04: watches only the shared key and clear events until unsubscribe', () =
 });
 
 it('ID-02: limits library operations to the OIDC prefix', () => {
-  localStore.set(StorageKeys.uiLocale, 'fa');
+  localStore.set(StorageKeys.authTokenSet, 'fa');
   oidcStateStore.set('test', 'value');
   expect(oidcStateStore.names()).toEqual(['test']);
   expect(oidcStateStore.get('test')).toBe('value');
   oidcStateStore.remove('test');
   expect(oidcStateStore.names()).toEqual([]);
-  expect(localStore.get(StorageKeys.uiLocale)).toBe('fa');
-  localStore.remove(StorageKeys.uiLocale);
+  expect(localStore.get(StorageKeys.authTokenSet)).toBe('fa');
+  localStore.remove(StorageKeys.authTokenSet);
+});
+
+it('Q1: a stored lalo.ui.locale is removed at start', () => {
+  globalThis.localStorage.setItem('lalo.ui.locale', 'fa');
+  removeRetiredKeys();
+  expect(globalThis.localStorage.getItem('lalo.ui.locale')).toBeNull();
+});
+
+it('Q1: blocked storage does not prevent startup', () => {
+  const blocked = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+    throw new Error('Blocked');
+  });
+  expect(removeRetiredKeys).not.toThrow();
+  blocked.mockRestore();
 });

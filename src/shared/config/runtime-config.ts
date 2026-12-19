@@ -37,8 +37,9 @@ export const runtimeConfigSchema = z
       z.object({
         /** The /dev/preview screen with sample data. Only for local and dev. */
         devPreview: z._default(z.boolean(), false),
+        testHooks: z._default(z.boolean(), false),
       }),
-      { devPreview: false },
+      { devPreview: false, testHooks: false },
     ),
   })
   .check(
@@ -56,6 +57,7 @@ export const runtimeConfigSchema = z
       if (config.realtimeUrl !== null && !config.realtimeUrl.startsWith('wss://')) {
         issue(['realtimeUrl'], 'Use WSS.');
       }
+      if (config.features.testHooks) issue(['features', 'testHooks'], 'Turn off.');
       if (config.features.devPreview) issue(['features', 'devPreview'], 'Turn off.');
     }),
   );

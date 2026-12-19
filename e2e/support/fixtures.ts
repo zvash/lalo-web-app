@@ -1,29 +1,25 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, type Page } from '@playwright/test';
 import en from '../../src/shared/i18n/locales/en.json' with { type: 'json' };
-import fa from '../../src/shared/i18n/locales/fa.json' with { type: 'json' };
 
 /**
  * Shared fixtures for end-to-end tests (TRD section 9.5).
  *
- * - `t(key)` returns the UI string in the project's language, so one test checks both
- *   English (LTR) and Persian (RTL). Find elements by role and accessible name.
+ * - `t(key)` returns the English UI string.
  * - `expectNoA11yViolations()` runs axe with the WCAG 2.2 AA rules.
  * - Every test fails if the page reports a CSP violation or an uncaught error.
  */
-type Messages = typeof en;
-const catalogs: Record<string, Messages> = { en, fa };
-
 export type Translate = (key: string, values?: Record<string, string | number>) => string;
 
-function translator(locale: string): Translate {
-  const catalog = catalogs[locale.split('-')[0] ?? 'en'] ?? en;
+function translator(): Translate {
   return (key, values = {}) => {
     const raw = key
       .split('.')
-      .reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], catalog);
+      .reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], en);
     if (typeof raw !== 'string') throw new Error(`Missing UI string: ${key}`);
-    return raw.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(values[name] ?? ''));
+    return raw
+      .replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(values[name] ?? ''))
+      .replace(/<\/?\w+>/g, '');
   };
 }
 
@@ -31,16 +27,14 @@ interface Fixtures {
   t: Translate;
   allowConsoleErrors: (pattern: RegExp) => void;
   guardPage: (page: Page) => Promise<void>;
-  isRtl: boolean;
   expectNoA11yViolations: (page: Page) => Promise<void>;
 }
 
 export const test = base.extend<Fixtures>({
-  t: async ({ locale }, use) => {
-    await use(translator(locale ?? 'en-US'));
-  },
-  isRtl: async ({ locale }, use) => {
-    await use((locale ?? 'en-US').startsWith('fa'));
+  // Playwright requires an empty pattern for a fixture with no dependencies.
+  // eslint-disable-next-line no-empty-pattern
+  t: async ({}, use) => {
+    await use(translator());
   },
   // Playwright needs the empty pattern for a fixture without dependencies.
   // eslint-disable-next-line no-empty-pattern
@@ -87,7 +81,7 @@ export const test = base.extend<Fixtures>({
         // Report provider errors separately. An unknown source still fails the test.
         const provider = 'http://localhost:8180/realms/lalo/';
         if (
-          testInfo.project.name.startsWith('integration-') &&
+          testInfo.project.name === 'integration' &&
           testInfo.title.startsWith('ID-01:') &&
           error.name === 'TypeError' &&
           error.message === "Cannot read properties of null (reading 'addEventListener')" &&

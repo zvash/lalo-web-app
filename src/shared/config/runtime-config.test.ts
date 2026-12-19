@@ -43,3 +43,20 @@ it.each([
     parseRuntimeConfig({ ...localConfig, oidc: { ...localConfig.oidc, ...change } }),
   ).toThrow(RuntimeConfigError);
 });
+
+it('TRD 10.2: testHooks defaults to false', () => {
+  expect(parseRuntimeConfig(localConfig).features.testHooks).toBe(false);
+  expect(parseRuntimeConfig({ ...localConfig, features: undefined }).features.testHooks).toBe(
+    false,
+  );
+});
+it.each(['staging', 'production'])('TRD 10.2: rejects testHooks in %s', (environment) => {
+  try {
+    parseRuntimeConfig({ ...localConfig, environment, features: { testHooks: true } });
+  } catch (error) {
+    if (!(error instanceof RuntimeConfigError)) throw error;
+    expect(error.issues).toContain('features.testHooks: Turn off.');
+    return;
+  }
+  throw new Error('Expected rejected configuration');
+});

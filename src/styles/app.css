@@ -7,7 +7,7 @@
  * - Use logical utilities only: ms-*, me-*, ps-*, pe-*, start-*, end-*, text-start, text-end,
  *   border-s, border-e, rounded-s-*, rounded-e-*. `npm run check:rtl` fails on ml-, pr-,
  *   left-, text-left and similar physical utilities.
- * - Use rtl: and ltr: variants only for true mirroring, for example a "send" arrow icon.
+ * - The English interface stays left to right. User content sets its own direction.
  */
 /* Scan only src/ for class names (not docs/, which mention forbidden classes as examples). */
 @import 'tailwindcss' source('..');

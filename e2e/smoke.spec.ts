@@ -1,29 +1,20 @@
 import { expect, test } from './support/fixtures';
 
 test.describe('app start', () => {
-  test('shows the start page in the browser language with the right direction', async ({
+  test('Q1: the UI is English and left to right on every page', async ({
     page,
     t,
-    isRtl,
     expectNoA11yViolations,
   }) => {
+    for (const path of ['/', '/dev/preview', '/signed-out']) {
+      await page.goto(path);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+      await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    }
     await page.goto('/');
-
     await expect(page.getByRole('heading', { level: 1, name: t('home.title') })).toBeVisible();
-    await expect(page.locator('html')).toHaveAttribute('dir', isRtl ? 'rtl' : 'ltr');
-    await expect(page.locator('html')).toHaveAttribute('lang', isRtl ? 'fa' : 'en');
+    await expect(page.getByRole('combobox')).toHaveCount(0); // no language picker
     await expectNoA11yViolations(page);
-  });
-
-  test('switches the UI language and direction without a reload', async ({ page, t, isRtl }) => {
-    await page.goto('/');
-    const target = isRtl ? 'en' : 'fa';
-
-    await page.getByLabel(t('preferences.language')).selectOption(target);
-
-    await expect(page.locator('html')).toHaveAttribute('dir', target === 'fa' ? 'rtl' : 'ltr');
-    await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('lang', target);
   });
 
   test('sends the production security headers', async ({ request }) => {

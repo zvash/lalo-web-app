@@ -144,7 +144,7 @@ function SendButton({ onSend }: { onSend: (text: string) => void }) {
       className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-muted"
     >
       {/* The arrow points in the reading direction, so it flips in RTL. */}
-      <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4 fill-current rtl:-scale-x-100">
+      <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4 fill-current">
         <path d="M3 10 17 3l-4 7 4 7z" />
       </svg>
       {t('composer.send')}

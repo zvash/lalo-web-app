@@ -1,12 +1,14 @@
 {
-  "app": { "name": "Lalo", "skipToMain": "Skip to main content" },
+  "app": {
+    "name": "Lalo",
+    "skipToMain": "Skip to main content"
+  },
   "home": {
     "title": "Welcome to Lalo",
     "body": "Sign in to talk with your team.",
     "signIn": "Sign in",
     "openPreview": "Open the design preview",
-    "createAccount": "Create account",
-    "signedInTitle": "You are signed in"
+    "createAccount": "Create account"
   },
   "invite": {
     "foundTitle": "We found your invitation",
@@ -16,7 +18,10 @@
     "missingTitle": "No invitation found",
     "missingBody": "Open the link in your invitation email again."
   },
-  "notFound": { "title": "We could not find this page", "back": "Go to the start page" },
+  "notFound": {
+    "title": "We could not find this page",
+    "back": "Go to the start page"
+  },
   "error": {
     "title": "Something went wrong",
     "body": "Reload the page. If the problem stays, contact support.",
@@ -35,7 +40,11 @@
     "groups": "Groups",
     "messages": "Messages in {{name}}",
     "unread_one": "{{count}} unread message",
-    "unread_other": "{{count}} unread messages"
+    "unread_other": "{{count}} unread messages",
+    "back": "Back",
+    "navigation": "Main menu",
+    "settings": "Organization settings",
+    "profile": "Your profile"
   },
   "timeline": {
     "edited": "edited",
@@ -48,7 +57,6 @@
     "send": "Send",
     "hint": "Enter to send. Shift+Enter for a new line."
   },
-  "preferences": { "language": "Language", "languages": { "en": "English", "fa": "فارسی" } },
   "auth": {
     "signOut": "Sign out",
     "loading": "Loading…",
@@ -57,15 +65,164 @@
       "failedTitle": "Sign-in did not finish",
       "failedBody": "Start again. If it does not work, close this tab and open Lalo again."
     },
-    "signedOut": { "title": "You signed out", "body": "Sign in again to continue." },
-    "sessionEnded": { "title": "Your session ended. Sign in again." },
+    "signedOut": {
+      "title": "You signed out",
+      "body": "Sign in again to continue."
+    },
+    "sessionEnded": {
+      "title": "Your session ended. Sign in again."
+    },
     "emailNotVerified": {
       "title": "Verify your email address first.",
       "body": "Open the link in the email that we sent you. Then select Try again.",
       "account": "Open your account page",
       "retry": "Try again"
     },
-    "profileConflict": { "title": "We could not set up your profile. Contact support." },
+    "profileConflict": {
+      "title": "We could not set up your profile. Contact support."
+    },
     "unavailable": "Could not open the sign-in page. Try again."
+  },
+  "errors": {
+    "VALIDATION_FAILED": "Some of the data is not valid. Check the fields.",
+    "UNAUTHENTICATED": "Sign in to continue.",
+    "FORBIDDEN": "You cannot do this.",
+    "NOT_FOUND": "We could not find this.",
+    "METHOD_NOT_ALLOWED": "Something went wrong. Try again.",
+    "NOT_ACCEPTABLE": "Something went wrong. Try again.",
+    "UNSUPPORTED_MEDIA_TYPE": "Something went wrong. Try again.",
+    "IDEMPOTENCY_KEY_REUSED": "Something went wrong. Try again.",
+    "CANNOT_REMOVE_SELF": "Use Leave to remove yourself.",
+    "IDEMPOTENCY_KEY_IN_USE": "Your request is still running. Wait a moment.",
+    "PAYLOAD_TOO_LARGE": "This is too large. Use less text.",
+    "RATE_LIMITED": "Too many requests. Wait and try again.",
+    "INTERNAL_ERROR": "Something went wrong on our side. Try again later.",
+    "EMAIL_NOT_VERIFIED": "Verify your email address first.",
+    "PROFILE_EMAIL_CONFLICT": "We could not set up your profile. Contact support.",
+    "ORGANIZATION_NOT_FOUND": "We could not find this organization.",
+    "NOT_A_MEMBER": "You are no longer a member of this organization.",
+    "SLUG_TAKEN": "This short name is already in use.",
+    "USERNAME_TAKEN": "This username is already in use. Try another one.",
+    "MEMBER_NOT_FOUND": "We could not find this member.",
+    "LAST_OWNER": "An organization needs at least one Owner. Make another member an Owner first.",
+    "MEMBER_LIMIT_REACHED": "This organization has reached its member limit.",
+    "INVITATION_NOT_FOUND": "We could not find this invitation.",
+    "INVITATION_EXPIRED": "This invitation has expired. Ask for a new invitation.",
+    "INVITATION_ALREADY_USED": "This invitation was already used.",
+    "INVITATION_NOT_PENDING": "You can only change a pending invitation.",
+    "INVITATION_EMAIL_MISMATCH": "This invitation is for a different email address. Sign in with the email address that got the invitation.",
+    "INVITATION_SEND_LIMIT": "This invitation was sent too many times.",
+    "INVITATION_BATCH_TOO_LARGE": "Invite fewer people at a time.",
+    "CONVERSATION_NOT_FOUND": "We could not find this conversation.",
+    "PARTICIPANT_NOT_ACTIVE": "This person is no longer a member of this organization. You can still read your messages.",
+    "NOT_ACTIVE_MEMBERS": "Some people are not active members of this organization.",
+    "MESSAGE_NOT_FOUND": "We could not find this message.",
+    "MESSAGE_DELETED": "This message was deleted.",
+    "REALTIME_UNAVAILABLE": "Live updates are not available right now. Try again later.",
+    "NOT_A_GROUP": "You can do this only in a group.",
+    "NOT_GROUP_CREATOR": "Only the group creator can do this.",
+    "NOT_A_GROUP_MEMBER": "This person is not in the group.",
+    "REMOVED_BY_CREATOR": "Only the group creator can add this person back.",
+    "GROUP_FULL": "This group has too many members.",
+    "NETWORK_ERROR": "We could not reach Lalo. Check your connection and try again."
+  },
+  "errorFallback": {
+    "client": "We could not do this. Try again.",
+    "server": "Something went wrong on our side. Try again later."
+  },
+  "fields": {
+    "name": {
+      "NOT_BLANK": "Enter a name.",
+      "SIZE": "Use at most 100 characters.",
+      "PATTERN": "Write the name on one line."
+    },
+    "fullName": {
+      "NOT_BLANK": "Enter your full name.",
+      "SIZE": "Use at most 100 characters.",
+      "PATTERN": "Write the name on one line."
+    },
+    "displayName": {
+      "NOT_BLANK": "Enter a display name.",
+      "SIZE": "Use at most 100 characters.",
+      "PATTERN": "Write the name on one line."
+    },
+    "slug": {
+      "NOT_BLANK": "Enter a short name.",
+      "SIZE": "Use 3 to 40 characters.",
+      "PATTERN": "Use lowercase English letters, digits and single hyphens, for example acme-design.",
+      "SLUG_TAKEN": "This short name is already in use. Try another one."
+    },
+    "description": {
+      "SIZE": "Use at most 500 characters."
+    },
+    "timeZone": {
+      "INVALID_FORMAT": "Choose a time zone from the list."
+    }
+  },
+  "fieldFallback": "Check this value.",
+  "notifications": {
+    "dismiss": "Dismiss"
+  },
+  "errorBoundary": {
+    "feature": "This part could not load. Try again."
+  },
+  "common": {
+    "retry": "Try again",
+    "cancel": "Cancel"
+  },
+  "access": {
+    "lost": "You are no longer a member of <name>{{org}}</name>.",
+    "gone": "<name>{{org}}</name> is not available any more."
+  },
+  "orgs": {
+    "title": "Your organizations",
+    "loading": "Loading organizations…",
+    "showMore": "Show more",
+    "loadingMore": "Loading…",
+    "create": "Create organization",
+    "emptyTitle": "You are not in an organization yet",
+    "emptyBody": "Create one, or open the link in your invitation email."
+  },
+  "roles": {
+    "OWNER": "Owner",
+    "ADMIN": "Admin",
+    "MEMBER": "Member"
+  },
+  "orgHome": {
+    "empty": "No conversation is open."
+  },
+  "switcher": {
+    "label": "Switch organization",
+    "all": "All organizations"
+  },
+  "orgSettings": {
+    "title": "Organization settings",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Changes saved.",
+    "slugOwnerOnly": "Only an Owner can change the short name.",
+    "readOnly": "Only Owners and Admins can change these settings."
+  },
+  "orgCreate": {
+    "title": "Create an organization"
+  },
+  "orgForm": {
+    "name": "Name",
+    "slug": "Short name",
+    "slugHint": "3 to 40 lowercase English letters, digits or hyphens, for example acme-design.",
+    "description": "Description (optional)",
+    "create": "Create organization",
+    "creating": "Creating…"
+  },
+  "profile": {
+    "title": "Your profile",
+    "fullName": "Full name",
+    "displayName": "Display name",
+    "displayNameHint": "People see this name in the invitations you send. Inside an organization they see your nickname or username.",
+    "email": "Email address",
+    "changeEmail": "Change your email address on your account page",
+    "timeZone": "Time zone",
+    "useDeviceTimeZone": "Use this device's time zone",
+    "saved": "Profile saved."
   }
 }

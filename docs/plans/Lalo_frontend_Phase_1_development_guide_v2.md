@@ -1,6 +1,6 @@
 # Lalo web app: Phase 1 development guide (v2)
 
-Dec 16, 2026 · @Siavash · For backend PRD 0.3, backend TRD 0.3.17 and [frontend TRD 0.1.0](TRD.md)
+Dec 16, 2026 · @Siavash · Updated Dec 19, 2026 for backend PRD 0.4, backend TRD 0.3.26 and [frontend TRD 0.3.0](TRD.md)
 
 ## What this guide is
 
@@ -17,6 +17,11 @@ Dec 16, 2026 · @Siavash · For backend PRD 0.3, backend TRD 0.3.17 and [fronten
   [Plan file structure](#plan-file-structure) defines this, and every prompt points to it.
 - Google AI Studio is for UI prototyping beside this plan, not for this repository's code. See
   [Where Google AI Studio fits](#where-google-ai-studio-fits).
+- **19 December 2026:** the UI is English only, with a left-to-right layout. User content (messages, names,
+  group and organization names) keeps full right-to-left and left-to-right support (backend PRD Q12, F2 plan
+  Q1). F2 PR 00 removes the Persian UI that F0 and F1 built. Members also get a username and an optional
+  nickname in each organization (backend PRD ORG-17–ORG-19, backend change order 1); from F3 the app names
+  people inside an organization only by these (TRD 8.11).
 
 ## How to use this guide
 
@@ -44,11 +49,11 @@ When the plan and the TRD disagree, the TRD wins, unless you agree on a change a
 | --- | --- | --- | --- | --- |
 | F0 | Project foundation | — | — (contracts copied) | **Done** (initial structure, 16 Dec 2026) |
 | F1 | Sign-in and session | F0 | 6 (done) + BC-01 | **Done** (19 Dec 2026) |
-| F2 | App shell, organizations and profile | F1 | 6–8 (done) | |
-| F3 | Members and invitations | F2 | 8–10 (done) | |
+| F2 | App shell, organizations and profile | F1 | 6–8 (done) | **Done** (20 Dec 2026) |
+| F3 | Members and invitations | F2 | 8–10 (done) + change order 1 (usernames and nicknames) | |
 | F4 | Direct messages over REST | F3 | 11–12 (done) | |
 | F5 | Real-time | F4 | 13 (done) + BC-02 — start with mocks | |
-| F6 | Groups | F5 | 14, 15 — start with mocks of backend TRD 9.3 | |
+| F6 | Groups | F5 | 14, 15 (done; F3 syncs their contract) | |
 | F7 | Rich composer and message polish | F4 | — | |
 | F8 | Search | F4, F6 | 16–17 + BC-05 | |
 | F9 | Account lifecycle and admin screens | F3 | 7 (done), 20 | |
@@ -80,6 +85,7 @@ flowchart LR
         W1["W1 Image"] --> W2["W2 Dev, staging"] --> W3["W3 Observability, beta"]
     end
     F10 --> W1
+    BCO1(["backend CO1"]) -.-> F3
     B13(["backend 13"]) -.-> F5
     B15(["backend 14, 15"]) -.-> F6
     B17(["backend 16, 17"]) -.-> F8
@@ -100,11 +106,11 @@ A milestone is done when all of these are true. Check them on the last pull requ
 | Requirements | Every PRD requirement in scope has at least one test whose name starts with the ID, for example `CHT-07: a retry reuses the clientMessageId`. F10 builds a traceability report from these names. |
 | Contract | No invented endpoints, fields or events. Missing contract → open question and a mock that follows the backend TRD text exactly. `npm run api:check` passes. |
 | State | Server data only in TanStack Query, keys from the factory; real-time changes only through tested reducers (TRD 7). |
-| UI | Every string in `en.json` and `fa.json`; logical CSS only; `dir="auto"` on user content; e2e runs in LTR and RTL; axe has zero violations on every new screen and state (TRD 8). |
+| UI | Every string in `en.json` (English only, simple English); logical CSS only; `dir="auto"` on user content; e2e checks right-to-left and left-to-right content inside the English UI; inside an organization people appear by nickname or `@username`, never by profile names (TRD 8.11, from F3); axe has zero violations on every new screen and state (TRD 8). |
 | Security | One HTML sink; no tokens, message text, names or emails in logs, URLs or new storage keys; no new origins; licenses pass (TRD 10). |
 | Performance | Bundle budget passes. Long lists are virtualized. New rows are memoized (TRD 8.6, 8.7). |
 | Explanation | The plan file has the Concepts primer, and every step has "How to check it yourself" (see [Plan file structure](#plan-file-structure)). |
-| Process | One branch per PR (`f<N>/pr<NN>`), small PRs (about 400 changed lines or fewer without generated files), plan and reports in `docs/plans/f<N>_prs.md`. A design change is a TRD edit with a changelog entry in the same PR. Agents follow the Git rule in `AGENTS.md`. |
+| Process | One branch per PR (`mf<N>/pr<NN>`), small PRs (about 400 changed lines or fewer without generated files), plan and reports in `docs/plans/f<N>_prs.md`. A design change is a TRD edit with a changelog entry in the same PR. Agents follow the Git rule in `AGENTS.md`. |
 
 ## Plan file structure
 
@@ -191,10 +197,11 @@ analogy if one fits. Keep it under 40 lines and do not change any code.
 ```text
 You are reviewing a pull request in lalo-web-app. Read AGENTS.md, docs/TRD.md sections <list> and
 docs/plans/f<N>_prs.md. Then review the diff of the current branch against main (`git diff main...`).
-Check: correctness against the TRD and the contracts, tests for every behavior (LTR and RTL where UI
-changed), module boundaries, security rules (HTML sink, logs, storage, tokens), accessibility, i18n keys
-in en.json and fa.json, re-render risks, bundle impact, and simple English. List findings by severity
-with file and line. Do not change code.
+Check: correctness against the TRD and the contracts, tests for every behavior (right-to-left and
+left-to-right content where the UI shows user text), module boundaries, security rules (HTML sink, logs,
+storage, tokens), accessibility, English strings in en.json, names inside an organization (TRD 8.11),
+re-render risks, bundle impact, and simple English. List findings by severity with file and line. Do not
+change code.
 ```
 
 ### TRD change prompt
@@ -208,8 +215,8 @@ docs/TRD-changelog.md with the reason and the effect on existing code. Show me t
 ## Where Google AI Studio fits
 
 [`google-ui-studio-prompt.md`](google-ui-studio-prompt.md) sets up a separate **UI prototype** in Google
-AI Studio: the same stack, an in-memory fake API with Lalo's real types, all screens with English and
-Persian sample data. Use it from F1 on, beside this plan:
+AI Studio: the same stack, an in-memory fake API with Lalo's real types, all screens in English with English and
+Persian sample content. Use it from F1 on, beside this plan:
 
 - Prototype the screens of the next one or two milestones before you plan them. Show them to product and
   design people. Decide the look there, not in this repository.
@@ -234,7 +241,7 @@ Delivered by the initial project structure (16 December 2026). `npm run verify` 
 | Runtime config | `/config.json` schema and loader with production checks | `src/shared/config/` |
 | Invitation fragment | Capture and removal before any other code; unit and e2e tests | `src/app/boot/` |
 | Content security | markdown-it + DOMPurify, `SafeHtml` sink, XSS corpus test | `src/shared/content/` |
-| i18n and RTL | English and Persian, `<html dir>`, locale key test, `dir="auto"` rules | `src/shared/i18n/` |
+| i18n and RTL | English and Persian, `<html dir>`, locale key test, `dir="auto"` rules (the Persian UI goes in F2 PR 00; the content rules stay) | `src/shared/i18n/` |
 | Building blocks | API client + `ApiError`, retry policy, backoff, close-code policy, UUIDv7 IDs, seq guard, storage wrapper, date formatters | `src/shared/`, `src/features/realtime/model/` |
 | UI proof | Virtualized timeline (dynamic heights, end anchoring), Lexical composer (Enter/Shift+Enter, IME-safe), design preview with 2,000 messages | `src/features/timeline`, `src/features/composer`, `/dev/preview` |
 | Security headers | CSP and headers in `vite preview`; every e2e test fails on a CSP violation | `config/security-headers.ts`, `e2e/support/` |
@@ -347,14 +354,21 @@ assuming. Stop after the plan and wait for my answers.
 
 ### F2: App shell, organizations and profile
 
-**Goal:** a signed-in user sees the real app shell, switches between organizations, creates an
-organization, edits the organization and their own profile, and the UI language follows the profile.
+**Goal:** a signed-in user sees the real app shell in English, switches between organizations, creates an
+organization, and edits the organization and their own profile. The Persian UI of F0 and F1 is removed;
+user content keeps its own direction.
 
-**Depends on:** F1. Backend milestones 6–8 (done).
+**Depends on:** F1. Backend milestones 6–8 (done). No backend change order is needed: F2 reads no username or
+nickname (F3 does, after backend change order 1).
 
-**Scope:** TRD 7.4 (query key factory, cache rules), 7.9 (access loss), 8.1, 8.2, 8.8, 8.9, 8.10. PRD
-USR-01…USR-05, ORG-01, ORG-02, ID-11 (client side), F1 step 7.
+**Scope:** TRD 7.4 (query key factory, cache rules), 7.9 (access loss), 8.1, 8.2, 8.4, 8.8, 8.9, 8.10. PRD
+USR-01…USR-05, ORG-01, ORG-02, ID-11 (client side), F1 step 7. Backend PRD Q12 (English-only UI).
 
+- **English-only UI first (PR 00):** remove `fa.json`, the language picker (`features/preferences`),
+  `lalo.ui.locale` (removed once at start), `ui_locales` on sign-in, the runtime `<html lang dir>` switch
+  (`index.html` keeps `lang="en" dir="ltr"`), Persian digits and the `chromium-rtl` Playwright project. Keep
+  `dir="auto"`, per-line direction, `<bdi>`, logical CSS and `check:rtl`, and move the right-to-left content
+  checks into the one English project (TRD 8.4, 9.6).
 - `src/shared/api/query-keys.ts` (the factory of TRD 7.4) and `queryOptions()` helpers per feature.
 - App shell layout from `/dev/preview`, now with real data: sidebar (organization header and switcher),
   main area, responsive single-pane below 768 px with a back button, connection-status slot (empty until
@@ -363,61 +377,68 @@ USR-01…USR-05, ORG-01, ORG-02, ID-11 (client side), F1 step 7.
   `/` redirects there.
 - Organization list (`GET /v1/orgs`, cursor pages), create (`POST /v1/orgs` with `Idempotency-Key` created
   once per action; slug suggestion from the name; client checks that mirror backend TRD 9.2; `SLUG_TAKEN`),
-  settings page (name, description; slug only for Owners).
-- Profile page `/settings/profile`: full name, display name, time zone (`Intl.supportedValuesOf('timeZone')`
-  plus `UTC`), language. The UI language follows the profile `locale`; changing the language calls
-  `PATCH /v1/me`.
+  settings page (name, description; slug only for Owners). Organization names and descriptions are user
+  content (`dir="auto"`).
+- Profile page `/settings/profile`: full name, display name and time zone (`Intl.supportedValuesOf('timeZone')`
+  plus `UTC`), saved with `PATCH /v1/me`. No language field: the profile `locale` stays unused.
 - Access loss handling (TRD 7.9) in one place: `NOT_A_MEMBER`, `ORGANIZATION_NOT_FOUND` →
   `removeQueries(['org', orgId])`, notice, organization picker.
-- Error code → translated message map (`errors.<CODE>` keys), notification area (toasts with
-  `role="status"`).
+- Error code → English message map (`errors.<CODE>` keys in `en.json` for every backend code), notification
+  area (toasts with `role="status"`).
 - ESLint rule: no `react` imports in `src/features/*/model/**`.
 
 **Deliverable**
 
+- English-only UI: `<html>` is `lang="en" dir="ltr"` on every page, no language picker exists, a stored
+  `lalo.ui.locale` is removed at start, and the sign-in redirect has no `ui_locales`. A Persian paragraph and
+  an English paragraph in the design preview still have their own direction (`:dir(rtl)`, `:dir(ltr)`).
 - `ORG-01`: create an organization in e2e; a failed first attempt (network abort) and the retry send the
   **same** `Idempotency-Key` header; the new organization opens.
 - `ORG-02`: rename as Admin; the slug field is read-only for an Admin and editable for an Owner.
-- `USR-02`: edit the profile; switching the language to Persian mirrors the layout and sends
-  `PATCH /v1/me {"locale":"fa"}`.
+- `USR-02`: edit the names and the time zone; the save sends `PATCH /v1/me` with exactly those fields, and a
+  Persian display name keeps its own direction in the form.
 - `ID-11` (client): a `403 NOT_A_MEMBER` on any organization request removes the organization's cached data
-  (assert with a dev-only cache hook) and shows the picker with a notice.
-- Responsive: at 390 × 844 the app shows one pane with a working back button, in LTR and RTL.
-- axe passes on every new screen and dialog state, in both directions. Integration: Olivia sees Acme
-  Design; Gus sees only Globex (tenant isolation visible in the UI).
+  (assert with the test hook) and shows the picker with a notice.
+- Responsive: at 390 × 844 the app shows one pane with a working back button.
+- axe passes on every new screen and dialog state. Integration: Olivia sees Acme Design; Gus sees only
+  Globex (tenant isolation visible in the UI).
 
 **Planning prompt**
 
 ```text
 I work on the Lalo web app (repository lalo-web-app, next to ../lalo-backend): React 19.3, TypeScript 5.9
 strict, Vite 8, React Router 8 (data mode), TanStack Query 5, Tailwind CSS v4, Vitest 5, Playwright 1.66.
-Read AGENTS.md first, then docs/TRD.md sections 6, 7.3, 7.4, 7.9, 8.1, 8.2, 8.3, 8.8, 8.9, 8.10, 10.7,
-contracts/openapi.json (paths /v1/me, /v1/orgs, /v1/orgs/{orgId}), the backend TRD
+Read AGENTS.md first, then docs/TRD.md sections 6, 7.3, 7.4, 7.9, 8.1, 8.2, 8.3, 8.4, 8.8, 8.9, 8.10, 9.6,
+10.7, contracts/openapi.json (paths /v1/me, /v1/orgs, /v1/orgs/{orgId}), the backend TRD
 (../lalo-backend/docs/TRD-v3.md) sections 9.1 (idempotency), 9.2 (profile and organizations), 9.4, 9.5,
-and the backend PRD USR-01 to USR-05, ORG-01, ORG-02, ID-11 and section 8 (roles). Check the current code,
-docs/plans/f1_prs.md and the design preview (src/app/routes/ShellPreviewPage.tsx) before you plan, and
-reuse what exists. F0 and F1 are done.
+and the backend PRD USR-01 to USR-05, ORG-01, ORG-02, ID-11, section 8 (roles) and Q12. Check the current
+code, docs/plans/f1_prs.md and the design preview (src/app/routes/ShellPreviewPage.tsx) before you plan,
+and reuse what exists. F0 and F1 are done.
 
 Milestone F2: app shell, organizations and profile.
+- First remove the Persian UI that F0 and F1 built (backend PRD Q12): fa.json, the language picker,
+  lalo.ui.locale (remove a stored value once at start), ui_locales, the runtime <html lang dir> switch,
+  Persian digits and the chromium-rtl Playwright project. Keep dir="auto", per-line direction, <bdi>,
+  logical CSS and check:rtl, and move the right-to-left content checks into the English project.
 - The query key factory of TRD 7.4 in src/shared/api/query-keys.ts and queryOptions() helpers per
   feature; every organization key starts with ['org', orgId].
 - The app shell with real data, based on the preview: sidebar with organization header and switcher,
-  main area, single pane below 768 px with a back button that points in the reading direction, a slot for
-  the connection status, and feature error boundaries.
+  main area, single pane below 768 px with a back button, a slot for the connection status, and feature
+  error boundaries.
 - /o/:orgId routing, the last organization remembered (add the storage key to StorageKeys and TRD 10.7),
   and / redirecting there.
 - Organizations: list (cursor pages), create with an Idempotency-Key created once per user action and
   reused on retries, slug suggestion and client checks that mirror backend TRD 9.2, SLUG_TAKEN; settings
   page (name, description, slug for Owners only).
-- Profile page: names, time zone, language. The UI language follows the profile locale; changing it
-  calls PATCH /v1/me.
+- Profile page: names and time zone, saved with PATCH /v1/me. No language field.
 - Access loss (TRD 7.9) handled in one place for NOT_A_MEMBER and ORGANIZATION_NOT_FOUND.
-- A translated error-code map (errors.<CODE> keys in en.json and fa.json) and a notification area.
+- An English error-code map (errors.<CODE> keys in en.json) and a notification area.
 - An ESLint rule that forbids react imports in src/features/*/model/**.
 
 Deliverable: the tests listed in the F2 section of docs/Lalo_frontend_Phase_1_development_guide_v2.md,
-including the same Idempotency-Key on a retried create, the Persian layout with PATCH /v1/me, the access
-loss cleanup, the single-pane layout at 390 x 844 in LTR and RTL, and axe on every new screen.
+including the English-only checks with right-to-left content, the same Idempotency-Key on a retried
+create, the profile save with PATCH /v1/me, the access loss cleanup, the single-pane layout at 390 x 844,
+and axe on every new screen.
 
 I am an experienced backend engineer but not a front-end specialist, and I will implement most steps
 myself. Write the plan to docs/plans/f2_prs.md in the "Plan file structure" of
@@ -426,10 +447,10 @@ yourself" part of every step are required. In the primer, explain at least: TanS
 staleTime and gcTime, invalidation versus removal, queryOptions(), mutations and why the idempotency key
 lives in the mutation variables, nested routes and layouts in React Router, controlled forms and field
 errors from Problem Details, error boundaries, responsive layout with Tailwind breakpoints and logical
-properties, and focus management on route changes. Explain each in plain words with a backend analogy
-where one fits and an official documentation link. Mark every point where the TRD or the contracts are
-unclear, or where you suggest another design, and ask me instead of assuming. Stop after the plan and
-wait for my answers.
+properties, content direction in an English UI, and focus management on route changes. Explain each in
+plain words with a backend analogy where one fits and an official documentation link. Mark every point
+where the TRD or the contracts are unclear, or where you suggest another design, and ask me instead of
+assuming. Stop after the plan and wait for my answers.
 ```
 
 ### F3: Members and invitations
@@ -437,21 +458,31 @@ wait for my answers.
 **Goal:** Owners and Admins manage members and invitations; an invitee opens the link, signs in or
 signs up, and joins (PRD flow F2).
 
-**Depends on:** F2. Backend milestones 8–10 (done).
+**Depends on:** F2. Backend milestones 8–10 (done) and backend change order 1 (usernames and nicknames).
 
-**Scope:** TRD 7.3 (retry rules), 7.4, 10.5 (steps 4–7). PRD ORG-03…ORG-10, ID-11, section 8, flow F2.
+**Scope:** TRD 7.3 (retry rules), 7.4, 8.11, 10.5 (steps 4–7). PRD ORG-03…ORG-10, ORG-17…ORG-19, ID-11,
+section 8, flow F2.
 
+- Start with `npm run contracts:sync && npm run api:generate` after backend change order 1 is merged. The
+  sync also brings the group paths of backend milestones 14–15 (F2 plan Q15).
+- Names inside an organization (TRD 8.11): `memberLabel()` (nickname, else `@username`, never profile names)
+  and the `['org', orgId, 'people']` entry that every response with names updates. The sidebar user area
+  switches from the profile display name to the caller's own label in the open organization.
+- "Your names in this organization" dialog: `PATCH /v1/orgs/{orgId}/members/me` with `username` (client
+  checks of backend TRD 12.7: 3–32 characters, `^[a-z0-9]+([._-][a-z0-9]+)*$`, A–Z folded to lowercase) and
+  `nickname` (2–100 code points, `dir="auto"`, an empty value clears it); `USERNAME_TAKEN` on the field.
 - `can(role, action)`: a pure function with the PRD section 8 matrix, used only to hide or disable
   controls. The server still decides; every 403 is handled.
-- Member list `/o/:orgId/members` (`useInfiniteQuery`, cursor pages; `details` only for Owner/Admin;
-  status filter for Owner/Admin), role change (Owner), remove member (confirmation dialog; the Admin rules
+- Member list `/o/:orgId/members` (`useInfiniteQuery`, cursor pages; each row shows the nickname or
+  `@username`; `details` only for Owner/Admin; status filter for Owner/Admin), role change (Owner), remove member (confirmation dialog; the Admin rules
   of PRD 8), leave organization (`LAST_OWNER`, `CANNOT_REMOVE_SELF`).
 - Invitations `/o/:orgId/invitations`: invite dialog (paste many addresses; client checks of backend TRD
   12.7; at most 50; role MEMBER or ADMIN with ADMIN only for Owners; per-address results INVITED,
   ALREADY_MEMBER, ALREADY_INVITED), list with status filter, resend (429 cooldown with `Retry-After`,
   `INVITATION_SEND_LIMIT`), revoke. `Idempotency-Key` per action for invite and resend.
 - `/invite`: public preview (`GET /v1/invitations/{token}` without `Authorization`, `cache: 'no-store'`,
-  key `['invitation-preview']`, `gcTime: 0`), sign in or create account with `returnTo=/invite`, accept,
+  key `['invitation-preview']`, `gcTime: 0`), sign in or create account with `returnTo=/invite`, accept
+  with an optional username (empty lets the server choose; `USERNAME_TAKEN` keeps the invitation open),
   all error codes of TRD 10.5, clear the token on every final result.
 - A native `<dialog>`-based `Dialog` primitive in `shared/ui` (focus trap, `Esc`, return focus).
 
@@ -464,6 +495,12 @@ signs up, and joins (PRD flow F2).
   session storage afterwards. Every error code shows its message.
 - `ORG-07`…`ORG-10`: role change, remove and leave, including `LAST_OWNER`; a Member never sees email
   addresses or status filters.
+- `ORG-17`: accept with a chosen username; a taken one shows `USERNAME_TAKEN` on the field; change your own
+  username in the dialog; the client checks match backend TRD 12.7.
+- `ORG-18`: set a Persian nickname (it shows with `dir="auto"` and inside `<bdi>` in sentences) and clear it.
+- `ORG-19`: the member list and the sidebar user area show the nickname, else `@username`; the profile
+  display name never appears on an organization screen; an edited nickname replaces the old label as soon as
+  a later response carries it.
 - Integration (PRD F2): Olivia invites a new address; the test reads the invitation link from the Mailpit
   API, opens it in a fresh browser context, registers through the Keycloak page, verifies the email
   through the Mailpit link, accepts, and sees Acme Design.
@@ -474,14 +511,20 @@ signs up, and joins (PRD flow F2).
 ```text
 I work on the Lalo web app (repository lalo-web-app, next to ../lalo-backend): React 19.3, TypeScript 5.9
 strict, Vite 8, React Router 8, TanStack Query 5, Tailwind CSS v4, Vitest 5, Playwright 1.66. Read
-AGENTS.md first, then docs/TRD.md sections 7.3, 7.4, 7.9, 8.8, 10.5, contracts/openapi.json (members,
-leave, invitations and the two /v1/invitations/{token} routes), the backend TRD
-(../lalo-backend/docs/TRD-v3.md) sections 8.2, 9.1 (idempotency), 9.2 (members and invitations), 9.5
-(organization and invitation errors), 9.6 (invitation limits), 12.7 (email checks), and the backend PRD
-ORG-03 to ORG-10, ID-11, section 8 and flow F2. Check the current code (src/app/boot/ for the captured
+AGENTS.md first, then docs/TRD.md sections 7.3, 7.4, 7.9, 8.4, 8.8, 8.11, 10.5, contracts/openapi.json
+(members, own names, leave, invitations and the two /v1/invitations/{token} routes) after
+npm run contracts:sync, the backend TRD (../lalo-backend/docs/TRD-v3.md) sections 8.2, 9.1 (idempotency),
+9.2 (members, own names in an organization and invitations), 9.5 (organization and invitation errors),
+9.6 (invitation and member-names limits), 12.7 (email, username and nickname checks), and the backend PRD
+ORG-03 to ORG-10, ORG-17 to ORG-19, ID-11, section 8 and flow F2. Check the current code (src/app/boot/ for the captured
 invitation token, the Dialog needs) and docs/plans/f2_prs.md before you plan. F0 to F2 are done.
 
 Milestone F3: members and invitations.
+- First sync the contract (npm run contracts:sync && npm run api:generate); backend change order 1 is merged.
+- Names inside an organization (TRD 8.11): memberLabel() (nickname, else @username, never profile names)
+  and the ['org', orgId, 'people'] cache entry; the sidebar user area shows the caller's own label.
+- A "Your names in this organization" dialog with PATCH /v1/orgs/{orgId}/members/me, the username and
+  nickname client checks of backend TRD 12.7, and USERNAME_TAKEN.
 - A pure can(role, action) function with the PRD section 8 matrix, only to hide or disable controls.
 - The member list with cursor pages, role-dependent details and filters; role change; remove member with
   a confirmation dialog; leave organization (LAST_OWNER, CANNOT_REMOVE_SELF).
@@ -489,21 +532,21 @@ Milestone F3: members and invitations.
   per-address results, list with status filter, resend (Retry-After cooldown, INVITATION_SEND_LIMIT),
   revoke. One Idempotency-Key per user action for invite and resend.
 - The /invite flow: public preview without Authorization and with the key ['invitation-preview'] (never
-  the token), sign in or create account with returnTo, accept, every error code of TRD 10.5, and the
-  token cleared on every final result.
+  the token), sign in or create account with returnTo, accept with an optional username, every error code
+  of TRD 10.5, and the token cleared on every final result.
 - A Dialog primitive in src/shared/ui built on the native <dialog> element.
 
 Deliverable: the tests listed in the F3 section of docs/Lalo_frontend_Phase_1_development_guide_v2.md,
-including the mocked invitation flow that proves the token never leaks, and the integration test of PRD
-flow F2 that reads the links from the Mailpit API (http://localhost:8025/api) and registers a new user
+including the mocked invitation flow that proves the token never leaks, the ORG-17 to ORG-19 name rules,
+and the integration test of PRD flow F2 that reads the links from the Mailpit API (http://localhost:8025/api) and registers a new user
 through the real Keycloak pages.
 
 I am an experienced backend engineer but not a front-end specialist, and I will implement most steps
 myself. Write the plan to docs/plans/f3_prs.md in the "Plan file structure" of
 docs/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
 yourself" part of every step are required. In the primer, explain at least: useInfiniteQuery and cursor
-pages, optimistic updates versus invalidation after a mutation, the native dialog element and focus
-traps, parsing and validating many inputs in a form, why the UI permission check is only a hint, and how
+pages, optimistic updates versus invalidation after a mutation, filling one cache entry from many
+responses (the people entry of TRD 8.11), the native dialog element and focus traps, parsing and validating many inputs in a form, why the UI permission check is only a hint, and how
 an end-to-end test can read email through the Mailpit API. Explain each in plain words with a backend
 analogy where one fits and an official documentation link. Mark every point where the TRD or the
 contracts are unclear, or where you suggest another design, and ask me instead of assuming. Stop after
@@ -520,8 +563,8 @@ correct without real-time (refresh brings new messages; F5 adds push).
 **Scope:** TRD 7.4–7.7, 7.10, 8.4–8.7. PRD CHT-01…CHT-15, flow F3 (without push).
 
 - `features/conversations`: conversation list state and reducers (TRD 7.5) with unit tests; sidebar list
-  (DMs; unread badges; last message preview with "edited" and "deleted"; "Removed member" for a removed
-  peer); start a DM from the people picker (`POST /direct`, 200 or 201).
+  (DMs; unread badges; last message preview with "edited" and "deleted"; peers named by nickname or
+  `@username` from the people entry, TRD 8.11; "Removed member" for a removed peer); start a DM from the people picker (`POST /direct`, 200 or 201).
 - `/o/:orgId/c/:conversationId` with `?seq=` support.
 - `features/timeline`: timeline window state and reducers (TRD 7.6) with unit tests (open, older, newer,
   jump to seq, trim at 600, gap fill function ready for F5); the row selector (day dividers in the profile
@@ -565,7 +608,8 @@ preview code and docs/plans/f3_prs.md before you plan, and reuse what exists. F0
 
 Milestone F4: direct messages over REST (real-time push comes in F5).
 - features/conversations: the conversation list state and pure reducers of TRD 7.5 with unit tests; the
-  sidebar list with unread badges, previews and "Removed member"; start a DM from the member list.
+  sidebar list with unread badges, previews, names by TRD 8.11 and "Removed member"; start a DM from the
+  member list.
 - The /o/:orgId/c/:conversationId route with ?seq= support.
 - features/timeline: the timeline window and pure reducers of TRD 7.6 with unit tests (open, older,
   newer, jump to seq, trim at 600, a gap-fill function ready for F5); the row selector (day dividers in
@@ -694,9 +738,8 @@ after the plan and wait for my answers.
 **Goal:** members create private groups, add people (with the history warning), leave, and the group
 creator removes people and renames the group; group changes appear as system messages and in real time.
 
-**Depends on:** F5 (real-time) and F4. Backend milestones 14 (groups core) and 15 (group events) — not
-started. Build against mocks that follow backend TRD 8.5–8.8, 9.3 and 9.5 exactly; switch to the real API
-when the backend milestones are merged, and run `npm run contracts:sync` first.
+**Depends on:** F5 (real-time) and F4. Backend milestones 14 (groups core) and 15 (group events) are done
+locally (19 December 2026); F3 synced their contract. Sync again first if the backend changed since then.
 
 **Scope:** TRD 7.5, 7.6, 7.8.6 (group events), 8.4 (`<bdi>` in system messages). PRD GRP-01…GRP-19, flows
 F4 and F5.
@@ -708,8 +751,8 @@ F4 and F5.
   (creator only, confirmation, `CANNOT_REMOVE_SELF`), leave (note when the creator leaves: the role moves to
   the longest member, GRP-10), rename (creator, GRP-19).
 - System message rows for `groupCreated`, `membersAdded`, `memberRemoved`, `memberLeft`,
-  `memberLeftOrganization`, `creatorChanged`, `groupRenamed`: translated templates with `<bdi>` around every
-  name; names from the group members cache; a generic row for unknown types.
+  `memberLeftOrganization`, `creatorChanged`, `groupRenamed`: English templates with `<bdi>` around every
+  name; names (nickname, else `@username`) from the people entry (TRD 8.11); a generic row for unknown types.
 - Group events from backend 15: `conversation.created` (GROUP), `conversation.joined`, `conversation.left`
   (remove the group, leave the screen with a notice), `conversation.updated`, SYSTEM `message.created`.
 
@@ -719,8 +762,8 @@ F4 and F5.
   warning before every add (GRP-06) and `REMOVED_BY_CREATOR`.
 - `GRP-08`/`GRP-13`: `conversation.left` removes the group from the list and closes the open view;
   `conversation.joined` adds it.
-- `GRP-12`: every system type renders in English and Persian with names isolated (`<bdi>`); a Persian name
-  in an English sentence keeps the sentence order (assert the text order with `innerText`).
+- `GRP-12`: every system type renders in English with names isolated (`<bdi>`); a Persian nickname in an
+  English sentence keeps the sentence order (assert the text order with `innerText`).
 - Integration after backend 14/15: PRD flows F4 and F5 with Sara, Mehmet and Ines in three contexts.
 
 **Planning prompt**
@@ -728,7 +771,7 @@ F4 and F5.
 ```text
 I work on the Lalo web app (repository lalo-web-app, next to ../lalo-backend): React 19.3, TypeScript 5.9
 strict, TanStack Query 5, Tailwind CSS v4, Vitest 5, Playwright 1.66. Read AGENTS.md first, then
-docs/TRD.md sections 7.4 to 7.9, 8.4, 8.8 and 8.10, the backend TRD (../lalo-backend/docs/TRD-v3.md)
+docs/TRD.md sections 7.4 to 7.9, 8.4, 8.8, 8.10 and 8.11, the backend TRD (../lalo-backend/docs/TRD-v3.md)
 sections 8.5 to 8.8, 9.2 (group endpoints in the table), 9.3 (group examples and system types), 9.5
 (group errors), 9.6 (group limits) and 10.2 (group events from milestone 15), ADR-019, and the backend PRD
 GRP-01 to GRP-19 and flows F4 and F5. Check contracts/openapi.json: if the group endpoints are not there
@@ -742,13 +785,13 @@ Milestone F6: groups.
 - The group header and details panel with the creator badge.
 - Add people (with the warning, alreadyMembers, REMOVED_BY_CREATOR), remove (creator only), leave
   (creator hand-over note), rename (creator).
-- System message rows for every system type in backend TRD 9.3, translated, with <bdi> around names,
-  and a generic row for unknown types.
+- System message rows for every system type in backend TRD 9.3, in English, with <bdi> around names
+  (nickname, else @username), and a generic row for unknown types.
 - The group events of backend milestone 15 wired into the F5 dispatcher and the F4 reducers.
 
 Deliverable: the tests listed in the F6 section of docs/Lalo_frontend_Phase_1_development_guide_v2.md,
 including the history warning before every add, conversation.left closing an open group, system messages
-in both languages with correct text order, and the three-context integration test after backend 14/15.
+with Persian nicknames in correct text order, and the three-context integration test after backend 14/15.
 
 I am an experienced backend engineer but not a front-end specialist, and I will implement most steps
 myself. Write the plan to docs/plans/f6_prs.md in the "Plan file structure" of
@@ -764,7 +807,7 @@ the TRD is unclear, and ask me instead of assuming. Stop after the plan and wait
 ### F7: Rich composer and message polish
 
 **Goal:** the composer supports the Markdown subset of CHT-04 with shortcuts and a small toolbar, editing
-uses the same editor, and input works well with IMEs, touch devices and both directions.
+uses the same editor, and input works well with IMEs, touch devices and both text directions.
 
 **Depends on:** F4. No backend milestone. Can run while you wait for backend milestones 14–17.
 
@@ -788,8 +831,8 @@ uses the same editor, and input works well with IMEs, touch devices and both dir
 - Pasting HTML (`<b>`, `<img onerror>`, a styled table) inserts only text.
 - IME: in Chromium, composition with the DevTools Protocol (`Input.imeSetComposition`) and Enter during
   composition does not send.
-- RTL: a Persian paragraph and an English paragraph in one message keep their own direction in the editor
-  and in the rendered message.
+- Content direction: a Persian paragraph and an English paragraph in one message keep their own direction
+  in the editor and in the rendered message, inside the English UI.
 - Bundle: the composer chunk stays within the budget.
 
 **Planning prompt**
@@ -815,7 +858,7 @@ Milestone F7: rich composer and message polish.
 
 Deliverable: the tests listed in the F7 section of docs/Lalo_frontend_Phase_1_development_guide_v2.md,
 including the Markdown round-trip corpus, HTML paste, IME composition through the Chrome DevTools
-Protocol, RTL paragraphs, and the bundle budget.
+Protocol, right-to-left paragraphs in the English UI, and the bundle budget.
 
 I am an experienced backend engineer but not a front-end specialist, and I will implement most steps
 myself. Write the plan to docs/plans/f7_prs.md in the "Plan file structure" of
@@ -839,17 +882,18 @@ its conversation.
 flow F6.
 
 - Member search: typeahead with a 250 ms debounce and request cancellation (the `signal` that TanStack
-  Query passes to `queryFn`); email shown only when the API returns it (ORG-07).
+  Query passes to `queryFn`); results named by nickname or `@username` (TRD 8.11); email shown only when
+  the API returns it (ORG-07).
 - Message search page: query, filters (sender, DM partner, conversation, before, after), sort (relevance,
-  date), cursor pages; the query words `from:`, `before:`, `after:` and quotes as a helper that fills the
-  filters (SRC-09 is a backend Should — follow what the backend supports).
+  date), cursor pages; the query words `from:@username`, `before:`, `after:` and quotes as a helper that fills
+  the filters (SRC-09 is a backend Should — follow what the backend supports).
 - Snippets with highlights rendered **without HTML**: ranges → `<mark>` elements built by React (BC-05).
 - Open a result → `/o/:orgId/c/:conversationId?seq=<n>` → jump and highlight (F4 jump to seq).
 - `429` (30 searches per minute) handling.
 
 **Deliverable**
 
-- `SRC-01`: typing "mar" finds "Maria" after the debounce; earlier requests are cancelled (assert aborted
+- `SRC-01`: typing "mar" finds the nickname "Maria" and the username `maria.k` after the debounce; earlier requests are cancelled (assert aborted
   requests in Playwright).
 - `SRC-02`…`SRC-05`: filters and sort map to the right query parameters; results page; a result opens the
   conversation at the right row.
@@ -871,7 +915,8 @@ especially the highlight format, as an open question. Check the current code and
 F0 to F6 are done.
 
 Milestone F8: search.
-- Member search typeahead with debounce and request cancellation; email only when the API returns it.
+- Member search typeahead with debounce and request cancellation; results named by TRD 8.11; email only
+  when the API returns it.
 - The message search page with filters, sort and cursor pages; the query-word helper.
 - Highlighted snippets rendered as React <mark> elements from ranges, never as HTML.
 - Opening a result jumps to the message (the F4 jump to seq).
@@ -902,7 +947,7 @@ account; Owners delete an organization (with the 30-day grace period); "Deleted 
 console), Q11.
 
 - Audit log page (`AUDIT_READ`, cursor pages, `action` and `targetType` with translated known values and a
-  fallback for unknown values, IDs resolved to names where the member list allows).
+  fallback for unknown values, IDs resolved to nickname or `@username` through the people entry, TRD 8.11).
 - Data export: start (`POST /v1/me/exports`), show progress, download when ready (contract from backend 20).
 - Delete account: explanation, confirmation by typing a phrase, the last-Owner rule (Q11), then sign out.
 - Organization delete and cancel within 30 days (Should; when the backend has it).
@@ -1078,7 +1123,6 @@ The first column is the latest milestone that can start without the answer. Deta
 | --- | --- | --- |
 | F1 | FQ-06: security sign-off for FE-ADR-002 (public client, shared token storage, Web Locks) | Security |
 | F1 | FQ-02 / BC-01: change the local realm client `lalo-web` (web origins, post-logout redirect) | Tech lead |
-| F2 | FQ-04: Phase 1 UI languages (proposal: English and Persian) and translation review | Product |
 | F4 | FQ-03 / BC-04: required properties in the OpenAPI contract | Backend |
 | F5 | FQ-02 / BC-02: local `allowed-origins` for the WebSocket | Tech lead |
 | F6 | FQ-10: copy for the GRP-06 history warning and system messages | Product, design |
