@@ -1,14 +1,9 @@
+import { trimAndFoldAscii } from '@/shared/lib/text';
 /** Short name ("slug") rules: backend TRD 9.2 and `organizations…Slug`. */
 export const SLUG_MIN = 3;
 export const SLUG_MAX = 40;
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const EDGE_SPACE_SEPARATORS = /^\p{Zs}+|\p{Zs}+$/gu;
-
-/** Slug.normalize: trim space separators, lowercase A–Z only. Other characters stay and fail PATTERN. */
-export function normalizeSlug(raw: string): string {
-  return raw.replace(EDGE_SPACE_SEPARATORS, '').replace(/[A-Z]/g, (c) => c.toLowerCase());
-}
-
+export const normalizeSlug = trimAndFoldAscii;
 export type SlugReason = 'NOT_BLANK' | 'SIZE' | 'PATTERN';
 
 /** The first rule a normalized short name breaks, in the server's order, or null. */

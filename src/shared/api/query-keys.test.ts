@@ -48,3 +48,22 @@ it('TRD 7.9: orgIdOfKey reads only organization keys', () => {
   for (const key of [keys.orgs(), keys.me(), undefined, ['org', 3]])
     expect(orgIdOfKey(key)).toBeNull();
 });
+
+it('TRD 7.4: F3 keys group all filters and writes by organization except public invitation keys', () => {
+  expect(keys.members('a', { status: 'ACTIVE' }).slice(0, 3)).toEqual(keys.membersAll('a'));
+  expect(keys.invitations('a', { status: 'PENDING' }).slice(0, 3)).toEqual(
+    keys.invitationsAll('a'),
+  );
+  for (const key of [
+    mutationKeys.updateOwnNames,
+    mutationKeys.changeRole,
+    mutationKeys.removeMember,
+    mutationKeys.leaveOrg,
+    mutationKeys.invite,
+    mutationKeys.resendInvitation,
+    mutationKeys.revokeInvitation,
+  ])
+    expect(orgIdOfKey(key('a'))).toBe('a');
+  expect(mutationKeys.acceptInvitation()).toEqual(['invitation', 'accept']);
+  expect(keys.invitationPreview()).toEqual(['invitation-preview']);
+});

@@ -60,3 +60,17 @@ describe('TRD 7.3: idempotent writes', () => {
     expect(writeRetryDelay(0, error(503, 7000))).toBeGreaterThanOrEqual(7000);
   });
 });
+
+it.each([
+  [409, 'LAST_OWNER'],
+  [409, 'CANNOT_REMOVE_SELF'],
+  [404, 'MEMBER_NOT_FOUND'],
+  [409, 'USERNAME_TAKEN'],
+  [409, 'MEMBER_LIMIT_REACHED'],
+  [429, 'INVITATION_SEND_LIMIT'],
+  [429, 'RATE_LIMITED'],
+] as const)('TRD 7.3: never retry %i %s on a write', (status, code) => {
+  const failure = new ApiError({ status, code, title: '', retryAfterMs: 2000 });
+  expect(shouldRetryIdempotentPost(0, failure)).toBe(false);
+  expect(shouldRetryIdempotentWrite(0, failure)).toBe(false);
+});

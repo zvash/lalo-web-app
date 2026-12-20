@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest';
 import { ApiError, queryKeys } from '@/shared/api';
 import { createQueryClient } from './query-client';
-import { createAccessLossHandler } from './access-loss';
+import { createOrgExit } from './access-loss';
 
 const failure = (status = 403, code = 'NOT_A_MEMBER') =>
   new ApiError({ status, code, title: 'error' });
@@ -15,14 +15,14 @@ function setup(path = '/o/a/settings') {
   });
   const notify = vi.fn();
   const forgetLastOrg = vi.fn();
-  const handle = createAccessLossHandler({
+  const { onApiError: handle, exit } = createOrgExit({
     queryClient,
     currentPath: () => path,
     navigate,
     notify,
     forgetLastOrg,
   });
-  return { queryClient, navigate, notify, forgetLastOrg, handle };
+  return { queryClient, navigate, notify, forgetLastOrg, handle, exit };
 }
 it('ID-11: leaves before removing only the lost organization and names it once for ten failures', async () => {
   const { queryClient, navigate, notify, forgetLastOrg, handle } = setup();
@@ -60,4 +60,18 @@ it('TRD 7.9: FORBIDDEN and 500 leave everything alone', async () => {
   await handle(failure(500), key);
   expect(queryClient.getQueryData(key)).toEqual([]);
   for (const fn of [navigate, notify, forgetLastOrg]) expect(fn).not.toHaveBeenCalled();
+});
+
+it('ORG-10: leaving once clears all data and announces the organization', async () => {
+  const { exit, queryClient, navigate, notify } = setup();
+  queryClient.setQueryData(detail, { name: 'Acme' });
+  queryClient.setQueryData(key, []);
+  await Promise.all([exit('a', 'LEFT'), exit('a', 'LEFT')]);
+  expect(navigate).toHaveBeenCalledOnce();
+  expect(queryClient.getQueriesData({ queryKey: detail })).toEqual([]);
+  expect(notify).toHaveBeenCalledExactlyOnceWith({
+    kind: 'success',
+    key: 'access.left',
+    values: { org: 'Acme' },
+  });
 });

@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { FakeLocks } from '@/test/fakes/fake-locks';
 import { FakeOidcProtocol } from '@/test/fakes/fake-oidc-protocol';
 import { createStorageHub } from '@/test/fakes/memory-storage';
-import { sessionStore } from '@/shared/lib/storage';
+import { localStore, sessionStore, StorageKeys } from '@/shared/lib/storage';
 import { AuthSession, type AuthSessionDeps } from './auth-session';
 import { AuthUnavailableError } from './ports';
 
@@ -20,6 +20,7 @@ function createSession({
     protocol: keycloak,
     tokens: hub.tab(),
     locks: new FakeLocks(),
+    invites: localStore,
     reauth: sessionStore,
     signedOutPath: '/signed-out',
     browser: {
@@ -309,7 +310,9 @@ describe('AuthSession tokens', () => {
         },
       });
       await session.signIn();
+      localStore.set(StorageKeys.pendingInvite, 'pending');
       await session.signOut();
+      expect(localStore.get(StorageKeys.pendingInvite)).toBeNull();
       expect(keycloak.signInUrls).toHaveLength(0);
       expect(hub.raw()).toBeNull();
       expect(takeReauth(sessionStore, Date.now(), 'user-1')).toBeNull();

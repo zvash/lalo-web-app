@@ -3,7 +3,7 @@ import { render, act, screen } from '@testing-library/react';
 import { createStorageHub } from '@/test/fakes/memory-storage';
 import { FakeLocks } from '@/test/fakes/fake-locks';
 import { FakeOidcProtocol } from '@/test/fakes/fake-oidc-protocol';
-import { sessionStore } from '@/shared/lib/storage';
+import { localStore, sessionStore } from '@/shared/lib/storage';
 import { AuthSession } from '../model/auth-session';
 import { useAuthSnapshot } from './session';
 import { AuthSessionProvider } from './AuthSessionContext';
@@ -18,6 +18,7 @@ it('ID-12: useAuthSnapshot re-renders on a status change', () => {
     protocol,
     tokens: hub.tab(),
     locks: new FakeLocks(),
+    invites: localStore,
     reauth: sessionStore,
     signedOutPath: '/signed-out',
     browser: {

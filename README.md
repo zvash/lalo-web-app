@@ -33,3 +33,13 @@ backend.
 | `npm run test:e2e:all`     | Also Firefox, WebKit and a mobile viewport. Run `npx playwright install` first.                                                                                                                                                                                                                                                                                    |
 | `npm run test:integration` | Tests sign-in and the API in English on port 3000. In `../lalo-backend`, apply BC-01 and BC-02 from [local setup step 7](docs/Lalo_frontend_local_development_environment_setup.md), run `make up`, then `make run`. Run `make seed` in another terminal once the backend is ready. The tests reuse an existing server on port 3000 or start a production preview. |
 | `npm run contracts:sync`   | Copy the API contracts from `../lalo-backend/api`. Then `npm run api:generate`.                                                                                                                                                                                                                                                                                    |
+
+## Invitation integration test
+
+Run `npm run test:integration` against a seeded local development stack. The suite also needs
+Mailpit. Set `LALO_MAILPIT_URL` if its HTTP address differs from `http://localhost:8025`.
+The startup check calls `/api/v1/info`.
+
+Each run invites a unique local test address, registers a Keycloak account and opens the verification
+email in another tab. The test removes the new member from Acme Design and deletes mail for that
+address. The account and accepted invitation record remain until the local stack is reset.

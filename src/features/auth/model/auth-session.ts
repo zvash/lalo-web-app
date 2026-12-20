@@ -28,6 +28,7 @@ export interface AuthSessionDeps {
   readonly locks: LockPort;
   readonly tokens: TokenStorePort;
   /** sessionStore in the app: lalo.reauth.v1 belongs to one tab. */
+  readonly invites: KeyValueStore;
   readonly reauth: KeyValueStore;
   readonly browser: BrowserPort;
   readonly signedOutPath: string;
@@ -349,7 +350,7 @@ export class AuthSession {
     this.#deps.tokens.remove();
     this.#deps.protocol.clearSignInState(); // oidc.* (TRD 10.7)
     clearReauth(this.#deps.reauth);
-    this.#deps.reauth.remove(StorageKeys.pendingInvite);
+    this.#deps.invites.remove(StorageKeys.pendingInvite);
     this.#setSnapshot(SIGNED_OUT);
     if (current === null || !this.#deps.browser.isOnline()) {
       this.#deps.browser.navigate(this.#deps.signedOutPath);

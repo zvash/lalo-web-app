@@ -1,11 +1,10 @@
 import { expect, test } from './support/fixtures';
 
-/**
- * TRD section 10.5: the invitation token lives only in the URL fragment, and the app removes
- * it at once. It must never reach the address bar history, a request URL or a Referer.
- */
-const TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_abcde';
-
+import { FakeApi } from './support/fake-api';
+import { TOKEN } from './support/fake-invitations';
+test.beforeEach(async ({ context }) => {
+  await new FakeApi().install(context);
+});
 test.describe('invitation link (ORG-05, ORG-06)', () => {
   test('removes the token from the URL before the page renders', async ({ page, t }) => {
     const requests: string[] = [];
@@ -15,11 +14,19 @@ test.describe('invitation link (ORG-05, ORG-06)', () => {
 
     await page.goto(`/invite#${TOKEN}`);
 
-    await expect(page.getByRole('heading', { name: t('invite.foundTitle') })).toBeVisible();
+    await expect(
+      page.getByRole('heading', {
+        name: t('invite.previewTitle', { inviter: 'Olivia', org: 'تیم نمونه' }),
+      }),
+    ).toBeVisible();
     expect(new URL(page.url()).hash).toBe('');
     expect(page.url()).not.toContain(TOKEN);
-    // Until milestone F3 calls the preview API, no request may contain the token.
-    expect(requests.filter((line) => line.includes(TOKEN))).toEqual([]);
+
+    expect(
+      requests.some(
+        (line) => line.includes(TOKEN) && !line.endsWith('/v1/invitations/' + TOKEN + ' '),
+      ),
+    ).toBe(false);
   });
 
   test('keeps the token out of browser history', async ({ page }) => {
@@ -43,4 +50,21 @@ test.describe('invitation link (ORG-05, ORG-06)', () => {
     await expect(page.getByRole('heading', { name: t('invite.invalidTitle') })).toBeVisible();
     expect(new URL(page.url()).hash).toBe('');
   });
+});
+
+test('ORG-05: another tab can finish the invitation', async ({ page, context, t }) => {
+  await page.goto('/invite#' + TOKEN);
+  await expect(
+    page.getByRole('heading', {
+      name: t('invite.previewTitle', { inviter: 'Olivia', org: 'تیم نمونه' }),
+    }),
+  ).toBeVisible();
+  const second = await context.newPage();
+  await second.goto('/invite');
+  await expect(
+    second.getByRole('heading', {
+      name: t('invite.previewTitle', { inviter: 'Olivia', org: 'تیم نمونه' }),
+    }),
+  ).toBeVisible();
+  for (const tab of [page, second]) expect(tab.url()).not.toContain(TOKEN);
 });

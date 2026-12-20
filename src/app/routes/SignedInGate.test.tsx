@@ -30,7 +30,13 @@ it.each([
   ]);
   const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   render(
-    <AppProviders config={config} api={api} auth={auth} queryClient={queryClient}>
+    <AppProviders
+      exit={() => Promise.resolve()}
+      config={config}
+      api={api}
+      auth={auth}
+      queryClient={queryClient}
+    >
       <RouterProvider router={router} />
     </AppProviders>,
   );

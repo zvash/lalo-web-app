@@ -35,6 +35,8 @@ export async function profileOf(request: APIRequestContext, email: string) {
   if (
     typeof body !== 'object' ||
     body === null ||
+    !('fullName' in body) ||
+    typeof body.fullName !== 'string' ||
     !('displayName' in body) ||
     typeof body.displayName !== 'string' ||
     !('userId' in body) ||
@@ -45,7 +47,12 @@ export async function profileOf(request: APIRequestContext, email: string) {
   ) {
     throw new Error('Invalid profile from GET /v1/me.');
   }
-  return { displayName: body.displayName, userId: body.userId, email: body.email };
+  return {
+    fullName: body.fullName,
+    displayName: body.displayName,
+    userId: body.userId,
+    email: body.email,
+  };
 }
 export async function displayNameOf(request: APIRequestContext, email: string): Promise<string> {
   return (await profileOf(request, email)).displayName;
@@ -95,4 +102,17 @@ export async function orgIdBySlug(
     cursor = items.nextCursor;
   } while (cursor !== null);
   throw new Error('Missing seeded organization.');
+}
+
+export async function removeMember(
+  request: APIRequestContext,
+  email: string,
+  orgId: string,
+  userId: string,
+) {
+  const response = await request.delete(
+    'http://127.0.0.1:8080/v1/orgs/' + orgId + '/members/' + userId,
+    { headers: { Authorization: 'Bearer ' + (await tokenFor(request, email)) } },
+  );
+  expect(response.status()).toBe(204);
 }

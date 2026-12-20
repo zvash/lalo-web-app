@@ -1,3 +1,4 @@
+import type { AccessLossReason } from '@/features/organizations';
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import { accessLossOf, knownOrgName, orgIdInPath } from '@/features/organizations';
 import {
@@ -30,37 +31,51 @@ export interface AccessLossDeps {
  * 3. cancel and remove every ['org', orgId, …] entry; 4. forget the remembered organization;
  * 5. refresh ['me'] and ['orgs']; 6. show the notice.
  */
-export function createAccessLossHandler(deps: AccessLossDeps) {
-  const running = new Set<string>(); // ten failed requests of one organization → one cleanup
-  return async (error: unknown, key: readonly unknown[] | undefined): Promise<void> => {
-    const loss = accessLossOf(isApiError(error) ? error : null, orgIdOfKey(key));
-    if (loss === null || running.has(loss.orgId)) return;
-    running.add(loss.orgId);
+export type ExitReason = AccessLossReason | 'LEFT';
+
+export function createOrgExit(deps: AccessLossDeps) {
+  const running = new Set<string>();
+  async function exit(orgId: string, reason: ExitReason): Promise<void> {
+    if (running.has(orgId)) return;
+    running.add(orgId);
     try {
       const { queryClient } = deps;
-      const name = knownOrgName(loss.orgId, {
-        detail: queryClient.getQueryData<Organization>(queryKeys.org(loss.orgId)),
+      const name = knownOrgName(orgId, {
+        detail: queryClient.getQueryData<Organization>(queryKeys.org(orgId)),
         memberships: queryClient.getQueryData<Me>(queryKeys.me())?.memberships,
         pages: queryClient.getQueryData<InfiniteData<CursorPage<MyOrganization>>>(queryKeys.orgs())
           ?.pages,
       });
-      if (orgIdInPath(deps.currentPath()) === loss.orgId) await deps.navigate('/orgs');
-      await queryClient.cancelQueries({ queryKey: queryKeys.org(loss.orgId) });
-      queryClient.removeQueries({ queryKey: queryKeys.org(loss.orgId) });
-      deps.forgetLastOrg(loss.orgId);
+      if (orgIdInPath(deps.currentPath()) === orgId) await deps.navigate('/orgs');
+      await queryClient.cancelQueries({ queryKey: queryKeys.org(orgId) });
+      queryClient.removeQueries({ queryKey: queryKeys.org(orgId) });
+      deps.forgetLastOrg(orgId);
       void queryClient.invalidateQueries({ queryKey: queryKeys.me() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.orgs() });
-      deps.notify(
-        name === null
-          ? { kind: 'error', key: `errors.${loss.reason}` }
-          : {
-              kind: 'error',
-              key: loss.reason === 'NOT_A_MEMBER' ? 'access.lost' : 'access.gone',
-              values: { org: name },
-            },
-      );
+      deps.notify(exitNotice(reason, name));
     } finally {
-      running.delete(loss.orgId);
+      running.delete(orgId);
     }
+  }
+  return {
+    exit,
+    /** The QueryCache and MutationCache onError (TRD 7.9), as in F2. */
+    onApiError: async (error: unknown, key: readonly unknown[] | undefined) => {
+      const loss = accessLossOf(isApiError(error) ? error : null, orgIdOfKey(key));
+      if (loss !== null) await exit(loss.orgId, loss.reason);
+    },
+  };
+}
+
+function exitNotice(reason: ExitReason, name: string | null): NoticeInput {
+  if (reason === 'LEFT')
+    return name === null
+      ? { kind: 'success', key: 'access.leftUnnamed' }
+      : { kind: 'success', key: 'access.left', values: { org: name } };
+  if (name === null) return { kind: 'error', key: `errors.${reason}` };
+  return {
+    kind: 'error',
+    key: reason === 'NOT_A_MEMBER' ? 'access.lost' : 'access.gone',
+    values: { org: name },
   };
 }

@@ -11,12 +11,43 @@
     "createAccount": "Create account"
   },
   "invite": {
-    "foundTitle": "We found your invitation",
-    "foundBody": "Sign in or create an account to see and accept it.",
     "invalidTitle": "This invitation link is not valid",
     "invalidBody": "Ask the person who invited you for a new link.",
     "missingTitle": "No invitation found",
-    "missingBody": "Open the link in your invitation email again."
+    "missingBody": "Open the link in your invitation email again.",
+    "open": "Invite people",
+    "title": "Invite people to <name>{{org}}</name>",
+    "addresses": "Email addresses",
+    "addressesHint": "Up to 50. Separate them with commas, spaces or new lines.",
+    "summary_one": "1 address.",
+    "summary_other": "{{count}} addresses.",
+    "duplicates_one": "1 duplicate removed.",
+    "duplicates_other": "{{count}} duplicates removed.",
+    "role": "Role",
+    "memberOnly": "They join as Members. Only an Owner can invite Admins.",
+    "send": "Send invitations",
+    "sending": "Sending…",
+    "result": {
+      "INVITED": "Invited. The link works until {{date}}.",
+      "ALREADY_MEMBER": "Already a member.",
+      "ALREADY_INVITED": "Already invited. The invitation works until {{date}}."
+    },
+    "more": "Invite more",
+    "done": "Done",
+    "results": "Invitation results",
+    "address": "Address",
+    "resultLabel": "Result",
+    "loading": "Loading the invitation…",
+    "previewTitle": "<inviter>{{inviter}}</inviter> invited you to join <org>{{org}}</org>",
+    "expires": "The invitation works until {{date}}.",
+    "signInHint": "Sign in or create an account with the email address that got the invitation.",
+    "username": "Username (optional)",
+    "usernameHint": "Use 3 to 32 lowercase English letters and digits. You can separate them with a dot, dash or underscore. Leave it empty and we choose one. You can change it later.",
+    "join": "Join <org>{{org}}</org>",
+    "joining": "Joining…",
+    "missingSignedIn": "You are signed in. Open the link in your invitation email again to join.",
+    "signOutHint": "Sign out, then open the invitation link again and sign in with the right email address.",
+    "openLalo": "Go to your organizations"
   },
   "notFound": {
     "title": "We could not find this page",
@@ -32,7 +63,11 @@
   },
   "preview": {
     "title": "Design preview",
-    "notice": "Sample data only. Nothing is sent to a server."
+    "notice": "Sample data only. Nothing is sent to a server.",
+    "dialogOpen": "Open sample dialog",
+    "dialogTitle": "Sample dialog",
+    "sample": "Sample text",
+    "done": "Done"
   },
   "shell": {
     "conversations": "Conversations",
@@ -44,7 +79,9 @@
     "back": "Back",
     "navigation": "Main menu",
     "settings": "Organization settings",
-    "profile": "Your profile"
+    "profile": "Your profile",
+    "members": "Members",
+    "invitations": "Invitations"
   },
   "timeline": {
     "edited": "edited",
@@ -157,6 +194,21 @@
     },
     "timeZone": {
       "INVALID_FORMAT": "Choose a time zone from the list."
+    },
+    "username": {
+      "SIZE": "Use 3 to 32 characters.",
+      "PATTERN": "Use lowercase English letters and digits. Put a dot, hyphen or underscore only between them, for example sara.k",
+      "USERNAME_TAKEN": "This username is already in use. Try another one."
+    },
+    "nickname": {
+      "SIZE": "Use 2 to 100 characters, or leave it empty.",
+      "PATTERN": "Write the nickname on one line.",
+      "VISIBLE": "Use at least 2 visible characters, or leave it empty."
+    },
+    "emails": {
+      "NOT_BLANK": "Enter at least one email address.",
+      "SIZE": "Invite at most 50 people at a time.",
+      "INVALID_FORMAT": "Check these addresses: {{addresses}}"
     }
   },
   "fieldFallback": "Check this value.",
@@ -172,7 +224,9 @@
   },
   "access": {
     "lost": "You are no longer a member of <name>{{org}}</name>.",
-    "gone": "<name>{{org}}</name> is not available any more."
+    "gone": "<name>{{org}}</name> is not available any more.",
+    "left": "You left <name>{{org}}</name>.",
+    "leftUnnamed": "You left the organization."
   },
   "orgs": {
     "title": "Your organizations",
@@ -224,5 +278,101 @@
     "timeZone": "Time zone",
     "useDeviceTimeZone": "Use this device's time zone",
     "saved": "Profile saved."
+  },
+  "people": {
+    "deletedUser": "Deleted user",
+    "removedMember": "Removed member"
+  },
+  "names": {
+    "open": "Your names",
+    "title": "Your names in <name>{{org}}</name>",
+    "username": "Username",
+    "usernameHint": "Use 3 to 32 lowercase English letters and digits. Put a dot, hyphen or underscore only between them.",
+    "nickname": "Nickname (optional)",
+    "nicknameHint": "Use 2 to 100 characters, including at least 2 visible characters. Leave it empty to show your username.",
+    "preview": "Others see you as",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Your names are saved."
+  },
+  "members": {
+    "title": "Members",
+    "show": "Show",
+    "loading": "Loading members…",
+    "loadingMore": "Loading…",
+    "empty": "No members to show.",
+    "filter": {
+      "ACTIVE": "Active",
+      "LEFT": "Left",
+      "REMOVED": "Removed",
+      "ALL": "Everyone"
+    },
+    "ended": {
+      "LEFT": "Left {{date}}",
+      "REMOVED": "Removed {{date}}"
+    },
+    "joined": "Joined {{date}}",
+    "you": "You",
+    "editOwnNames": "Edit your names",
+    "changeRoleOf": "Change role of {{name}}",
+    "changeRole": "Change role",
+    "removeOf": "Remove {{name}}",
+    "remove": "Remove",
+    "showMore": "Show more",
+    "roleTitle": "Change the role of <name>{{name}}</name>",
+    "roleLegend": "Role",
+    "roleHint": {
+      "OWNER": "Can do everything, including changing roles and the short name.",
+      "ADMIN": "Can invite and remove Members and edit the organization.",
+      "MEMBER": "Can chat and see the member list."
+    },
+    "roleSave": "Save role",
+    "roleSaving": "Saving…",
+    "roleChanged": "<name>{{name}}</name> is now {{role}}.",
+    "removeTitle": "Remove <name>{{name}}</name> from <org>{{org}}</org>?",
+    "removeBody": "They lose access at once and leave all groups in this organization. Their old messages stay and show “Removed member”.",
+    "removeConfirm": "Remove",
+    "removing": "Removing…",
+    "removed": "<name>{{name}}</name> was removed.",
+    "alreadyGone": "<name>{{name}}</name> is no longer a member."
+  },
+  "leave": {
+    "title": "Leave this organization",
+    "body": "You lose access to its conversations and groups. To come back, you need a new invitation.",
+    "open": "Leave organization",
+    "confirmTitle": "Leave <org>{{org}}</org>?",
+    "confirm": "Leave",
+    "leaving": "Leaving…",
+    "confirmBody": "You will leave all groups in this organization."
+  },
+  "invitations": {
+    "title": "Invitations",
+    "ownersAndAdmins": "Only Owners and Admins can see invitations.",
+    "show": "Show",
+    "filter": {
+      "PENDING": "Pending",
+      "ACCEPTED": "Accepted",
+      "REVOKED": "Revoked",
+      "EXPIRED": "Expired",
+      "ALL": "All"
+    },
+    "empty": "No invitations here.",
+    "sent": "Sent {{date}}",
+    "worksUntil": "Works until {{date}}",
+    "acceptedOn": "Accepted {{date}}",
+    "expiredOn": "Expired {{date}}",
+    "resend": "Resend",
+    "resendFor": "Resend the invitation for {{email}}",
+    "resent": "A new link was sent to <name>{{email}}</name>.",
+    "cooldown_one": "You can send it again in about 1 minute.",
+    "cooldown_other": "You can send it again in about {{count}} minutes.",
+    "sendLimit": "This invitation was sent 5 times. Revoke it and invite again.",
+    "revoke": "Revoke",
+    "revokeFor": "Revoke the invitation for {{email}}",
+    "revokeTitle": "Revoke the invitation for <name>{{email}}</name>?",
+    "revokeBody": "The link in the email stops working.",
+    "revoking": "Revoking…",
+    "revoked": "The invitation was revoked.",
+    "loading": "Loading invitations…"
   }
 }

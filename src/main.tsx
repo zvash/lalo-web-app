@@ -13,7 +13,7 @@ import { RouterProvider } from 'react-router/dom';
 import { ConfigErrorScreen, RootErrorBoundary } from '@/app/errors/ErrorScreens';
 import { AppProviders } from '@/app/providers/AppProviders';
 import { installTestHooks } from '@/app/test-hooks';
-import { createAccessLossHandler } from '@/app/access-loss';
+import { createOrgExit } from '@/app/access-loss';
 import { createQueryClient } from '@/app/query-client';
 import { createAppRouter } from '@/app/router';
 import { loadRuntimeConfig, type RuntimeConfig } from '@/shared/config';
@@ -65,7 +65,7 @@ async function start(): Promise<void> {
   const api = createApiClient({ baseUrl: config.apiBaseUrl, tokens: auth });
   const router = createAppRouter(config, { auth, callback: initialOidcCallback });
 
-  const handleAccessLoss = createAccessLossHandler({
+  const { onApiError: handleAccessLoss, exit } = createOrgExit({
     queryClient,
     currentPath: () => router.state.location.pathname,
     navigate: (to) => router.navigate(to, { replace: true }),
@@ -81,7 +81,7 @@ async function start(): Promise<void> {
   root.render(
     <StrictMode>
       <RootErrorBoundary>
-        <AppProviders config={config} queryClient={queryClient} auth={auth} api={api}>
+        <AppProviders exit={exit} config={config} queryClient={queryClient} auth={auth} api={api}>
           <RouterProvider router={router} />
           <NotificationArea />
         </AppProviders>

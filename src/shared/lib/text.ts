@@ -34,3 +34,8 @@ export function isJavaBlank(text: string): boolean {
 export function hasLineSeparator(text: string): boolean {
   return LINE_SEPARATORS.test(text);
 }
+
+/** Slug.normalize and Usernames.normalize: trim space separators, lowercase only A–Z. Others stay and fail PATTERN. */
+export function trimAndFoldAscii(raw: string): string {
+  return raw.replace(EDGE_SPACE_SEPARATORS, '').replace(/[A-Z]/g, (c) => c.toLowerCase());
+}

@@ -13,3 +13,6 @@ export {
 export { ApiClientProvider, useApiClient } from './ApiClientContext';
 export { unwrapModel, unwrapPage } from './client';
 export { queryKeys, mutationKeys, orgIdOfKey } from './query-keys';
+
+export * from './people';
+export { replaceInPages } from './pages';

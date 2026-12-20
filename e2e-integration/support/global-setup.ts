@@ -1,5 +1,7 @@
+import { MAILPIT } from './mailpit';
 export default async function globalSetup(): Promise<void> {
   const checks = [
+    ['Mailpit', MAILPIT + '/api/v1/info', 200],
     ['Keycloak', 'http://localhost:8180/realms/lalo/.well-known/openid-configuration', 200],
     ['Backend', 'http://127.0.0.1:8080/v1/me', 401], // 401 without a token = the backend runs
   ] as const;

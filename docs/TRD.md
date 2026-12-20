@@ -4,7 +4,7 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.4.0 (draft for review) |
+| Version | 0.4.2 (draft for review) |
 | Date | 20 December 2026 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
@@ -73,8 +73,8 @@ The web app follows the backend. On 20 December 2026 the backend has:
 | 11–12 | DMs over REST, list, read state, edit, delete | Done locally | F4 can use the real API now |
 | 13 | Real-time delivery | Done locally (16 December 2026) | F5 starts against mocked WebSockets, then integrates with the local backend |
 | 14–15 | Groups and group events | Done locally (19 December 2026) | F6 can use the real API after a contract sync |
-| CO1 | English-only interface and membership names: `username` and `nickname` per membership, organization responses without profile names (backend TRD 0.3.26) | Done locally (19 December 2026) | F3 PR 00 syncs the contract and shows usernames and nicknames (8.11) |
-| CO2 | Contract documentation for the web app: BC-09, BC-10, BC-11, BC-12 (backend `co2_prs.md`, TRD 0.3.28) | Not started | F3 does not wait: it handles the codes and the nickname rule from the backend TRD text. A later contract sync changes only error responses and descriptions. |
+| CO1 | English-only interface and membership names: `username` and `nickname` per membership, organization responses without profile names (backend TRD 0.3.26) | Done locally (19 December 2026) | F3 PR 00 synced this contract. The app shows usernames and nicknames (8.11) |
+| CO2 | Contract updates for BC-09 through BC-12 (backend TRD 0.3.28) | Done locally (20 December 2026) | Synced OpenAPI from `co2/pr03` and regenerated the web app’s API types. |
 | 16–17 | Search | Not started | F8 waits for the response shape (FQ-09) |
 | 18–21 | Operations, observability, lifecycle, product gate | Not started | F9 waits for USR-06/07 endpoints |
 
@@ -749,7 +749,7 @@ Vitest, and parse the same frames with the zod/mini schemas, so both stay in ste
 | `404 CONVERSATION_NOT_FOUND`, `conversation.left` | remove from the list and cache; if open: go to the org home with a notice (GRP-08) |
 | `403 EMAIL_NOT_VERIFIED` | "Verify your email address first." screen with a link to the Keycloak account page |
 | `409 PROFILE_EMAIL_CONFLICT` | "We could not set up your profile. Contact support." |
-| `404 NOT_FOUND` on `GET /v1/me` | Route error with `traceId` until the backend documents it (BC-09) |
+| Unexpected `404 NOT_FOUND` on `GET /v1/me` | Show the route error with `traceId`. This operation has no documented 404 response (BC-09). |
 | `429 RATE_LIMITED` | Reads wait for `Retry-After`. For user actions show "Too many requests. Wait and try again." |
 | `5xx`, network | retry rules (7.3); a non-blocking banner after the last retry, with the `traceId` |
 
@@ -1367,10 +1367,10 @@ backend (development guide v2).
 | BC-06 | Done in 0.3.19. Update backend TRD 12.1 "Web clients (later)" to point to FE-ADR-002 | backend docs | F1 | The decision moves from "BFF later" to "public client now, BFF option kept" |
 | BC-07 | Per-environment `lalo-web` redirect URIs and web origins in the realm code | platform (P3) | W2 | Exact redirect URIs per environment (backend TRD 12.1) |
 | BC-08 | Withdrawn 19 December 2026: the UI is English only (backend PRD Q12), so realm `lalo` keeps only `en` | — | — | — |
-| BC-09 | Planned in backend change order 2, PR 2: `GET /v1/me` never returns 404 (the generic `404 NOT_FOUND` is for unknown routes), so the contract stops listing 404 on operations without path variables | Backend contract | F2 (optional) | Until then F1's route error with the trace ID stays (F2 Q18) |
-| BC-10 | Planned in backend change order 2, PR 1: document `409 SLUG_TAKEN` on `PATCH /v1/orgs/{orgId}` and alongside `IDEMPOTENCY_KEY_IN_USE` on `POST /v1/orgs` | Backend contract | F2 (optional) | Cover every code the UI handles |
-| BC-11 | Planned in backend change order 2, PR 1: document `404 MEMBER_NOT_FOUND` and `409 LAST_OWNER` on `PATCH /v1/orgs/{orgId}/members/{userId}`; `404 MEMBER_NOT_FOUND`, `409 CANNOT_REMOVE_SELF` and `409 LAST_OWNER` on `DELETE` of the same path; `409 LAST_OWNER` on `POST /v1/orgs/{orgId}/leave` | Backend contract | F3 (optional: F3 follows backend TRD 9.5) | The backend returns them (F3 Q1) |
-| BC-12 | Done in backend TRD 0.3.28 §9.2 and PRD 0.4.1; backend change order 2, PR 3 writes the rule into every `nickname` description in OpenAPI: a nickname shows only with at least two visible characters (8.11), and apps refuse a shorter one | Backend docs and contract | F3 | Every app (web, mobile) must agree on the rule (F3 Q6) |
+| BC-09 | Done in CO2 PR 2. OpenAPI omits 404 for operations without path variables, including `GET /v1/me`. | Backend contract | F2 | The generic `404 NOT_FOUND` applies only to unknown routes (F2 Q18). |
+| BC-10 | Done in CO2 PR 1. OpenAPI lists `409 SLUG_TAKEN` on `PATCH /v1/orgs/{orgId}` and alongside `IDEMPOTENCY_KEY_IN_USE` on `POST /v1/orgs`. | Backend contract | F2 | The app can explain when a short name is already in use. |
+| BC-11 | Done in CO2 PR 1. OpenAPI lists `404 MEMBER_NOT_FOUND` and `409 LAST_OWNER` for both `PATCH` and `DELETE` on `/v1/orgs/{orgId}/members/{userId}`. It also lists `409 CANNOT_REMOVE_SELF` for `DELETE` and `409 LAST_OWNER` for `POST /v1/orgs/{orgId}/leave`. | Backend contract | F3 | The app can explain why a role change, removal or leave request failed (F3 Q1). |
+| BC-12 | Done in CO2 PR 3. Every OpenAPI `nickname` description follows backend TRD 0.3.28 §9.2 and PRD 0.4.1. Apps reject nonempty nicknames with fewer than two visible characters and show `@username` when a nickname is missing or too short (§8.11). | Backend docs and contract | F3 | Web and mobile apps must show the same name (F3 Q6). |
 
 ---
 

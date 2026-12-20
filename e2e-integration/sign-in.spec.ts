@@ -7,7 +7,7 @@ import {
   signInOnKeycloak,
 } from './support/keycloak';
 import { displayNameOf, profileOf } from './support/backend';
-test('ID-03: Mehmet signs in on the real Keycloak page and sees his display name', async ({
+test('ID-03: Mehmet signs in on the real Keycloak page and sees his organization username', async ({
   page,
   t,
   request,
@@ -17,7 +17,8 @@ test('ID-03: Mehmet signs in on the real Keycloak page and sees his display name
   await signInOnKeycloak(page, t, 'mehmet@acme.test');
 
   await expect(page.getByRole('heading', { level: 1, name: 'Acme Design' })).toBeVisible();
-  await expect(page.getByText(expected, { exact: true })).toBeVisible();
+  await expect(page.getByText(expected, { exact: true })).toHaveCount(0);
+  await expect(page.getByText('@mehmet', { exact: true })).toBeVisible();
   expect(new URL(page.url()).search + new URL(page.url()).hash).toBe('');
   await expectNoA11yViolations(page);
 });

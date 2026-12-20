@@ -19,7 +19,9 @@ export type MyMembership = Strict<Schemas['MyMembershipResponse']>;
 export type MyOrganization = Strict<Schemas['MyOrganizationResponse']>;
 export type Organization = Strict<Schemas['OrganizationResponse']>;
 /** `details` is omitted for callers without MEMBER_DETAILS_READ (backend TRD 9.2). */
-export type Member = Strict<Schemas['MemberResponse'], 'details'>;
+export type Member = Strict<Omit<Schemas['MemberResponse'], 'details'>> & {
+  readonly details?: MemberDetails;
+};
 export type MemberDetails = Strict<Schemas['MemberDetailsResponse']>;
 export type Person = Strict<Schemas['PersonResponse']>;
 export type Conversation = Strict<Schemas['ConversationResponse']>;
@@ -37,4 +39,14 @@ export type ConversationKind = Conversation['kind'];
 export interface CursorPage<T> {
   readonly items: readonly T[];
   readonly nextCursor: string | null;
+}
+
+export type MemberStatus = MemberDetails['status'];
+export type MemberNames = Strict<Schemas['MemberNamesResponse']>;
+export type InvitationStatus = Invitation['status'];
+export type InviteRole = Schemas['InviteRequest']['role'];
+export type InvitationResultItem = Strict<Schemas['InvitationResultItem']>;
+export interface InviteResult {
+  readonly role: InviteRole;
+  readonly items: readonly InvitationResultItem[];
 }

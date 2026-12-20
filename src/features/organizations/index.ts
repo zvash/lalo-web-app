@@ -13,3 +13,5 @@ export { OrgList } from './ui/OrgList';
 export { OrgSwitcher } from './ui/OrgSwitcher';
 export { CreateOrganizationForm } from './ui/CreateOrganizationForm';
 export { OrgSettingsForm } from './ui/OrgSettingsForm';
+
+export { can, removeAction, type OrgAction } from './model/permissions';

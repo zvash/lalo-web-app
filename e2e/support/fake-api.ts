@@ -1,3 +1,6 @@
+import { FakeInvitations } from './fake-invitations';
+import { FakeMembers } from './fake-members';
+import { ME_ID } from './people';
 import type { BrowserContext, Route } from '@playwright/test';
 
 export type Role = 'OWNER' | 'ADMIN' | 'MEMBER';
@@ -7,6 +10,8 @@ export interface FakeOrg {
   slug: string;
   description: string | null;
   role: Role;
+  username: string;
+  nickname: string | null;
   createdAt: string;
   joinedAt: string;
 }
@@ -16,6 +21,8 @@ export const ACME: Readonly<FakeOrg> = {
   slug: 'acme-design',
   description: null,
   role: 'OWNER',
+  username: 'mehmet',
+  nickname: null,
   createdAt: '2026-12-01T09:00:00Z',
   joinedAt: '2026-12-01T09:00:00Z',
 };
@@ -25,6 +32,8 @@ export const GLOBEX: Readonly<FakeOrg> = {
   slug: 'globex',
   description: 'Second team',
   role: 'MEMBER',
+  username: 'mehmet',
+  nickname: null,
   createdAt: '2026-12-02T09:00:00Z',
   joinedAt: '2026-12-02T09:00:00Z',
 };
@@ -62,9 +71,17 @@ export class FakeApi {
   readonly mePatches: unknown[] = [];
   readonly #stored = new Map<string, { body: string; org: FakeOrg }>();
 
+  readonly members = new FakeMembers(this.removedFrom);
+  readonly invitations = new FakeInvitations(this.members, () => this.orgs);
+  setMyRole(id: string, role: Role) {
+    const org = this.orgs.find((o) => o.id === id);
+    const me = this.members.list.find((m) => m.userId === ME_ID);
+    if (!org || !me) throw new Error('Missing fixture');
+    org.role = me.role = role;
+  }
   constructor() {
     this.profile = {
-      userId: '00000000-0000-4000-8000-100000000004',
+      userId: ME_ID,
       email: 'mehmet@acme.test',
       fullName: 'Mehmet Test',
       displayName: 'Mehmet',
@@ -74,6 +91,7 @@ export class FakeApi {
   }
 
   async install(context: BrowserContext): Promise<void> {
+    await context.route('**/v1/invitations/**', (route) => this.invitations.token(route));
     await context.route('**/v1/me', (route) => this.#me(route));
     await context.route(
       (url) => url.pathname === '/v1/orgs' || url.pathname.startsWith('/v1/orgs/'),
@@ -125,11 +143,13 @@ export class FakeApi {
   #meBody() {
     return {
       ...this.profile,
-      memberships: this.#visible().map(({ id, name, slug, role }) => ({
+      memberships: this.#visible().map(({ id, name, slug, role, username, nickname }) => ({
         orgId: id,
         name,
         slug,
         role,
+        username,
+        nickname,
       })),
     };
   }
@@ -137,7 +157,7 @@ export class FakeApi {
   async #orgs(route: Route): Promise<void> {
     const request = route.request();
     const url = new URL(request.url());
-    const orgId = url.pathname.split('/')[3]; // /v1/orgs/{orgId}
+    const [, , , orgId, ...rest] = url.pathname.split('/'); // /v1/orgs/{orgId}
     if (orgId === undefined) {
       if (request.method() === 'GET') return this.#list(route, url);
       if (request.method() === 'POST') return this.#create(route);
@@ -147,6 +167,10 @@ export class FakeApi {
       const org = this.orgs.find((candidate) => candidate.id === orgId);
       if (org === undefined)
         return this.#problem(route, { status: 404, code: 'ORGANIZATION_NOT_FOUND' });
+      if (rest[0] === 'members' || rest[0] === 'leave')
+        return this.members.handle(route, org, rest);
+      if (rest[0] === 'invitations') return this.invitations.handle(route, org, rest);
+      if (rest.length) return route.fallback();
       if (request.method() === 'GET') return route.fulfill({ json: detail(org) });
       if (request.method() === 'PATCH') return this.#patch(route, org);
     }
@@ -194,6 +218,8 @@ export class FakeApi {
         slug,
         description,
         role: 'OWNER',
+        username: 'mehmet',
+        nickname: null,
         createdAt: now,
         joinedAt: now,
       };
@@ -245,8 +271,8 @@ export class FakeApi {
   }
 }
 
-function detail({ id, name, slug, description, role, createdAt }: FakeOrg) {
-  return { id, name, slug, description, role, createdAt };
+function detail({ id, name, slug, description, role, username, nickname, createdAt }: FakeOrg) {
+  return { id, name, slug, description, role, username, nickname, createdAt };
 }
 
 function parsePatch(body: unknown) {

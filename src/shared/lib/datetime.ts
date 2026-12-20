@@ -24,3 +24,26 @@ export function createDayFormatter(timeZone?: string): (iso: string) => string {
   });
   return (iso) => format.format(new Date(iso));
 }
+
+/** "1 December 2026" for join dates and expiry in lists. */
+export function createDateFormatter(timeZone?: string): (iso: string) => string {
+  const format = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    ...(timeZone ? { timeZone } : {}),
+  });
+  return (iso) => format.format(new Date(iso));
+}
+/** "27 December 2026 at 10:00" for the invitation expiry on /invite. */
+export function createDateTimeFormatter(timeZone?: string): (iso: string) => string {
+  const format = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    ...(timeZone ? { timeZone } : {}),
+  });
+  return (iso) => format.format(new Date(iso));
+}

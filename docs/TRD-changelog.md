@@ -3,6 +3,17 @@
 Add one entry for every change to [`TRD.md`](TRD.md), newest first. Give the version, the date, the
 sections that changed, the reason, and any effect on code that already exists.
 
+## 0.4.2 — 20 December 2026
+
+Sections 1.3 and 11 record completion of BC-09 through BC-12 and the CO2 contract sync.
+Section 7.9 clarifies that a 404 from `GET /v1/me` is unexpected. The updated OpenAPI copy and
+regenerated TypeScript types leave the running app unchanged.
+
+## 0.4.1 — 20 December 2026
+
+Section 1.3 records the CO1 contract used by F3 and the status of CO2 at milestone close.
+This documentation update has no effect on the running app.
+
 ## 0.4.0 — 20 December 2026
 
 **Members and invitations: the F3 answers** ([F3 plan](plans/f3_prs.md#8-open-questions), Q1–Q19, recorded during

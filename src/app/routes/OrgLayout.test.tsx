@@ -16,7 +16,17 @@ afterEach(() => {
   forgetLastOrg(orgId);
 });
 it('USR-04: remembers the organization after loading it once', async () => {
-  const fetch = vi.fn(() => Promise.resolve(Response.json({ id: orgId, name: 'Acme' })));
+  const fetch = vi.fn(() =>
+    Promise.resolve(
+      Response.json({
+        id: orgId,
+        name: 'Acme',
+        username: 'mehmet',
+        nickname: null,
+        role: 'MEMBER',
+      }),
+    ),
+  );
   const { wrapper, queryClient } = withQuery(fetch);
   queryClient.setQueryData(queryKeys.me(), { userId, displayName: 'Test' });
   show(wrapper, orgId);
@@ -55,7 +65,15 @@ it('TRD 8.9: a sidebar error leaves the main pane working', async () => {
   });
   try {
     const { wrapper, queryClient } = withQuery(() =>
-      Promise.resolve(Response.json({ id: orgId, name: 'Acme' })),
+      Promise.resolve(
+        Response.json({
+          id: orgId,
+          name: 'Acme',
+          username: 'mehmet',
+          nickname: null,
+          role: 'MEMBER',
+        }),
+      ),
     );
     queryClient.setQueryData(queryKeys.me(), { userId, displayName: 'Test' });
     show(wrapper, orgId);

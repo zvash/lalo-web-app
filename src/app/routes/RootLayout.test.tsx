@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { createStorageHub } from '@/test/fakes/memory-storage';
 import { FakeLocks } from '@/test/fakes/fake-locks';
 import { FakeOidcProtocol } from '@/test/fakes/fake-oidc-protocol';
-import { sessionStore } from '@/shared/lib/storage';
+import { localStore, sessionStore } from '@/shared/lib/storage';
 import { AuthSession, AuthSessionProvider } from '@/features/auth';
 import { initI18n } from '@/shared/i18n';
 import { parseRuntimeConfig, RuntimeConfigProvider } from '@/shared/config';
@@ -19,6 +19,7 @@ it('ID-03: gates protected routes and keeps the callback available after session
     protocol,
     tokens: hub.tab(),
     locks: new FakeLocks(),
+    invites: localStore,
     reauth: sessionStore,
     signedOutPath: '/signed-out',
     browser: {

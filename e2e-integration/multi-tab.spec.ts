@@ -1,17 +1,15 @@
 import { test, expect } from '../e2e/support/fixtures';
-import { displayNameOf } from './support/backend';
 import { signInOnKeycloak } from './support/keycloak';
 
 test('ID-03: with the real Keycloak, two tabs refresh once and both keep working', async ({
   page,
   context,
   t,
-  request,
   guardPage,
   expectNoA11yViolations,
 }) => {
   const email = 'mehmet@acme.test';
-  const name = await displayNameOf(request, email);
+  const name = '@mehmet';
   let count = 0;
   context.on('request', (req) => {
     if (
