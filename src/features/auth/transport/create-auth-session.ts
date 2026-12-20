@@ -18,6 +18,7 @@ export function createBrowserAuthSession(config: RuntimeConfig): AuthSession {
       },
       watch: (listener) => localStore.watch(StorageKeys.authTokenSet, listener),
     },
+    invites: localStore,
     reauth: sessionStore,
     browser: createBrowserPort(),
     signedOutPath: config.oidc.postLogoutRedirectPath,

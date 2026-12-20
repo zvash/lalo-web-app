@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { sessionStore, StorageKeys } from '@/shared/lib/storage';
+import { localStore, StorageKeys } from '@/shared/lib/storage';
 import {
+  captureAtStart,
   captureInviteFragment,
   clearPendingInvite,
   PENDING_INVITE_TTL_MS,
@@ -14,14 +15,14 @@ function browserEnv(now = 1_000): CaptureEnvironment {
   return {
     location: window.location,
     history: window.history,
-    store: sessionStore,
+    store: localStore,
     now: () => now,
   };
 }
 
 describe('invitation fragment capture (TRD 10.5)', () => {
   beforeEach(() => {
-    window.sessionStorage.clear();
+    window.localStorage.clear();
     window.history.replaceState(null, '', '/');
   });
 
@@ -48,7 +49,7 @@ describe('invitation fragment capture (TRD 10.5)', () => {
     const result = captureInviteFragment(browserEnv());
     expect(result.kind).toBe('invalid');
     expect(window.location.hash).toBe('');
-    expect(window.sessionStorage.getItem(StorageKeys.pendingInvite)).toBeNull();
+    expect(window.localStorage.getItem(StorageKeys.pendingInvite)).toBeNull();
   });
 
   it('ignores fragments on other pages', () => {
@@ -62,7 +63,7 @@ describe('invitation fragment capture (TRD 10.5)', () => {
     captureInviteFragment(browserEnv(1_000));
     expect(readPendingInvite(browserEnv(1_000 + PENDING_INVITE_TTL_MS))).toBe(TOKEN);
     expect(readPendingInvite(browserEnv(1_001 + PENDING_INVITE_TTL_MS))).toBeNull();
-    expect(window.sessionStorage.getItem(StorageKeys.pendingInvite)).toBeNull();
+    expect(window.localStorage.getItem(StorageKeys.pendingInvite)).toBeNull();
   });
 
   it('clears the token after use', () => {
@@ -71,4 +72,16 @@ describe('invitation fragment capture (TRD 10.5)', () => {
     clearPendingInvite(browserEnv());
     expect(readPendingInvite(browserEnv())).toBeNull();
   });
+});
+
+it('ORG-05: boot keeps a fresh invitation and drops expired or damaged data', () => {
+  window.history.replaceState(null, '', '/invite#' + TOKEN);
+  captureAtStart(browserEnv());
+  captureAtStart(browserEnv(2000));
+  expect(readPendingInvite(browserEnv())).toBe(TOKEN);
+  captureAtStart(browserEnv(2000 + PENDING_INVITE_TTL_MS));
+  expect(localStore.get(StorageKeys.pendingInvite)).toBeNull();
+  localStore.set(StorageKeys.pendingInvite, '{');
+  captureAtStart(browserEnv());
+  expect(localStore.get(StorageKeys.pendingInvite)).toBeNull();
 });

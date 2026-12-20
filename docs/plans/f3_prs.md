@@ -1,6 +1,6 @@
 # Milestone F3 — Members and invitations: PR plan
 
-Status: **In progress · PR 00 complete** — the owner answered Q1–Q19 in [section 8](#8-open-questions) on 20 December 2026 ·
+Status: **In progress · PR 01 complete** — the owner answered Q1–Q19 in [section 8](#8-open-questions) on 20 December 2026 ·
 Written 20 December 2026 for frontend TRD 0.3.1, backend TRD 0.3.27 and backend PRD 0.4 · Revised the same day for the
 answers (frontend TRD 0.4.0, backend TRD 0.3.28, backend PRD 0.4.1): new Step 1.4 (Q5); sections 1, 2 and 4 and Steps
 0.1, 1.1, 3.2, 4.2, 4.4, 5.1, 6.2, 6.3, 7.2, 8.1, 8.4, 11.2, 11.3, 12.1, 12.2 and 12.4 changed (Q5, Q6, Q11); Step 6.4
@@ -662,7 +662,7 @@ can start after PR 04, beside PRs 06–08.
 | PR | Title | Main files | Est. lines | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
 | 00 | Contract sync | `contracts/**`, generated types, `shared/api/models.ts`, `OrgSettingsForm.test.tsx`, `e2e/support/fake-api.ts` | 60 + generated | — | Done |
-| 01 | Decisions check, keys, error codes, write rules, the pending token in local storage | the guide's F3 row, `shared/api/{query-keys,problem}.ts` (+ tests), `shared/api/retry-policy.test.ts`, `en.json`, `app/boot/{invite-fragment-guard,capture-invite-fragment}.ts` (+ test), `features/auth/{model/auth-session,transport/create-auth-session}.ts` (+ test), `e2e/invite-fragment.spec.ts` | 220 | 00 | Not started |
+| 01 | Decisions check, keys, error codes, write rules, the pending token in local storage | the guide's F3 row, `shared/api/{query-keys,problem}.ts` (+ tests), `shared/api/retry-policy.test.ts`, `en.json`, `app/boot/{invite-fragment-guard,capture-invite-fragment}.ts` (+ test), `features/auth/{model/auth-session,transport/create-auth-session}.ts` (+ test), `e2e/invite-fragment.spec.ts` | 220 | 00 | Done |
 | 02 | The Dialog primitive | `shared/ui/{Dialog,ConfirmDialog}.tsx` (+ tests), `src/test/setup.ts`, `app/routes/ShellPreviewPage.tsx`, `e2e/shared/dialog.spec.ts` | 380 | 01 | Not started |
 | 03 | Names inside an organization | `shared/api/{people,pages}.ts` (+ tests), `features/members/{model/member-label,ui/MemberName,ui/use-person,index}`, `features/organizations/api/queries.ts` | 380 | 01 | Not started |
 | 04 | Permissions and the members API | `features/organizations/model/permissions.ts`, `OrgSettingsForm.tsx`, `shared/lib/text.ts`, `slug.ts`, `features/members/{model/own-names,api/*}` | 420 | 03 | Not started |
@@ -4336,7 +4336,24 @@ Synced the backend contracts and generated types. Memberships now carry username
 | bundle-size | passed | 0.1 |
 | e2e | passed | 13.1 |
 
-### PR 01 — not started
+### PR 01 — Done
+
+Checked the recorded decisions. Added keys for finding related cached data, error texts, date formatting and retry tests. Pending invitations now survive a new tab and clear on expiry at startup or sign-out. The cross-tab Chromium test passed.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | --- |
+| format | passed | 1.2 |
+| typecheck | passed | 2.0 |
+| lint | passed | 5.6 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.3 |
+| unit-tests | passed | 5.1 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 8.4 |
 
 ### PR 02 — not started
 

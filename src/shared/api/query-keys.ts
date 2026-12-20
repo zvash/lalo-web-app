@@ -9,6 +9,10 @@
 type Params = Readonly<Record<string, string | number | boolean | null | undefined>>;
 
 export const queryKeys = {
+  /** Every filter of the member list: `members(orgId, filter)` starts with it. */
+  membersAll: (orgId: string) => ['org', orgId, 'members'] as const,
+  invitationsAll: (orgId: string) => ['org', orgId, 'invitations'] as const,
+
   me: () => ['me'] as const,
   orgs: () => ['orgs'] as const,
   org: (orgId: string) => ['org', orgId] as const,
@@ -31,6 +35,16 @@ export const queryKeys = {
 
 /** Mutation keys. The access-loss handler reads the organization from them (TRD 7.9). */
 export const mutationKeys = {
+  updateOwnNames: (orgId: string) => ['org', orgId, 'names', 'update'] as const,
+  changeRole: (orgId: string) => ['org', orgId, 'role', 'update'] as const,
+  removeMember: (orgId: string) => ['org', orgId, 'member', 'remove'] as const,
+  leaveOrg: (orgId: string) => ['org', orgId, 'leave'] as const,
+  invite: (orgId: string) => ['org', orgId, 'invitations', 'create'] as const,
+  resendInvitation: (orgId: string) => ['org', orgId, 'invitations', 'resend'] as const,
+  revokeInvitation: (orgId: string) => ['org', orgId, 'invitations', 'revoke'] as const,
+  /** Not an organization key (the person is not a member yet) and never the token (TRD 7.4, D9). */
+  acceptInvitation: () => ['invitation', 'accept'] as const,
+
   updateMe: () => ['me', 'update'] as const,
   createOrg: () => ['orgs', 'create'] as const,
   updateOrg: (orgId: string) => ['org', orgId, 'update'] as const,

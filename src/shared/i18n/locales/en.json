@@ -157,6 +157,21 @@
     },
     "timeZone": {
       "INVALID_FORMAT": "Choose a time zone from the list."
+    },
+    "username": {
+      "SIZE": "Use 3 to 32 characters.",
+      "PATTERN": "Use lowercase English letters and digits. Put a dot, hyphen or underscore only between them, for example sara.k",
+      "USERNAME_TAKEN": "This username is already in use. Try another one."
+    },
+    "nickname": {
+      "SIZE": "Use 2 to 100 characters, or leave it empty.",
+      "PATTERN": "Write the nickname on one line.",
+      "VISIBLE": "Use at least 2 visible characters, or leave it empty."
+    },
+    "emails": {
+      "NOT_BLANK": "Enter at least one email address.",
+      "SIZE": "Invite at most 50 people at a time.",
+      "INVALID_FORMAT": "Check these addresses: {{addresses}}"
     }
   },
   "fieldFallback": "Check this value.",
@@ -172,7 +187,8 @@
   },
   "access": {
     "lost": "You are no longer a member of <name>{{org}}</name>.",
-    "gone": "<name>{{org}}</name> is not available any more."
+    "gone": "<name>{{org}}</name> is not available any more.",
+    "left": "You left <name>{{org}}</name>."
   },
   "orgs": {
     "title": "Your organizations",

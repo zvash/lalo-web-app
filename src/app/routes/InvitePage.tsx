@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { sessionStore } from '@/shared/lib/storage';
+import { localStore } from '@/shared/lib/storage';
 import { readPendingInvite } from '../boot/capture-invite-fragment';
 import { initialInviteCapture } from '../boot/invite-fragment-guard';
 
@@ -14,7 +14,7 @@ export function InvitePage() {
   // Read once, when the page opens (the token does not change while the page is open).
   const [state] = useState(() => {
     if (initialInviteCapture.kind === 'invalid') return 'invalid' as const;
-    const token = readPendingInvite({ store: sessionStore, now: () => Date.now() });
+    const token = readPendingInvite({ store: localStore, now: () => Date.now() });
     return token === null ? ('missing' as const) : ('found' as const);
   });
 

@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createDayFormatter, createTimeFormatter } from './datetime';
+import {
+  createDateFormatter,
+  createDateTimeFormatter,
+  createDayFormatter,
+  createTimeFormatter,
+} from './datetime';
 
 describe('date and time display', () => {
   it('shows UTC times in the profile time zone', () => {
@@ -20,4 +25,10 @@ describe('date and time display', () => {
   it('formats calendar days', () => {
     expect(createDayFormatter('UTC')('2026-12-16T09:30:00Z')).toBe('Wednesday, December 16, 2026');
   });
+});
+
+it('TRD 7.11: shows the local calendar date in English', () => {
+  const iso = '2026-11-30T22:00:00Z';
+  expect(createDateFormatter('Asia/Tehran')(iso)).toBe('December 1, 2026');
+  expect(createDateTimeFormatter('Asia/Tehran')(iso)).toContain('01:30 AM');
 });

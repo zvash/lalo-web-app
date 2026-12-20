@@ -12,7 +12,7 @@ import { StorageKeys, type KeyValueStore } from '@/shared/lib/storage';
  * 2. It reads the token from `location.hash` and removes the fragment at once with
  *    `history.replaceState`, so the token is not in the address bar, in browser history
  *    or in any later navigation.
- * 3. It keeps the token in session storage (this tab only) for at most 30 minutes, long
+ * 3. It keeps the token in local storage (all tabs) for at most 30 minutes, long
  *    enough to sign up, verify the email address and come back.
  *
  * The token later travels only in the path of two API calls (backend TRD 9.2), which the
@@ -78,4 +78,11 @@ export function readPendingInvite(env: Pick<CaptureEnvironment, 'store' | 'now'>
 /** Call after the invitation was accepted or rejected for good. */
 export function clearPendingInvite(env: Pick<CaptureEnvironment, 'store'>): void {
   env.store.remove(StorageKeys.pendingInvite);
+}
+
+/** The boot step (TRD 10.5): capture a fragment, or drop an expired pending token (Q5: local storage outlives the tab). */
+export function captureAtStart(env: CaptureEnvironment): InviteCapture {
+  const capture = captureInviteFragment(env);
+  if (capture.kind === 'none') readPendingInvite(env); // removes a value older than 30 minutes; keeps a fresh one
+  return capture;
 }

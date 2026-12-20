@@ -44,3 +44,12 @@ test.describe('invitation link (ORG-05, ORG-06)', () => {
     expect(new URL(page.url()).hash).toBe('');
   });
 });
+
+test('ORG-05: another tab can finish the invitation', async ({ page, context, t }) => {
+  await page.goto('/invite#' + TOKEN);
+  await expect(page.getByRole('heading', { name: t('invite.foundTitle') })).toBeVisible();
+  const second = await context.newPage();
+  await second.goto('/invite');
+  await expect(second.getByRole('heading', { name: t('invite.foundTitle') })).toBeVisible();
+  for (const tab of [page, second]) expect(tab.url()).not.toContain(TOKEN);
+});
