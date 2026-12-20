@@ -1,4 +1,32 @@
-// src/features/timeline/api/message-changes.ts
+import { type QueryClient, useQueryClient, useMutation } from '@tanstack/react-query';
+import {
+  type Message,
+  type LaloApiClient,
+  queryKeys,
+  mutationKeys,
+  useApiClient,
+  shouldRetryIdempotentWrite,
+  writeRetryDelay,
+  checkMessage,
+  unwrapModel,
+  isApiError,
+  ErrorCodes,
+  changeOf,
+} from '@/shared/api';
+import type { Seq } from '@/shared/lib/seq';
+import {
+  type TimelineWindow,
+  findMessage,
+  applyLocalEdit,
+  applyLocalDelete,
+  restoreMessage,
+  applyMessagePatch,
+} from '../model/timeline-window';
+import { writeMessageChanged } from '@/features/conversations';
+import { fetchHistory } from './history-api';
+import { notifications } from '@/shared/lib/notifications';
+import { errorKey } from '@/shared/i18n';
+
 type Change =
   | { readonly kind: 'edit'; readonly messageId: string; readonly text: string }
   | { readonly kind: 'delete'; readonly messageId: string };
@@ -87,32 +115,3 @@ async function reloadMessage(
       (w) => w && applyMessagePatch(w, changeOf(message)),
     );
 }
-
-import { type QueryClient, useQueryClient, useMutation } from '@tanstack/react-query';
-import {
-  type Message,
-  type LaloApiClient,
-  queryKeys,
-  mutationKeys,
-  useApiClient,
-  shouldRetryIdempotentWrite,
-  writeRetryDelay,
-  checkMessage,
-  unwrapModel,
-  isApiError,
-  ErrorCodes,
-  changeOf,
-} from '@/shared/api';
-import type { Seq } from '@/shared/lib/seq';
-import {
-  type TimelineWindow,
-  findMessage,
-  applyLocalEdit,
-  applyLocalDelete,
-  restoreMessage,
-  applyMessagePatch,
-} from '../model/timeline-window';
-import { writeMessageChanged } from '@/features/conversations';
-import { fetchHistory } from './history-api';
-import { notifications } from '@/shared/lib/notifications';
-import { errorKey } from '@/shared/i18n';

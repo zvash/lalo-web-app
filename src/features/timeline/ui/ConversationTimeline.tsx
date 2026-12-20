@@ -1,4 +1,18 @@
-// src/features/timeline/ui/ConversationTimeline.tsx
+import { useState, useCallback, useMemo, useEffect, type MouseEvent, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useApiClient, queryKeys } from '@/shared/api';
+import { InlineError, ConfirmDialog } from '@/shared/ui';
+import { createTimeFormatter, createDayKey, createDayFormatter } from '@/shared/lib/datetime';
+import type { Seq } from '@/shared/lib/seq';
+import { type TimelineWindow, findMessage } from '../model/timeline-window';
+import { createRowBuilder } from '../model/timeline-rows';
+import { timelineQuery } from '../api/queries';
+import { useHistory } from '../api/history';
+import { Timeline, type ScrollTarget } from './Timeline';
+import { EditMessageDialog } from './EditMessageDialog';
+import { useMessageChange } from '../api/message-changes';
+
 export interface ConversationTimelineProps {
   readonly orgId: string;
   readonly conversationId: string;
@@ -54,12 +68,17 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
     if (jumpSeq !== null) run({ kind: 'jump', seq: jumpSeq }); // CHT-09: every change of ?seq= jumps
   }, [jumpSeq, run]);
 
+  const blocked = loading || history.isError;
+  const retryHistory = () => {
+    if (history.variables) run(history.variables);
+    else void timeline.refetch();
+  };
   const onNearStart = useCallback(() => {
-    if (!loading) run({ kind: 'older' });
-  }, [loading, run]);
+    if (!blocked) run({ kind: 'older' });
+  }, [blocked, run]);
   const onNearEnd = useCallback(() => {
-    if (!loading) run({ kind: 'newer' });
-  }, [loading, run]);
+    if (!blocked) run({ kind: 'newer' });
+  }, [blocked, run]);
   const onJumpToLatest = useCallback(() => {
     run({ kind: 'latest' });
     onLatest();
@@ -72,7 +91,6 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
     onReadableChange(readable);
   }, [readable, onReadableChange]);
 
-  // src/features/timeline/ui/ConversationTimeline.tsx — onRowAction gains two branches and two dialogs
   const queryClient = useQueryClient();
   const sectionRef = useRef<HTMLElement>(null); // passed to <Timeline sectionRef={sectionRef}>, the dialogs' focus fallback
   const change = useMessageChange(orgId, conversationId);
@@ -103,7 +121,7 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
       <InlineError
         error={error}
         onRetry={() => {
-          void timeline.refetch();
+          retryHistory();
         }}
       />
     ) : (
@@ -121,7 +139,7 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
             type="button"
             className="underline"
             onClick={() => {
-              history.reset();
+              retryHistory();
             }}
           >
             {t('common.retry')}
@@ -185,24 +203,3 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
     </>
   );
 }
-
-import { useState, useCallback, useMemo, useEffect, type MouseEvent } from 'react';
-import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
-import { useApiClient } from '@/shared/api';
-import { InlineError } from '@/shared/ui';
-import { createTimeFormatter, createDayKey, createDayFormatter } from '@/shared/lib/datetime';
-import type { Seq } from '@/shared/lib/seq';
-import { type TimelineWindow } from '../model/timeline-window';
-import { createRowBuilder } from '../model/timeline-rows';
-import { timelineQuery } from '../api/queries';
-import { useHistory } from '../api/history';
-import { Timeline, type ScrollTarget } from './Timeline';
-
-import { useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
-import { queryKeys } from '@/shared/api';
-import { ConfirmDialog } from '@/shared/ui';
-import { EditMessageDialog } from './EditMessageDialog';
-import { findMessage } from '../model/timeline-window';
-import { useMessageChange } from '../api/message-changes';

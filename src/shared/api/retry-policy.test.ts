@@ -6,6 +6,8 @@ import {
   writeRetryDelay,
   shouldRetryIdempotentWrite,
   shouldRetryIdempotentPost,
+  shouldRetrySend,
+  sendRetryDelay,
 } from './retry-policy';
 
 const error = (status: number, retryAfterMs: number | null = null) =>
@@ -75,11 +77,21 @@ it.each([
   expect(shouldRetryIdempotentWrite(0, failure)).toBe(false);
 });
 
-import { shouldRetrySend, sendRetryDelay } from './retry-policy';
 it.each([0, 408, 429, 500, 503])('CHT-07: retry %i until attempt five', (status) => {
   expect(shouldRetrySend(3, error(status))).toBe(true);
   expect(shouldRetrySend(4, error(status))).toBe(false);
 });
 it('TRD 7.7: never shorter than Retry-After', () => {
   expect(sendRetryDelay(0, error(429, 9000))).toBe(9000);
+});
+
+it('CHT-12: a permanent send error stops immediately', () => {
+  expect(shouldRetrySend(0, error(409))).toBe(false);
+});
+it('TRD 7.7: send delays double with less than 500 ms of jitter', () => {
+  for (const n of [0, 1, 2, 3]) {
+    const delay = 1000 * 2 ** n;
+    expect(sendRetryDelay(n, error(0), () => 0)).toBe(delay);
+    expect(sendRetryDelay(n, error(0), () => 0.999)).toBe(delay + 499);
+  }
 });

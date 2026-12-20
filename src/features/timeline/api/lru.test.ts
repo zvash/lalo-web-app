@@ -12,3 +12,16 @@ it('TRD 7.4: keep twenty most recently used timelines', () => {
   stop();
   client.clear();
 });
+
+it('TRD 7.4: a failed send protects an inactive window from eviction', () => {
+  const client = new QueryClient();
+  const stop = installTimelineLru(client, 2);
+  for (const id of ['a', 'b', 'c'])
+    client.setQueryData(queryKeys.timeline('o', id), {
+      pending: id === 'a' ? [{ state: 'failed' }] : [],
+    });
+  expect(client.getQueryData(queryKeys.timeline('o', 'a'))).toBeDefined();
+  expect(client.getQueryData(queryKeys.timeline('o', 'b'))).toBeUndefined();
+  stop();
+  client.clear();
+});

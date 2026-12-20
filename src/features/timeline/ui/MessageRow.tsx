@@ -1,12 +1,13 @@
-import { memo } from 'react';
+import { memo, type MouseEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MessageText } from '@/shared/content';
-import { Avatar } from '@/shared/ui';
+import { Avatar, RenderProbe } from '@/shared/ui';
 import type { TimelineMessageRow } from '../model/timeline-row';
-
-import type { MouseEventHandler } from 'react';
 import { usePerson, MemberName, initialSource, memberLabel } from '@/features/members';
-// src/features/timeline/ui/MessageRow.tsx
+import { canRetrySend } from '../model/pending';
+import { errorKeyOfCode } from '@/shared/i18n';
+import { MessageActions } from './MessageActions';
+
 export interface MessageRowProps {
   readonly orgId: string;
   readonly row: TimelineMessageRow;
@@ -105,9 +106,3 @@ export const MessageRow = memo(function MessageRow({
     </RenderProbe>
   );
 });
-
-import { canRetrySend } from '../model/pending';
-import { errorKeyOfCode } from '@/shared/i18n';
-import { MessageActions } from './MessageActions';
-
-import { RenderProbe } from '@/shared/ui';

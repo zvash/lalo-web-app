@@ -1,4 +1,22 @@
-// src/features/conversations/api/cache.ts — every conversation response goes through here
+import type { QueryClient } from '@tanstack/react-query';
+import {
+  type Conversation,
+  type Message,
+  type MessageChange,
+  queryKeys,
+  writePeople,
+} from '@/shared/api';
+import { peopleOf } from './queries';
+import {
+  type ConversationListState,
+  mergeConversation,
+  upsert,
+  applyMessageCreated,
+  applyMessageDeleted,
+  applyMessageUpdated,
+  conversationAfterMessage,
+} from '../model/conversation-list';
+
 export function writeConversation(
   client: QueryClient,
   orgId: string,
@@ -50,22 +68,3 @@ export function writeMessageChanged(
         : applyMessageUpdated(s, conversationId, change),
   );
 }
-
-import type { QueryClient } from '@tanstack/react-query';
-import {
-  type Conversation,
-  type Message,
-  type MessageChange,
-  queryKeys,
-  writePeople,
-} from '@/shared/api';
-import { peopleOf } from './queries';
-import {
-  type ConversationListState,
-  mergeConversation,
-  upsert,
-  applyMessageCreated,
-  applyMessageDeleted,
-  applyMessageUpdated,
-  conversationAfterMessage,
-} from '../model/conversation-list';

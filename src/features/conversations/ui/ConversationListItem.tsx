@@ -1,4 +1,11 @@
-// src/features/conversations/ui/ConversationListItem.tsx
+import { useTranslation } from 'react-i18next';
+import { memo } from 'react';
+import { NavLink } from 'react-router';
+import { Avatar, RenderProbe } from '@/shared/ui';
+import { type Conversation, personName } from '@/shared/api';
+import { usePerson, memberLabel, MemberName, initialSource } from '@/features/members';
+import { previewLine, type PreviewLine } from '../model/preview';
+
 /** memo (TRD 8.7): `conversation` is the cached object, which keeps its reference while unchanged (E1). */
 export const ConversationListItem = memo(function ConversationListItem({
   orgId,
@@ -21,7 +28,7 @@ export const ConversationListItem = memo(function ConversationListItem({
       <li>
         <NavLink
           to={`/o/${orgId}/c/${conversation.id}`}
-          className="flex items-center gap-2 rounded-md px-2 py-1 py-1.5 hover:bg-sidebar-active focus-visible:outline-2 aria-[current=page]:bg-sidebar-active"
+          className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-sidebar-active focus-visible:outline-2 aria-[current=page]:bg-sidebar-active"
         >
           <Avatar
             id={peerId || conversation.id}
@@ -63,13 +70,3 @@ function PreviewText({ line }: { readonly line: PreviewLine }) {
     </span>
   );
 }
-
-import { useTranslation } from 'react-i18next';
-import { memo } from 'react';
-import { NavLink } from 'react-router';
-import { Avatar } from '@/shared/ui';
-import { type Conversation, personName } from '@/shared/api';
-import { usePerson, memberLabel, MemberName, initialSource } from '@/features/members';
-import { previewLine, type PreviewLine } from '../model/preview';
-
-import { RenderProbe } from '@/shared/ui';

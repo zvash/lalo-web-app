@@ -63,3 +63,19 @@ for (const [name, status] of [
     await expectNoA11yViolations(page);
   });
 }
+test('TRD 8.2: a phone shows one conversation pane with Back', async ({
+  page,
+  context,
+  t,
+  expectNoA11yViolations,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const api = new FakeApi();
+  await api.install(context);
+  await openAcmeAs(page, api, t, 'MEMBER', '/c/' + DM_SARA);
+  await expect(page.getByTestId('sidebar')).toBeHidden();
+  await expect(page.getByTestId('timeline')).toBeVisible();
+  await expectNoA11yViolations(page);
+  await page.getByRole('link', { name: t('shell.back') }).click();
+  await expect(page.getByTestId('sidebar')).toBeVisible();
+});

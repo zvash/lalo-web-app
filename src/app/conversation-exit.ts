@@ -1,4 +1,8 @@
-// src/app/conversation-exit.ts
+import type { QueryClient } from '@tanstack/react-query';
+import { isApiError, ErrorCodes, queryKeys, conversationOfKey } from '@/shared/api';
+import { type ConversationListState, removeConversation } from '@/features/conversations';
+import type { NoticeInput } from '@/shared/lib/notifications';
+
 export interface ConversationExitDeps {
   readonly queryClient: QueryClient;
   readonly currentPath: () => string;
@@ -28,8 +32,3 @@ export function createConversationExit(deps: ConversationExitDeps) {
     deps.notify({ kind: 'error', key: 'errors.CONVERSATION_NOT_FOUND' });
   };
 }
-
-import type { QueryClient } from '@tanstack/react-query';
-import { isApiError, ErrorCodes, queryKeys, conversationOfKey } from '@/shared/api';
-import { type ConversationListState, removeConversation } from '@/features/conversations';
-import type { NoticeInput } from '@/shared/lib/notifications';

@@ -1,4 +1,30 @@
-// src/features/composer/api/send.ts
+import { useCallback, useMemo } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  type Message,
+  queryKeys,
+  mutationKeys,
+  useApiClient,
+  shouldRetrySend,
+  sendRetryDelay,
+  checkMessage,
+  unwrapModel,
+  isTransientSendError,
+  isApiError,
+  ErrorCodes,
+  markRemoved,
+} from '@/shared/api';
+import { type ClientMessageId, newClientMessageId } from '@/shared/lib/ids';
+import {
+  type TimelineWindow,
+  useHistory,
+  addPending,
+  markPending,
+  removePending,
+  applySentMessage,
+} from '@/features/timeline';
+import { writeMessageCreated } from '@/features/conversations';
+
 export interface SendVariables {
   readonly clientMessageId: ClientMessageId;
   readonly text: string;
@@ -11,6 +37,7 @@ export function useSendMessage(
   peerId: string | null,
 ) {
   const api = useApiClient();
+  const { mutateAsync: loadHistory } = useHistory(orgId, conversationId);
   const client = useQueryClient();
   // useMemo: a new key array on every render would give every callback below a new identity, and through
   // onSendAction every MessageRow would re-render (E3).
@@ -40,6 +67,10 @@ export function useSendMessage(
     // Called again for every retry WITH THE SAME VARIABLES: the same clientMessageId (CHT-07).
     mutationFn: async ({ clientMessageId, text }: SendVariables) => {
       try {
+        // A latest-page response must not overwrite the confirmation of this send.
+        if (client.getQueryData<TimelineWindow>(timelineKey)?.hasNewer)
+          await loadHistory({ kind: 'latest' });
+        if (!client.getQueryData(timelineKey)) return;
         return checkMessage(
           await unwrapModel<Message>(
             api.POST('/v1/orgs/{orgId}/conversations/{id}/messages', {
@@ -56,6 +87,7 @@ export function useSendMessage(
     },
     // These callbacks live with the mutation, so they run even after the person left the conversation (E5).
     onSuccess: async (message) => {
+      if (!message || !client.getQueryData(timelineKey)) return;
       writeMessageCreated(client, orgId, conversationId, message, meId); // list: to the top, my read position
       await applySentMessage(api, client, orgId, conversationId, message); // the next send waits for this
     },
@@ -98,29 +130,3 @@ export function useSendMessage(
   );
   return { send, retry, discard };
 }
-
-import { useCallback, useMemo } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  type Message,
-  queryKeys,
-  mutationKeys,
-  useApiClient,
-  shouldRetrySend,
-  sendRetryDelay,
-  checkMessage,
-  unwrapModel,
-  isTransientSendError,
-  isApiError,
-  ErrorCodes,
-  markRemoved,
-} from '@/shared/api';
-import { type ClientMessageId, newClientMessageId } from '@/shared/lib/ids';
-import {
-  type TimelineWindow,
-  addPending,
-  markPending,
-  removePending,
-  applySentMessage,
-} from '@/features/timeline';
-import { writeMessageCreated } from '@/features/conversations';

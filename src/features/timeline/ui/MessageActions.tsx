@@ -1,4 +1,6 @@
-// src/features/timeline/ui/MessageActions.tsx — E13: a disclosure inside the row
+import { useState, useRef, useId, type MouseEventHandler } from 'react';
+import { useTranslation } from 'react-i18next';
+
 export function MessageActions({
   messageKey,
   onAction,
@@ -66,6 +68,3 @@ export function MessageActions({
     </div>
   );
 }
-
-import { useState, useRef, useId, type MouseEventHandler } from 'react';
-import { useTranslation } from 'react-i18next';

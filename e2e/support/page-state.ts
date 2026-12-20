@@ -1,4 +1,5 @@
-// e2e/support/page-state.ts — E6: the app sees exactly what the browser would report
+import type { Page } from '@playwright/test';
+
 export async function setVisibility(page: Page, state: 'visible' | 'hidden'): Promise<void> {
   await page.evaluate((value) => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => value });
@@ -11,5 +12,3 @@ export async function startHidden(page: Page): Promise<void> {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
   });
 }
-
-import type { Page } from '@playwright/test';

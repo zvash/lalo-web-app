@@ -1,4 +1,8 @@
-// src/app/shell/use-pending-sends-guard.ts
+import { useCallback, useSyncExternalStore, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { isTimelineKey } from '@/shared/api';
+import { hasPendingSends } from '@/features/timeline';
+
 /** TRD 7.7 rule 8 (Q11): while any timeline holds unsent or failed messages, ask before the page unloads. */
 export function usePendingSendsGuard(): void {
   const client = useQueryClient();
@@ -33,8 +37,3 @@ export function usePendingSendsGuard(): void {
     };
   }, [pending]);
 }
-
-import { useCallback, useSyncExternalStore, useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { isTimelineKey } from '@/shared/api';
-import { hasPendingSends } from '@/features/timeline';

@@ -1,4 +1,5 @@
-// src/features/timeline/ui/TimelinePill.tsx
+import { useTranslation } from 'react-i18next';
+
 export function TimelinePill({
   kind,
   onClick,
@@ -18,5 +19,3 @@ export function TimelinePill({
     </button>
   );
 }
-
-import { useTranslation } from 'react-i18next';

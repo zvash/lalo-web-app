@@ -1,6 +1,8 @@
 # Milestone F4 — Direct messages over REST: PR plan
 
-Status: **ready to implement** — the owner chose the recommended option for Q1–Q25 on 21 December 2026 (Q22: OK), and
+Status: **Done** on the branch `mf4/agent` (2026-12-21), not merged.
+
+The owner chose the recommended option for Q1–Q25 on 21 December 2026 (Q22: OK), and
 frontend TRD 0.5.0, `AGENTS.md` and the guide record the answers · Written 20 December 2026 for frontend TRD 0.4.2,
 backend TRD 0.3.28 and backend PRD 0.4.1 · Revised 21 December 2026: answers and `Applied` lines in section 8, Step 0.1
 done, [section 4.8](#48-trd-edits-for-your-answers-done), work packages for one agent in
@@ -5845,7 +5847,83 @@ command or the decision that closes it.
 **Follow-ups.** Items for F5, F6, F7.
 ```
 
-<!-- Milestone summary goes here. -->
+**Status.** Done on `mf4/agent` on 2026-12-21. The branch is local and unmerged.
+
+**Read first.** Five decisions need owner review. Section 9.2 gives the alternatives and affected files.
+
+- **D-08** prevents delayed history responses from restoring removed data. Retry repeats the failed read and an edge failure waits for user action.
+- **D-07** waits for a timeline before showing the composer and finishes the move to latest before posting from older history.
+- **D-04** updates both the preview and the row after a message was deleted elsewhere.
+- **D-10** opens the correct organization explicitly and checks the unread badge and private read position in two independent sessions.
+- **D-02** groups some test cases. The table below maps all 23 deliverables to the tests that ran. Some names and test locations differ from section 7.
+
+**Open items.** None for F4. The fresh reviewer’s findings were addressed in WP6, including announcement, scroll, retry, timing and direction checks. No test was skipped.
+
+**Deliverable → test.** File names below refer to section 7 and the tests next to their source files.
+
+| Deliverable | Result | Evidence |
+| --- | --- | --- |
+| CHT-07 lost first response | Pass | send.spec.ts and send.test.ts check one row and a stable ID. |
+| CHT-07 manual Retry | Pass | send.spec.ts and send.test.ts repeat the ID after five failures. |
+| CHT-07 and TRD 7.7 order and offline | Pass | send.spec.ts holds the first write and toggles connectivity. |
+| CHT-06 and CHT-08 history order | Pass | history.spec.ts, history.test.ts and timeline-window.test.ts cover forward and backward reads. |
+| CHT-09 jump and return | Pass | history.spec.ts opens 1,234 of 5,000, returns to latest and includes an invalid parameter in the scrolling test. seq-param.test.ts checks invalid inputs. |
+| CHT-09 gap fill | Pass | gap-fill.test.ts and pending.test.ts cover both the cap and pending confirmation. |
+| CHT-10 sidebar | Pass | list.spec.ts and ConversationListItem.test.tsx check names, paging, direction, previews and counts. |
+| CHT-11 attention and debounce | Pass | read.spec.ts, page-attention.test.ts, read-gate.test.ts and use-mark-read.test.tsx cover hidden, blurred, older and live states. |
+| CHT-11 privacy | Pass | messages.spec.ts checks the real response keys and the sender’s own read position. |
+| CHT-12 inactive peer | Pass | send.spec.ts and ComposerNote.test.tsx cover removal before and during a send. |
+| CHT-14 edit | Pass | edit-delete.spec.ts and timeline-window.test.ts check the immediate edit, refusal and deletion elsewhere. |
+| CHT-15 delete | Pass | edit-delete.spec.ts, message-changes.test.ts and timeline-window.test.ts check the retained row, preview and rollback. |
+| CHT-01 start a DM | Pass | list.spec.ts checks 200, 201 and 422. mutations.test.ts and member-actions.test.ts check cache writes and eligibility. |
+| FQA-04 measured rows | Pass | history.spec.ts checks 10,000 messages, fewer than 80 rows, 50 screens and the two-pixel limit. |
+| FQA-08 deduplication | Pass | send.spec.ts combines a history read with a held send response. |
+| TRD 7.4 limits | Pass | lru.test.ts checks 20 timelines and protects unsent items. timeline-window.test.ts checks 600 messages. |
+| TRD 7.5 and 7.6 reducers | Pass | conversation-list, timeline-window, timeline-rows and pending unit tests. |
+| TRD 7.9 access loss | Pass | send.spec.ts, conversation-exit.test.ts and history.test.ts cover exit and late responses. |
+| TRD 7.7 unload warning | Pass | send.spec.ts and use-pending-sends-guard.test.tsx cover sending and failed items. |
+| TRD 8.7 renders | Pass | render-isolation.test.tsx checks both conversations and includes a positive control. |
+| TRD 7.11, 8.4 and 8.11 dates, direction and names | Pass | history.spec.ts checks a local midnight, English and Persian. list.spec.ts and edit-delete.spec.ts check names and edits. |
+| TRD 8.8 keyboard | Pass | read.spec.ts and neighbour.test.ts cover movement and boundaries. |
+| PRD flow F3 | Pass | messages.spec.ts passes against the seeded backend in separate browser contexts. |
+
+**Documents.** TRD 0.5.0, its changelog and AGENTS.md include the approved answers from WP1. No design change was needed. The guide marks F4 done and README describes DMs and the integration side effect.
+
+**Integration.** Keycloak, Mailpit, PostgreSQL, Valkey and OpenSearch were running. The backend was stopped. I ran `make run` in the backend, checked for HTTP 401 on /v1/me and ran `make seed`. The seed was complete. I ran `npm run test:integration` twice, before and after the review fixes. All 15 tests passed both times. Each run added one message to the seeded Mehmet–Ines DM. Playwright managed the web preview. I stopped both backend instances I started by PID after their runs and left the containers running. No reset or volume removal.
+
+**Commits.** WP6 is the commit containing this summary.
+
+| Commit | Subject |
+| --- | --- |
+| 12e04bf | F4 WP1: Data foundations |
+| 299c2c3 | F4 WP2: Sidebar and direct conversations |
+| ef1f5ee | F4 WP3: Virtualized conversation history |
+| 65d80aa | F4 WP4: Sending, editing and deleting |
+| e499da0 | F4 WP5: Read state, keyboard and render isolation |
+
+**Final verification.** `npm run verify` passed with 416 unit and component tests and 117 browser tests.
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '1.9'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '2.8'   │
+│ 2       │ 'lint'        │ 'passed' │ '9.1'   │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '9.3'   │
+│ 7       │ 'build'       │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '26.5'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Follow-ups.** F5 adds live events and reconnect handling. F6 shows groups in the sidebar. F7 expands editing and formatting in the composer.
+
 
 ### 9.2 Decision log
 
@@ -5936,6 +6014,42 @@ sink, logs, storage, tokens), and any `behavior` or `test` entry that changes wh
 - **Accounted for.** Done in queries.ts and checked by both profiler cases.
 - **Undo.** Restore the default in conversationsQuery.
 
+#### D-07 · WP6 · Step 9.1–9.2 · behavior · review: high
+
+- **Context.** The reviewer found two races. A draft could clear before a window existed. An older GET could overwrite a confirmed send.
+- **Options.** Disable sending throughout history or wait for the newest page inside the queue.
+- **Choice and reason.** Mount the composer when a window exists and await latest inside the scoped send before POST. The pending item is recorded first.
+- **Downstream.** WP3 timeline query exposes readiness. WP4 sends keep the same ID while waiting.
+- **Accounted for.** Done in ConversationPage, send.ts, timeline/index.ts and send.spec.ts.
+- **Undo.** Restore the concurrent operations in WP4.
+
+#### D-08 · WP6 · Step 7.1, 8.3 · behavior · review: high
+
+- **Context.** A failed edge operation could loop. Retry could lose the jump target. Late history could restore removed data.
+- **Options.** Reset error state only or retain and replay the operation.
+- **Choice and reason.** Pause edge reads on failure. Retry the original operation. Check cache identity before publishing results.
+- **Downstream.** WP3 history writes, people, jump and edge tests.
+- **Accounted for.** Done in history.ts, history-api.ts, ConversationTimeline and history tests.
+- **Undo.** Restore the WP3 history callbacks and cache writes.
+
+#### D-09 · WP6 · Step 6.2, 8.2 · behavior · review: normal
+
+- **Context.** Review found missing announcements and unwanted scrolling when a prepend trims the newest end. Long sidebars could push navigation off screen.
+- **Options.** Scroll on any own last row or only at the live end.
+- **Choice and reason.** Restrict automatic scrolling to the live end. Announce new arrivals politely and let the list scroll inside the sidebar.
+- **Downstream.** WP2 list, WP3 timeline and content tests.
+- **Accounted for.** Done in ConversationList, Timeline and browser tests.
+- **Undo.** Restore the corresponding WP2 and WP3 components.
+
+#### D-10 · WP6 · Step 13.1 · test · review: high
+
+- **Context.** The integration helper can open a picker. The prompt requires translated UI checks.
+- **Options.** Rely on the landing page or open Acme before reload.
+- **Choice and reason.** Open Acme explicitly and check the unread badge element before and after the read. Keep the response privacy assertions.
+- **Downstream.** Only the two-context integration case changes.
+- **Accounted for.** Done in messages.spec.ts. All 15 integration tests passed on the first run.
+- **Undo.** Restore the landing-page assumption in WP6.
+
 <!-- Next decision goes above this line. -->
 
 ### 9.3 Work package reports
@@ -5967,7 +6081,7 @@ repeat the run on a clean stack before the merge); the TRD and the changelog ref
 <!-- Work package reports start below this line. -->
 
 
-#### WP1 — Data foundations · done with open items · 2026-12-21 · commit "F4 WP1: Data foundations"
+#### WP1 — Data foundations · done · 2026-12-21 · commit "F4 WP1: Data foundations"
 
 **What changed and how.** Steps 0.1–4.2, 8.1 and later pure helpers. Added sequence checks, retry rules, list and timeline reducers, gap handling and stable rows. Updated preview names and moved text validation to shared code. Targeted model run passed 21 tests.
 
@@ -5994,10 +6108,10 @@ repeat the run on a clean stack before the merge); the TRD and the changelog ref
 ✔ verify passed.
 ```
 
-**Open points.** See D-02 for test grouping.
+**Open points.** D-02 coverage review completed in WP6. See section 9.1.
 
 
-#### WP2 — Sidebar and direct conversations · done with open items · 2026-12-21 · commit "F4 WP2: Sidebar and direct conversations"
+#### WP2 — Sidebar and direct conversations · done · 2026-12-21 · commit "F4 WP2: Sidebar and direct conversations"
 
 **What changed and how.** Steps 5.1, 6.1–6.4. Built the HTTP fake, sidebar queries and conversation route. The member row calls the page to open a DM. Five list browser cases passed, including a Persian preview, paging, 200, 201 and 422. Set the last fake preview to the Persian sample required by the plan.
 
@@ -6024,10 +6138,10 @@ repeat the run on a clean stack before the merge); the TRD and the changelog ref
 ✔ verify passed.
 ```
 
-**Open points.** See D-02 for test grouping.
+**Open points.** D-02 coverage review completed in WP6. See section 9.1.
 
 
-#### WP3 — Virtualized conversation history · done with open items · 2026-12-21 · commit "F4 WP3: Virtualized conversation history"
+#### WP3 — Virtualized conversation history · done · 2026-12-21 · commit "F4 WP3: Virtualized conversation history"
 
 **What changed and how.** Steps 7.1–7.3, 8.2–8.4. Added paged history, jumps, a 20-window cache and cleanup after access loss. The scroll area measures each rendered row. The cache uses a typed lookup by hash. All 14 targeted browser checks passed. Removed a redundant fallback in the WP2 Persian fixture.
 
@@ -6054,10 +6168,10 @@ repeat the run on a clean stack before the merge); the TRD and the changelog ref
 ✔ verify passed.
 ```
 
-**Open points.** See D-02 for test grouping.
+**Open points.** D-02 coverage review completed in WP6. See section 9.1.
 
 
-#### WP4 — Sending, editing and deleting · done with open items · 2026-12-21 · commit "F4 WP4: Sending, editing and deleting"
+#### WP4 — Sending, editing and deleting · done · 2026-12-21 · commit "F4 WP4: Sending, editing and deleting"
 
 **What changed and how.** Steps 9.1–9.4, 10.1–10.3. Added the send queue, pending rows, retry and discard, unload warning, and optimistic changes with rollback. Escape runs on the action buttons. The first 13 targeted cases passed and verification includes the deleted-elsewhere case.
 
@@ -6084,10 +6198,10 @@ repeat the run on a clean stack before the merge); the TRD and the changelog ref
 ✔ verify passed.
 ```
 
-**Open points.** See D-02 for test grouping.
+**Open points.** D-02 coverage review completed in WP6. See section 9.1.
 
 
-#### WP5 — Read state, keyboard and render isolation · done with open items · 2026-12-21 · commit "F4 WP5: Read state, keyboard and render isolation"
+#### WP5 — Read state, keyboard and render isolation · done · 2026-12-21 · commit "F4 WP5: Read state, keyboard and render isolation"
 
 **What changed and how.** Steps 11.1–11.4, 12.1–12.2. Added the one-second read timer, attention checks, keyboard movement, and two profiler tests. The profiler caught an extra sidebar render caused by comparing rows by index. The WP2 list now keeps reducer references. Both profiler cases and all seven read browser cases passed.
 
@@ -6114,4 +6228,34 @@ repeat the run on a clean stack before the merge); the TRD and the changelog ref
 ✔ verify passed.
 ```
 
-**Open points.** See D-02 for test grouping.
+**Open points.** D-02 coverage review completed in WP6. See section 9.1.
+
+
+#### WP6 — Integration and milestone close · done · 2026-12-21 · commit "F4 WP6: Integration and milestone close"
+
+**What changed and how.** Steps 13.1–13.2 and section 7. Ran the two-context privacy test, checked section 7, and resolved the fresh review findings in the earlier UI, history and send code. Added regression tests and grouped imports. The targeted Playwright chat run passed 37 cases. The targeted feature unit run passed 42 cases. The full integration suite passed twice. See 9.1 for the complete test map.
+
+**Downstream check.** D-02, D-04, D-07, D-08, D-09, D-10. Imports, formatting and strict types adjusted to the installed tools.
+
+**Verification.** 109 passed (109), 416 passed (416)
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '1.9'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '2.8'   │
+│ 2       │ 'lint'        │ 'passed' │ '9.1'   │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '9.3'   │
+│ 7       │ 'build'       │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '26.5'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** None.

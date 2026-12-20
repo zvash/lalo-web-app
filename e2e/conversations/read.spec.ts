@@ -3,10 +3,12 @@ import { FakeApi } from '../support/fake-api';
 import { FakeKeycloak } from '../support/fake-keycloak';
 import { openConversation } from '../support/auth-flow';
 import { DM_SARA, DM_AHMED } from '../support/chat-data';
+import { setVisibility, startHidden } from '../support/page-state';
+
 test.beforeEach(async ({ context }) => {
   await new FakeKeycloak().install(context);
 });
-import { setVisibility, startHidden } from '../support/page-state'; // e2e/conversations/read.spec.ts — the hidden-tab test
+
 test('CHT-11: a hidden tab marks nothing until it is visible again', async ({
   page,
   context,

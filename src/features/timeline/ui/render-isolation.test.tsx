@@ -20,6 +20,9 @@ import {
   openWindow,
 } from '../model/timeline-window';
 import { message } from '../model/fixtures.test-data';
+import { MessageRow } from './MessageRow';
+import { createRowBuilder } from '../model/timeline-rows';
+
 const ORG = 'org',
   ME = 'me',
   A = 'a',
@@ -73,7 +76,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   renderProbe.take();
 });
-// src/features/timeline/ui/render-isolation.test.tsx (the essentials; builders for conversations and messages at the top)
+
 function renderSidebarAndTimeline(wrapper: ComponentType<{ children: ReactNode }>, open: string) {
   return render(
     <MemoryRouter initialEntries={[`/o/${ORG}/c/${open}`]}>
@@ -137,4 +140,28 @@ it('TRD 8.7: in the open conversation only the new row and its list item render'
     expect(queryClient.isFetching()).toBe(0);
   });
   expect(renderProbe.take().sort()).toEqual([`conversation:${A}`, `message:${message.id}`].sort());
+});
+
+it('E8: the probe sees a forced re-render', () => {
+  const { wrapper } = withQuery(serveNewestPages);
+  const row = createRowBuilder()(openWindow(page(A)), {
+    meId: ME,
+    dayKey: String,
+    dayLabel: String,
+    unreadAfterSeq: null,
+  }).find((r) => r.kind === 'message');
+  if (!row) throw new Error('Missing fixture');
+  const show = () => (
+    <MessageRow
+      row={{ ...row }}
+      orgId={ORG}
+      formatTime={String}
+      highlighted={false}
+      onAction={noop}
+    />
+  );
+  const view = render(show(), { wrapper });
+  renderProbe.take();
+  view.rerender(show());
+  expect(renderProbe.take()).toEqual(['message:' + row.key]);
 });

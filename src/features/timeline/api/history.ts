@@ -1,4 +1,22 @@
-// src/features/timeline/api/history.ts
+import type { Seq } from '@/shared/lib/seq';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  queryKeys,
+  mutationKeys,
+  useApiClient,
+  queryRetryDelay,
+  shouldRetryQuery,
+} from '@/shared/api';
+import {
+  type TimelineWindow,
+  prependOlder,
+  appendNewer,
+  jumpWindow,
+  openWindow,
+  JUMP_HALF,
+} from '../model/timeline-window';
+import { fetchHistory, type Bounds } from './history-api';
+
 export type HistoryOp =
   | { readonly kind: 'older' }
   | { readonly kind: 'newer' }
@@ -20,6 +38,9 @@ export function useHistory(orgId: string, conversationId: string) {
     retry: shouldRetryQuery,
     retryDelay: queryRetryDelay,
     mutationFn: async (op: HistoryOp) => {
+      const owner = () => client.getQueryCache().find({ queryKey: key, exact: true });
+      const initial = owner();
+      if (!initial) return;
       const current = client.getQueryData<TimelineWindow>(key);
       const read = (bounds: Bounds) => fetchHistory(api, client, orgId, conversationId, bounds);
       switch (op.kind) {
@@ -27,6 +48,7 @@ export function useHistory(orgId: string, conversationId: string) {
           const first = current?.messages[0]?.seq;
           if (current === undefined || first === undefined || !current.hasOlder) return;
           const page = await read({ beforeSeq: first });
+          if (owner() !== initial) return;
           client.setQueryData<TimelineWindow>(key, (w) => w && prependOlder(w, page, first));
           return;
         }
@@ -34,6 +56,7 @@ export function useHistory(orgId: string, conversationId: string) {
           const last = current?.messages.at(-1)?.seq;
           if (current === undefined || last === undefined || !current.hasNewer) return;
           const page = await read({ afterSeq: last });
+          if (owner() !== initial) return;
           client.setQueryData<TimelineWindow>(key, (w) => w && appendNewer(w, page, last));
           return;
         }
@@ -42,11 +65,13 @@ export function useHistory(orgId: string, conversationId: string) {
             read({ beforeSeq: op.seq + 1, limit: JUMP_HALF }),
             read({ afterSeq: op.seq, limit: JUMP_HALF }),
           ]);
+          if (owner() !== initial) return;
           client.setQueryData<TimelineWindow>(key, (w) => jumpWindow(w, before, after));
           return;
         }
         case 'latest': {
           const page = await read({});
+          if (owner() !== initial) return;
           client.setQueryData<TimelineWindow>(key, (w) => openWindow(page, w));
           return;
         }
@@ -54,22 +79,3 @@ export function useHistory(orgId: string, conversationId: string) {
     },
   });
 }
-
-import type { Seq } from '@/shared/lib/seq';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  queryKeys,
-  mutationKeys,
-  useApiClient,
-  queryRetryDelay,
-  shouldRetryQuery,
-} from '@/shared/api';
-import {
-  type TimelineWindow,
-  prependOlder,
-  appendNewer,
-  jumpWindow,
-  openWindow,
-  JUMP_HALF,
-} from '../model/timeline-window';
-import { fetchHistory, type Bounds } from './history-api';

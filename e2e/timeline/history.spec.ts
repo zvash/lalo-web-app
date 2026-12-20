@@ -1,13 +1,15 @@
 import { test, expect } from '../support/fixtures';
 import { FakeApi } from '../support/fake-api';
 import { FakeKeycloak } from '../support/fake-keycloak';
-import { openConversation } from '../support/auth-flow';
+import { openConversation, openAcmeAs } from '../support/auth-flow';
 import { DM_SARA } from '../support/chat-data';
+import { overlaps, topVisibleRow } from '../support/timeline';
+import { Hold } from '../support/fake-conversations';
+
 test.beforeEach(async ({ context }) => {
   await new FakeKeycloak().install(context);
 });
-import { overlaps, topVisibleRow } from '../support/timeline';
-import { Hold } from '../support/fake-conversations'; // e2e/timeline/history.spec.ts — the two FQA-04 tests
+
 test('FQA-04: 10,000 messages keep fewer than 80 rows and never overlap after scrolling up 50 screens', async ({
   page,
   context,
@@ -105,4 +107,83 @@ test('CHT-08: scrolling up loads older pages in seq order', async ({ page, conte
     .locator('[data-seq]')
     .evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-seq'))));
   expect(ids).toEqual([...new Set(ids)].sort((a, b) => a - b));
+});
+
+test('TRD 7.11: day dividers use the profile time zone', async ({ page, context, t }) => {
+  const api = new FakeApi();
+  api.profile.timeZone = 'Asia/Tehran';
+  api.conversations.fill(DM_SARA, 4);
+  const chat = api.conversations.list.find((c) => c.id === DM_SARA);
+  chat?.messages.forEach((m, i) => {
+    m.createdAt = i === 0 ? '2026-12-15T20:20:00Z' : '2026-12-15T20:40:00Z';
+  });
+  await api.install(context);
+  await openConversation(page, api, t, DM_SARA);
+  const area = page.getByTestId('timeline');
+  for (const day of [15, 16])
+    await expect(
+      area.getByText(
+        new Intl.DateTimeFormat('en', { dateStyle: 'full', timeZone: 'UTC' }).format(
+          Date.UTC(2026, 11, day),
+        ),
+      ),
+    ).toBeVisible();
+});
+test('TRD 8.4: English and Persian messages choose direction independently', async ({
+  page,
+  context,
+  t,
+}) => {
+  const api = new FakeApi();
+  api.conversations.fill(DM_SARA, 4);
+  await api.install(context);
+  await openConversation(page, api, t, DM_SARA);
+  for (const dir of ['ltr', 'rtl'])
+    await expect(page.locator(`[data-seq] .message-body p:dir(${dir})`).first()).toBeVisible();
+});
+test('CHT-09: Retry repeats the failed jump and retains its target', async ({
+  page,
+  context,
+  t,
+  allowConsoleErrors,
+}) => {
+  allowConsoleErrors(/status of 400/);
+  const api = new FakeApi();
+  api.conversations.fill(DM_SARA, 500);
+  await api.install(context);
+  await page.route(
+    '**/messages?*beforeSeq=101*',
+    async (route) => {
+      await route.fulfill({ status: 400, json: { code: 'VALIDATION_FAILED' } });
+    },
+    { times: 1 },
+  );
+  await openAcmeAs(page, api, t, 'MEMBER', '/c/' + DM_SARA + '?seq=100');
+  await page.getByRole('button', { name: t('common.retry') }).click();
+  await expect(page.locator('[data-seq="100"][aria-current=true]')).toBeInViewport();
+});
+
+test('CHT-08: a failed edge waits for explicit Retry', async ({
+  page,
+  context,
+  t,
+  allowConsoleErrors,
+}) => {
+  allowConsoleErrors(/status of 400/);
+  const api = new FakeApi();
+  api.conversations.fill(DM_SARA, 500);
+  await api.install(context);
+  await openConversation(page, api, t, DM_SARA);
+  let calls = 0;
+  await page.route('**/messages?*beforeSeq=*', async (route) => {
+    calls++;
+    if (calls === 1) await route.fulfill({ status: 400, json: { code: 'VALIDATION_FAILED' } });
+    else await route.fallback();
+  });
+  await expect(page.locator('[data-seq="500"]')).toBeInViewport();
+  await page.getByTestId('timeline').evaluate((area) => {
+    area.scrollTop = 0;
+  });
+  await page.getByRole('button', { name: t('common.retry') }).click();
+  await expect.poll(() => calls).toBe(2);
 });

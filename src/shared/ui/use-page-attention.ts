@@ -1,4 +1,10 @@
-// src/shared/ui/use-page-attention.ts
+import {
+  type AttentionStore,
+  createAttentionStore,
+  browserAttentionSource,
+} from '@/shared/lib/page-attention';
+import { useSyncExternalStore } from 'react';
+
 let store: AttentionStore | null = null;
 const shared = (): AttentionStore => (store ??= createAttentionStore(browserAttentionSource()));
 
@@ -7,10 +13,3 @@ export function usePageAttention(): boolean {
   const s = shared();
   return useSyncExternalStore(s.subscribe, s.getSnapshot);
 }
-
-import {
-  type AttentionStore,
-  createAttentionStore,
-  browserAttentionSource,
-} from '@/shared/lib/page-attention';
-import { useSyncExternalStore } from 'react';

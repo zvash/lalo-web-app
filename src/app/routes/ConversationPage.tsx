@@ -1,4 +1,18 @@
-// src/app/routes/ConversationPage.tsx (PR 06 version; PR 08 adds the timeline, PR 09 the composer, PR 11 the read)
+import { useRef, useState, useCallback } from 'react';
+import { useParams, useSearchParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { InlineError } from '@/shared/ui';
+import { useApiClient, isApiError, ErrorCodes, personName } from '@/shared/api';
+import { isUuid } from '@/shared/lib/ids';
+import { NotFoundPage } from './NotFoundPage';
+import { ConversationHeader, conversationQuery, useMarkRead } from '@/features/conversations';
+import { useTranslation } from 'react-i18next';
+import { meQuery } from '@/features/profile';
+import { usePerson, useLabelString } from '@/features/members';
+import { ConversationTimeline, parseSeqParam, timelineQuery } from '@/features/timeline';
+import type { Seq } from '@/shared/lib/seq';
+import { Composer, ComposerNote, useSendMessage } from '@/features/composer';
+
 export function ConversationPage() {
   const { orgId = '', conversationId = '' } = useParams();
   if (!isUuid(conversationId)) return <NotFoundPage />; // no request for /c/not-an-id
@@ -7,7 +21,6 @@ export function ConversationPage() {
   return <ConversationView key={id} orgId={orgId} conversationId={id} />;
 }
 
-// src/app/routes/ConversationPage.tsx — ConversationView (PR 08 version)
 function ConversationView({
   orgId,
   conversationId,
@@ -39,8 +52,13 @@ function ConversationView({
   const name = useLabelString(peer);
   const [readable, setReadable] = useState<Seq | null>(null);
   useMarkRead(orgId, conversationId, readable);
-  // src/app/routes/ConversationPage.tsx — ConversationView additions
-  const queryClient = useQueryClient();
+
+  // Observe readiness only. ConversationTimeline owns the history request.
+  const ready = useQuery({
+    ...timelineQuery(api, orgId, conversationId),
+    enabled: false,
+    select: hasWindow,
+  }).data;
   const isDirect = detail.data?.kind === 'DIRECT';
   const peerLeft = isDirect && peer !== undefined && peer.status !== 'ACTIVE'; // Q10
   const { send, retry, discard } = useSendMessage(
@@ -49,21 +67,13 @@ function ConversationView({
     me?.userId ?? '',
     detail.data?.otherUserId ?? null,
   );
-  const { mutate: runHistory } = useHistory(orgId, conversationId);
   const onSend = useCallback(
     (text: string) => {
-      // Q6: a send while the window is away from the live end first returns to the newest messages.
-      if (
-        queryClient.getQueryData<TimelineWindow>(queryKeys.timeline(orgId, conversationId))
-          ?.hasNewer
-      ) {
-        runHistory({ kind: 'latest' });
-        onLatest();
-      }
+      if (jumpSeq !== null) onLatest();
       setUnreadAfterSeq(null); // Q12: my reply ends the "New messages" marker
       send(text);
     },
-    [queryClient, orgId, conversationId, runHistory, onLatest, send],
+    [jumpSeq, onLatest, send],
   );
   const onSendAction = useCallback(
     (action: 'retry' | 'discard', key: string) => {
@@ -97,38 +107,18 @@ function ConversationView({
         onReadableChange={setReadable}
         onSendAction={onSendAction}
       />
-      {isDirect && (
+      {ready && isDirect && (
         <div className="border-t border-line bg-surface p-3">
           <ComposerNote peerLeft={peerLeft} />
           <Composer label={t('composer.label', { name })} onSend={onSend} disabled={peerLeft} />
         </div>
-      )}{' '}
+      )}
     </>
   );
 }
-import { useRef } from 'react';
-import { useParams } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
-import { InlineError } from '@/shared/ui';
-import { useApiClient, isApiError, ErrorCodes } from '@/shared/api';
-import { isUuid } from '@/shared/lib/ids';
-import { NotFoundPage } from './NotFoundPage';
-import { ConversationHeader, conversationQuery } from '@/features/conversations';
+
 function isConversationGone(error: unknown) {
   return isApiError(error) && error.is(ErrorCodes.CONVERSATION_NOT_FOUND);
 }
-import { useState, useCallback } from 'react';
-import { useSearchParams } from 'react-router';
-import { useTranslation } from 'react-i18next';
-import { meQuery } from '@/features/profile';
-import { usePerson, useLabelString } from '@/features/members';
-import { ConversationTimeline, parseSeqParam } from '@/features/timeline';
-import { personName } from '@/shared/api';
-import type { Seq } from '@/shared/lib/seq';
 
-import { useQueryClient } from '@tanstack/react-query';
-import { queryKeys } from '@/shared/api';
-import { type TimelineWindow, useHistory } from '@/features/timeline';
-import { Composer, ComposerNote, useSendMessage } from '@/features/composer';
-
-import { useMarkRead } from '@/features/conversations';
+const hasWindow = () => true;

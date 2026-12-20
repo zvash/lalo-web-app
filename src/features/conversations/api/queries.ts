@@ -1,4 +1,22 @@
-// src/features/conversations/api/queries.ts
+import { queryOptions } from '@tanstack/react-query';
+import {
+  type LaloApiClient,
+  type Conversation,
+  unwrapPage,
+  unwrapModel,
+  checkConversation,
+  personName,
+  queryKeys,
+  writePeople,
+} from '@/shared/api';
+import {
+  type ConversationPage,
+  type ConversationListState,
+  reconcile,
+  mergeConversation,
+  upsert,
+} from '../model/conversation-list';
+
 const PAGE_SIZE = 50;
 
 export async function fetchConversations(
@@ -62,22 +80,3 @@ export function conversationQuery(api: LaloApiClient, orgId: string, conversatio
     staleTime: 30_000,
   });
 }
-
-import { queryOptions } from '@tanstack/react-query';
-import {
-  type LaloApiClient,
-  type Conversation,
-  unwrapPage,
-  unwrapModel,
-  checkConversation,
-  personName,
-  queryKeys,
-  writePeople,
-} from '@/shared/api';
-import {
-  type ConversationPage,
-  type ConversationListState,
-  reconcile,
-  mergeConversation,
-  upsert,
-} from '../model/conversation-list';

@@ -2,6 +2,7 @@ import { FakeInvitations } from './fake-invitations';
 import { FakeMembers } from './fake-members';
 import { ME_ID } from './people';
 import type { BrowserContext, Route } from '@playwright/test';
+import { FakeConversations } from './fake-conversations';
 
 export type Role = 'OWNER' | 'ADMIN' | 'MEMBER';
 export interface FakeOrg {
@@ -318,5 +319,3 @@ function parseCreate(body: unknown) {
   if (name === undefined || slug === undefined) throw new Error('Missing organization fields');
   return { name, slug, description: description ?? null };
 }
-
-import { FakeConversations } from './fake-conversations';

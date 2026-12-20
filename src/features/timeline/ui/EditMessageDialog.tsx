@@ -1,4 +1,8 @@
-// src/features/timeline/ui/EditMessageDialog.tsx — Q14
+import { useState, type RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Dialog, TextAreaField } from '@/shared/ui';
+import { prepareMessageText } from '@/shared/lib/message-text';
+
 export function EditMessageDialog({
   initialText,
   onSave,
@@ -51,8 +55,3 @@ export function EditMessageDialog({
     </Dialog>
   );
 }
-
-import { useState, type RefObject } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Dialog, TextAreaField } from '@/shared/ui';
-import { prepareMessageText } from '@/shared/lib/message-text';

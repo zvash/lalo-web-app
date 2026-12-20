@@ -3,7 +3,6 @@
 import '@/app/boot/invite-fragment-guard';
 import { initialOidcCallback } from '@/app/boot/oidc-callback-guard';
 import '@/styles/app.css';
-
 import { forgetLastOrg } from '@/features/organizations';
 import { createApiClient } from '@/shared/api';
 import { createBrowserAuthSession } from '@/features/auth';
@@ -21,6 +20,8 @@ import { removeRetiredKeys } from '@/shared/lib/storage';
 import { notifications } from '@/shared/lib/notifications';
 import { NotificationArea } from '@/shared/ui';
 import { initI18n } from '@/shared/i18n';
+import { createConversationExit } from './app/conversation-exit';
+import { installTimelineLru } from '@/features/timeline';
 
 /**
  * Boot sequence (TRD section 4.3):
@@ -98,6 +99,3 @@ async function start(): Promise<void> {
   );
 }
 void start();
-
-import { createConversationExit } from './app/conversation-exit';
-import { installTimelineLru } from '@/features/timeline';

@@ -1,4 +1,7 @@
-// src/features/timeline/api/lru.ts
+import type { Query, QueryClient } from '@tanstack/react-query';
+import { isTimelineKey } from '@/shared/api';
+import { hasPendingSends } from '../model/pending';
+
 export const MAX_TIMELINES = 20; // TRD 7.4
 
 /** E11: keep at most `max` timeline entries; evict the least recently used that no screen uses and that hold no pending send. */
@@ -28,7 +31,3 @@ export function installTimelineLru(client: QueryClient, max: number = MAX_TIMELI
     }
   });
 }
-
-import type { Query, QueryClient } from '@tanstack/react-query';
-import { isTimelineKey } from '@/shared/api';
-import { hasPendingSends } from '../model/pending';

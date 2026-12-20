@@ -3,10 +3,12 @@ import { FakeApi } from '../support/fake-api';
 import { FakeKeycloak } from '../support/fake-keycloak';
 import { openConversation } from '../support/auth-flow';
 import { DM_SARA } from '../support/chat-data';
+import { Hold } from '../support/fake-conversations';
+
 test.beforeEach(async ({ context }) => {
   await new FakeKeycloak().install(context);
 });
-import { Hold } from '../support/fake-conversations';
+
 test('CHT-14: an edit shows at once and "(edited)" after the answer', async ({
   page,
   context,

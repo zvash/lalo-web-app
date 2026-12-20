@@ -1,4 +1,13 @@
-// src/features/conversations/ui/ConversationList.tsx
+import { useTranslation } from 'react-i18next';
+import { useId } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { InlineError } from '@/shared/ui';
+import { useApiClient } from '@/shared/api';
+import { conversationsQuery } from '../api/queries';
+import { useLoadMoreConversations } from '../api/mutations';
+import type { ConversationListState } from '../model/conversation-list';
+import { ConversationListItem } from './ConversationListItem';
+
 const selectDirect = (s: ConversationListState) => s.items.filter((c) => c.kind === 'DIRECT'); // Q1
 const selectHasMore = (s: ConversationListState) => s.nextCursor !== null;
 
@@ -18,7 +27,7 @@ export function ConversationList({
     useQuery({ ...conversationsQuery(api, orgId), select: selectHasMore }).data ?? false;
   const more = useLoadMoreConversations(orgId);
   return (
-    <section aria-labelledby={headingId} className="px-2 py-3">
+    <section aria-labelledby={headingId} className="min-h-0 overflow-y-auto px-2 py-3">
       <h2
         id={headingId}
         className="px-2 pb-1 text-xs font-semibold tracking-wide text-sidebar-ink-muted uppercase"
@@ -60,13 +69,3 @@ export function ConversationList({
     </section>
   );
 }
-
-import { useTranslation } from 'react-i18next';
-import { useId } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { InlineError } from '@/shared/ui';
-import { useApiClient } from '@/shared/api';
-import { conversationsQuery } from '../api/queries';
-import { useLoadMoreConversations } from '../api/mutations';
-import type { ConversationListState } from '../model/conversation-list';
-import { ConversationListItem } from './ConversationListItem';

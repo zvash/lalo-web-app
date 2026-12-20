@@ -1,7 +1,7 @@
-// src/features/timeline/model/timeline-window.ts (part 1)
-import type { Message, MessagePage } from '@/shared/api';
+import { type Message, type MessagePage, type MessageChange } from '@/shared/api';
 import type { ClientMessageId } from '@/shared/lib/ids';
 import { maxSeq, type Seq } from '@/shared/lib/seq';
+import type { GapFill } from './gap-fill';
 
 export const MAX_WINDOW_MESSAGES = 600; // TRD 7.4
 export const PAGE_SIZE = 50;
@@ -160,9 +160,6 @@ export function jumpWindow(
   };
 }
 
-// src/features/timeline/model/timeline-window.ts (part 2)
-import type { MessageChange } from '@/shared/api';
-
 export interface Gap {
   readonly afterSeq: Seq; // exclusive bounds, as the API takes them
   readonly beforeSeq: Seq;
@@ -222,9 +219,6 @@ export function applyMessagePatch(current: TimelineWindow, change: MessageChange
   return { ...current, messages };
 }
 
-// src/features/timeline/model/timeline-window.ts (part 3)
-import type { GapFill } from './gap-fill';
-
 /**
  * After a gap fill. `message` is the one that revealed the gap (my confirmed send, or an F5 event).
  * - filled, and the window still reaches the start of the gap: insert everything.
@@ -249,7 +243,6 @@ export function applyGapFill(
   };
 }
 
-// src/features/timeline/model/timeline-window.ts (part 4) — local changes for E7
 export function findMessage(w: TimelineWindow | undefined, id: string): Message | undefined {
   return w?.messages.find((m) => m.id === id);
 }

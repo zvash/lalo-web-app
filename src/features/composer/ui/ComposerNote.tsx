@@ -1,4 +1,7 @@
-// src/features/composer/ui/ComposerNote.tsx
+import { useSyncExternalStore } from 'react';
+import { onlineManager } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+
 const subscribe = (onChange: () => void) => onlineManager.subscribe(onChange);
 const isOnline = () => onlineManager.isOnline();
 
@@ -16,7 +19,3 @@ export function ComposerNote({ peerLeft }: { readonly peerLeft: boolean }) {
     );
   return null;
 }
-
-import { useSyncExternalStore } from 'react';
-import { onlineManager } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';

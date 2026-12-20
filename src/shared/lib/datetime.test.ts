@@ -4,6 +4,7 @@ import {
   createDateTimeFormatter,
   createDayFormatter,
   createTimeFormatter,
+  createDayKey,
 } from './datetime';
 
 describe('date and time display', () => {
@@ -31,4 +32,10 @@ it('TRD 7.11: shows the local calendar date in English', () => {
   const iso = '2026-11-30T22:00:00Z';
   expect(createDateFormatter('Asia/Tehran')(iso)).toBe('December 1, 2026');
   expect(createDateTimeFormatter('Asia/Tehran')(iso)).toContain('01:30 AM');
+});
+
+it('TRD 7.11: the day key follows the time zone', () => {
+  const at = '2026-12-15T21:00:00Z';
+  expect(createDayKey('UTC')(at)).toBe('2026-12-15');
+  expect(createDayKey('Asia/Tehran')(at)).toBe('2026-12-16');
 });

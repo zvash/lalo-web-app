@@ -12,6 +12,9 @@ import { isUuid } from '@/shared/lib/ids';
 import { FeatureErrorBoundary, InlineError } from '@/shared/ui';
 import { LoadingScreen } from './LoadingScreen';
 import { NotFoundPage } from './NotFoundPage';
+import { ConversationList } from '@/features/conversations';
+import { usePendingSendsGuard } from '../shell/use-pending-sends-guard';
+import { useConversationKeys } from '../shell/use-conversation-keys';
 
 export function OrgLayout() {
   const { orgId = '' } = useParams();
@@ -69,9 +72,3 @@ function OrgArea({ orgId }: { orgId: string }) {
     </div>
   );
 }
-
-import { ConversationList } from '@/features/conversations';
-
-import { usePendingSendsGuard } from '../shell/use-pending-sends-guard';
-
-import { useConversationKeys } from '../shell/use-conversation-keys';

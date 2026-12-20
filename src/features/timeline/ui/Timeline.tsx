@@ -1,12 +1,18 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEventHandler,
+  type RefObject,
+} from 'react';
 import { estimateRowHeight, type TimelineRow } from '../model/timeline-row';
 import { MessageRow } from './MessageRow';
-
-import { useState, type MouseEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
 import { pillKind, nextUnseen } from '../model/pill';
 import { TimelinePill } from './TimelinePill';
+
 function Divider({ text, accent }: { text: string; accent?: boolean }) {
   return (
     <div
@@ -18,7 +24,7 @@ function Divider({ text, accent }: { text: string; accent?: boolean }) {
     </div>
   );
 }
-// src/features/timeline/ui/Timeline.tsx — new props and behavior (the F0 parts stay: virtualizer options,
+
 // ResizeObserver pinning, own-message scroll). Optional props keep /dev/preview working.
 export type ScrollTarget =
   { readonly kind: 'end' } | { readonly kind: 'row'; readonly key: string };
@@ -154,14 +160,31 @@ export function Timeline({
 
   // The user's own new message: always show it.
 
+  const [previousTail, setPreviousTail] = useState(lastKey);
+  const [announcement, setAnnouncement] = useState<string | null>(null);
+  if (previousTail !== lastKey) {
+    setPreviousTail(lastKey);
+    if (
+      !hasNewer &&
+      !lastIsOwn &&
+      previousTail !== null &&
+      rows.some((row) => row.key === previousTail)
+    )
+      setAnnouncement(lastKey);
+  }
   const lastOwnKey = last?.kind === 'message' && last.isOwn ? last.key : null;
   const previousOwnKey = useRef(lastOwnKey);
   useLayoutEffect(() => {
-    if (targetKey === null && lastOwnKey !== null && lastOwnKey !== previousOwnKey.current) {
+    if (
+      !hasNewer &&
+      targetKey === null &&
+      lastOwnKey !== null &&
+      lastOwnKey !== previousOwnKey.current
+    ) {
       virtualizer.scrollToEnd();
     }
     previousOwnKey.current = lastOwnKey;
-  }, [virtualizer, lastOwnKey, targetKey]);
+  }, [virtualizer, lastOwnKey, targetKey, hasNewer]);
 
   const offset = items[0]?.start ?? 0;
   return (
@@ -213,6 +236,9 @@ export function Timeline({
           </ol>
         </div>
       </section>
+      <div aria-live="polite" className="sr-only">
+        {announcement && <span key={announcement}>{t('timeline.newMessages')}</span>}
+      </div>
       {pill !== null && (
         <TimelinePill
           kind={pill}
@@ -228,5 +254,3 @@ export function Timeline({
     </div>
   );
 }
-
-import type { RefObject } from 'react';

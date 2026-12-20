@@ -1,5 +1,7 @@
 import { it, expect } from 'vitest';
 import {
+  applyMessagePatch,
+  refreshNewest,
   openWindow,
   prependOlder,
   applyMessageCreated,
@@ -25,4 +27,22 @@ it('CHT-14: undo an optimistic edit', () => {
 });
 it('CHT-15: retain the deleted row', () => {
   expect(applyLocalDelete(w, '2', 'now').messages[0]?.text).toBeNull();
+});
+
+it('CHT-15: stale edits and rollback cannot undo a confirmed deletion', () => {
+  const deleted = applyMessagePatch(w, { id: '2', seq: 2, version: 3, deletedAt: 'now' });
+  expect(
+    applyMessagePatch(deleted, { id: '2', seq: 2, version: 2, editedAt: 'past', text: 'older' }),
+  ).toBe(deleted);
+  expect(restoreMessage(deleted, message(2))).toBe(deleted);
+  expect(refreshNewest(deleted, page(2, 3)).messages[0]?.text).toBeNull();
+});
+it('TRD 7.6: a stale older page is ignored after a jump', () => {
+  expect(prependOlder(w, page(1), 5)).toBe(w);
+});
+it('TRD 7.6: a refetch keeps an older window in place', () => {
+  const older = { ...w, hasNewer: true };
+  const fresh = refreshNewest(older, page(90));
+  expect(fresh.messages).toBe(older.messages);
+  expect(fresh.highestSeq).toBe(90);
 });

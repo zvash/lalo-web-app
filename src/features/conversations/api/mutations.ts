@@ -1,4 +1,26 @@
-// src/features/conversations/api/mutations.ts
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  type Conversation,
+  unwrapModel,
+  checkConversation,
+  queryKeys,
+  writePeople,
+  mutationKeys,
+  useApiClient,
+  shouldRetryQuery,
+  queryRetryDelay,
+  shouldRetryIdempotentWrite,
+  writeRetryDelay,
+  isApiError,
+  ErrorCodes,
+} from '@/shared/api';
+import { peopleOf, fetchConversations } from './queries';
+import { writeConversation } from './cache';
+import { type ConversationListState, appendPage } from '../model/conversation-list';
+import { errorKey } from '@/shared/i18n';
+import { notifications } from '@/shared/lib/notifications';
+import type { Seq } from '@/shared/lib/seq';
+
 /** "Show more" (Q16: a read that writes into the list entry). */
 export function useLoadMoreConversations(orgId: string) {
   const api = useApiClient();
@@ -50,27 +72,6 @@ export function useOpenDirectMutation(orgId: string) {
   });
 }
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  type Conversation,
-  unwrapModel,
-  checkConversation,
-  queryKeys,
-  writePeople,
-  mutationKeys,
-  useApiClient,
-  shouldRetryQuery,
-  queryRetryDelay,
-  shouldRetryIdempotentWrite,
-  writeRetryDelay,
-  isApiError,
-  ErrorCodes,
-} from '@/shared/api';
-import { peopleOf, fetchConversations } from './queries';
-import { writeConversation } from './cache';
-import { type ConversationListState, appendPage } from '../model/conversation-list';
-import { errorKey } from '@/shared/i18n';
-import { notifications } from '@/shared/lib/notifications';
 function accessLossCode(error: unknown) {
   return (
     isApiError(error) &&
@@ -78,7 +79,6 @@ function accessLossCode(error: unknown) {
   );
 }
 
-// src/features/conversations/api/mutations.ts — addition
 export function useMarkReadMutation(orgId: string, conversationId: string) {
   const api = useApiClient();
   const client = useQueryClient();
@@ -101,5 +101,3 @@ export function useMarkReadMutation(orgId: string, conversationId: string) {
     },
   });
 }
-
-import type { Seq } from '@/shared/lib/seq';

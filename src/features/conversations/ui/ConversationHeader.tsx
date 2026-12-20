@@ -1,4 +1,9 @@
-// src/features/conversations/ui/ConversationHeader.tsx
+import { useTranslation } from 'react-i18next';
+import type { Ref } from 'react';
+import { PaneHeader } from '@/shared/ui';
+import { type Conversation, personName } from '@/shared/api';
+import { usePerson, MemberName } from '@/features/members';
+
 export function ConversationHeader({
   orgId,
   conversation,
@@ -32,9 +37,3 @@ export function ConversationHeader({
     />
   );
 }
-
-import { useTranslation } from 'react-i18next';
-import type { Ref } from 'react';
-import { PaneHeader } from '@/shared/ui';
-import { type Conversation, personName } from '@/shared/api';
-import { usePerson, MemberName } from '@/features/members';

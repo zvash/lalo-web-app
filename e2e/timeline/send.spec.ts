@@ -1,12 +1,15 @@
 import { test, expect } from '../support/fixtures';
-import { FakeApi } from '../support/fake-api';
+import { FakeApi, ACME } from '../support/fake-api';
 import { FakeKeycloak } from '../support/fake-keycloak';
-import { openConversation } from '../support/auth-flow';
-import { DM_SARA } from '../support/chat-data';
+import { openConversation, openAcmeAs } from '../support/auth-flow';
+import { DM_SARA, DM_INES, DM_AHMED, SARA } from '../support/chat-data';
+import { Hold } from '../support/fake-conversations';
+import type { Page } from '@playwright/test';
+
 test.beforeEach(async ({ context }) => {
   await new FakeKeycloak().install(context);
 });
-import { Hold } from '../support/fake-conversations'; // e2e/timeline/send.spec.ts — the deliverable test
+
 test('CHT-07: the first attempt is lost, the retry sends the same clientMessageId and shows one row', async ({
   allowConsoleErrors,
   page,
@@ -64,8 +67,6 @@ test('CHT-07: a manual Retry after five failed attempts sends the same clientMes
   ).toHaveCount(1);
 });
 
-import { DM_INES, DM_AHMED, SARA } from '../support/chat-data';
-import type { Page } from '@playwright/test';
 async function send(page: Page, text: string) {
   await page.getByRole('textbox').click();
   await page.keyboard.type(text);
@@ -174,8 +175,7 @@ test('FQA-08: a message from the send response and from a history refetch shows 
   hold.release();
   await expect(page.getByTestId('timeline').getByText('unique message')).toHaveCount(1);
 });
-import { openAcmeAs } from '../support/auth-flow';
-import { ACME } from '../support/fake-api';
+
 test('TRD 7.9: CONVERSATION_NOT_FOUND leaves the page with a notice', async ({
   page,
   context,
@@ -188,4 +188,34 @@ test('TRD 7.9: CONVERSATION_NOT_FOUND leaves the page with a notice', async ({
   await openAcmeAs(page, api, t, 'MEMBER', '/c/0193a2c4-0000-7000-8000-00000000c099');
   await expect(page).toHaveURL(new RegExp(ACME.id + '$'));
   await expect(page.getByText(t('errors.CONVERSATION_NOT_FOUND')).first()).toBeVisible();
+});
+test('CHT-07: the composer waits for a timeline to hold the pending item', async ({
+  page,
+  context,
+  t,
+}) => {
+  const api = new FakeApi();
+  const hold = new Hold();
+  api.conversations.holdNextHistory = hold;
+  await api.install(context);
+  await openAcmeAs(page, api, t, 'MEMBER', '/c/' + DM_SARA);
+  await expect.poll(() => api.conversations.historyQueries.length).toBe(1);
+  await expect(page.locator('h1')).toContainText('Sara');
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  hold.release();
+  await expect(page.getByRole('textbox')).toBeEditable();
+});
+test('CHT-07: sending from history waits for the latest page', async ({ page, context, t }) => {
+  const api = new FakeApi();
+  api.conversations.fill(DM_SARA, 500);
+  await api.install(context);
+  await openConversation(page, api, t, DM_SARA, '?seq=100');
+  const hold = new Hold();
+  api.conversations.holdNextHistory = hold;
+  await send(page, 'from older history');
+  await expect.poll(() => api.conversations.historyQueries.length).toBeGreaterThan(2);
+  expect(api.conversations.sends).toHaveLength(0);
+  hold.release();
+  await expect(page.locator('[data-seq="501"]')).toBeInViewport();
+  await expect(page).not.toHaveURL(/seq=/);
 });

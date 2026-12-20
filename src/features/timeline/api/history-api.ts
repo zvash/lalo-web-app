@@ -1,4 +1,16 @@
-// src/features/timeline/api/history-api.ts
+import type { Seq } from '@/shared/lib/seq';
+import type { QueryClient } from '@tanstack/react-query';
+import {
+  queryKeys,
+  type LaloApiClient,
+  type MessagePage,
+  checkPage,
+  unwrapModel,
+  personName,
+  writePeople,
+} from '@/shared/api';
+import { PAGE_SIZE } from '../model/timeline-window';
+
 export interface Bounds {
   readonly beforeSeq?: Seq;
   readonly afterSeq?: Seq;
@@ -14,6 +26,11 @@ export async function fetchHistory(
   bounds: Bounds,
   signal?: AbortSignal,
 ): Promise<MessagePage> {
+  const owner = () =>
+    client
+      .getQueryCache()
+      .find({ queryKey: queryKeys.timeline(orgId, conversationId), exact: true });
+  const initial = owner();
   const page = checkPage(
     await unwrapModel<MessagePage>(
       api.GET('/v1/orgs/{orgId}/conversations/{id}/messages', {
@@ -29,18 +46,7 @@ export async function fetchHistory(
       }),
     ),
   );
-  if (!signal?.aborted) writePeople(client, orgId, page.people.map(personName));
+  if (!signal?.aborted && initial && owner() === initial)
+    writePeople(client, orgId, page.people.map(personName));
   return page;
 }
-
-import type { Seq } from '@/shared/lib/seq';
-import type { QueryClient } from '@tanstack/react-query';
-import {
-  type LaloApiClient,
-  type MessagePage,
-  checkPage,
-  unwrapModel,
-  personName,
-  writePeople,
-} from '@/shared/api';
-import { PAGE_SIZE } from '../model/timeline-window';

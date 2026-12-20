@@ -1,4 +1,9 @@
-// src/app/shell/use-conversation-keys.ts
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
+import { useEffect } from 'react';
+import { queryKeys } from '@/shared/api';
+import { type ConversationListState, neighbour } from '@/features/conversations';
+
 export function useConversationKeys(orgId: string): void {
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -25,9 +30,3 @@ export function useConversationKeys(orgId: string): void {
     };
   }, [client, navigate, orgId]);
 }
-
-import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router';
-import { useEffect } from 'react';
-import { queryKeys } from '@/shared/api';
-import { type ConversationListState, neighbour } from '@/features/conversations';

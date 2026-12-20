@@ -5,7 +5,6 @@ import { SignedOutPage } from '@/features/auth';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import type { RuntimeConfig } from '@/shared/config';
 import { RouteErrorPage } from './errors/ErrorScreens';
-
 import { ORG_HOME_ROUTE_ID } from './shell/panes';
 import { RootLayout } from './routes/RootLayout';
 

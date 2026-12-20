@@ -1,5 +1,10 @@
-// src/features/conversations/model/conversation-list.ts (part 1)
-import type { Conversation } from '@/shared/api';
+import {
+  type Conversation,
+  type Message,
+  type MessageDeletion,
+  type MessageEdit,
+  type MessagePreview,
+} from '@/shared/api';
 import { deepEqual } from '@/shared/lib/equal';
 import { compareInstants } from '@/shared/lib/instants';
 import { maxSeq, type Seq } from '@/shared/lib/seq';
@@ -133,9 +138,6 @@ export function removeConversation(
   const items = state.items.filter((c) => c.id !== conversationId);
   return items.length === state.items.length ? state : { ...state, items };
 }
-
-// src/features/conversations/model/conversation-list.ts (part 2)
-import type { Message, MessageDeletion, MessageEdit, MessagePreview } from '@/shared/api';
 
 /** The list preview of a full message. The sidebar truncates with CSS, so the whole text is kept. */
 export function previewOf(message: Message): MessagePreview {
