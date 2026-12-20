@@ -1,6 +1,6 @@
 import { InfiniteQueryObserver, QueryClient } from '@tanstack/react-query';
 import { expect, it } from 'vitest';
-import { createApiClient } from '@/shared/api';
+import { createApiClient, queryKeys, peopleQuery } from '@/shared/api';
 import { orgQuery, orgsQuery } from './queries';
 
 it('USR-04: orgsQuery follows the cursor and stops at null', async () => {
@@ -28,4 +28,20 @@ it('USR-04: orgsQuery follows the cursor and stops at null', async () => {
 });
 it('USR-04: orgQuery uses the organization key', () => {
   expect(orgQuery(createApiClient({ baseUrl: '/' }), 'a').queryKey).toEqual(['org', 'a']);
+});
+
+it('ORG-19: organization details update my names', async () => {
+  const client = new QueryClient();
+  client.setQueryData(queryKeys.me(), { userId: 'A' });
+  const api = createApiClient({
+    baseUrl: 'http://localhost',
+    fetch: () => Promise.resolve(Response.json({ username: 'ali', nickname: 'Al' })),
+  });
+  await client.query(orgQuery(api, 'o'));
+  expect((await client.query(peopleQuery('o'))).a).toEqual({
+    userId: 'a',
+    username: 'ali',
+    nickname: 'Al',
+    status: 'ACTIVE',
+  });
 });

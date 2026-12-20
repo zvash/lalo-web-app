@@ -1,6 +1,8 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import {
   queryKeys,
+  writePeople,
+  type Me,
   unwrapModel,
   unwrapPage,
   type LaloApiClient,
@@ -15,10 +17,18 @@ const FIRST_PAGE: string | null = null;
 export function orgQuery(api: LaloApiClient, orgId: string) {
   return queryOptions({
     queryKey: queryKeys.org(orgId),
-    queryFn: ({ signal }) =>
-      unwrapModel<Organization>(
+    queryFn: async ({ signal, client }) => {
+      const org = await unwrapModel<Organization>(
         api.GET('/v1/orgs/{orgId}', { params: { path: { orgId } }, signal }),
-      ),
+      );
+      // My names here are people data too (D3). ['me'] is always loaded before an organization page (SignedInGate).
+      const userId = client.getQueryData<Me>(queryKeys.me())?.userId;
+      if (!signal.aborted && userId !== undefined)
+        writePeople(client, orgId, [
+          { userId, username: org.username, nickname: org.nickname, status: 'ACTIVE' },
+        ]);
+      return org;
+    },
     staleTime: 60_000,
   });
 }

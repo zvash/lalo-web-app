@@ -244,5 +244,9 @@
     "timeZone": "Time zone",
     "useDeviceTimeZone": "Use this device's time zone",
     "saved": "Profile saved."
+  },
+  "people": {
+    "deletedUser": "Deleted user",
+    "removedMember": "Removed member"
   }
 }
