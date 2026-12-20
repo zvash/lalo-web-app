@@ -19,6 +19,7 @@ import {
   writeRetryDelay,
   type CursorPage,
   type Invitation,
+  type Organization,
   type InviteRole,
   type InviteResult,
 } from '@/shared/api';
@@ -97,5 +98,31 @@ export function useRevokeInvitationMutation(orgId: string) {
     retryDelay: writeRetryDelay,
     onSuccess: refresh, // D2: 204, and the row leaves the Pending list
     onError: onFailure(queryClient, orgId),
+  });
+}
+
+// src/features/invitations/api/mutations.ts — addition
+/** The token stays in this closure: mutation variables appear in the devtools and the mutation cache (D9). */
+export function useAcceptInvitationMutation(token: string) {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: mutationKeys.acceptInvitation(),
+    mutationFn: (body: { readonly username?: string }) =>
+      unwrapModel<Organization>(
+        api.POST('/v1/invitations/{token}/accept', {
+          params: { path: { token } },
+          body,
+          cache: 'no-store',
+          referrerPolicy: 'no-referrer',
+        }),
+      ),
+    retry: shouldRetryIdempotentWrite, // Q2: the same account gets the same 200 again
+    retryDelay: writeRetryDelay,
+    onSuccess: (org) => {
+      queryClient.setQueryData(queryKeys.org(org.id), org); // the organization opens without a GET
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me() }); // a new membership
+      void queryClient.invalidateQueries({ queryKey: queryKeys.orgs() });
+    },
   });
 }

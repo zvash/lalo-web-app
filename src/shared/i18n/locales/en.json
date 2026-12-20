@@ -11,8 +11,6 @@
     "createAccount": "Create account"
   },
   "invite": {
-    "foundTitle": "We found your invitation",
-    "foundBody": "Sign in or create an account to see and accept it.",
     "invalidTitle": "This invitation link is not valid",
     "invalidBody": "Ask the person who invited you for a new link.",
     "missingTitle": "No invitation found",
@@ -38,7 +36,18 @@
     "done": "Done",
     "results": "Invitation results",
     "address": "Address",
-    "resultLabel": "Result"
+    "resultLabel": "Result",
+    "loading": "Loading the invitation…",
+    "previewTitle": "<inviter>{{inviter}}</inviter> invited you to join <org>{{org}}</org>",
+    "expires": "The invitation works until {{date}}.",
+    "signInHint": "Sign in or create an account with the email address that got the invitation.",
+    "username": "Username (optional)",
+    "usernameHint": "Use 3 to 32 lowercase English letters and digits. You can separate them with a dot, dash or underscore. Leave it empty and we choose one. You can change it later.",
+    "join": "Join <org>{{org}}</org>",
+    "joining": "Joining…",
+    "missingSignedIn": "You are signed in. Open the link in your invitation email again to join.",
+    "signOutHint": "Sign out, then open the invitation link again and sign in with the right email address.",
+    "openLalo": "Go to your organizations"
   },
   "notFound": {
     "title": "We could not find this page",
