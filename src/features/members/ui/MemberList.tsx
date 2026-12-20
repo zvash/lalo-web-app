@@ -1,3 +1,5 @@
+import { RemoveMemberDialog } from './RemoveMemberDialog';
+import { ChangeRoleDialog } from './ChangeRoleDialog';
 import { useState, useCallback, useMemo, type MouseEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -18,7 +20,7 @@ interface MemberListProps {
   viewer: { userId: string; role: OrgRole; timeZone: string };
   fallbackFocus: RefObject<HTMLElement | null>;
 }
-export function MemberList({ orgId, orgName, viewer }: MemberListProps) {
+export function MemberList({ orgId, orgName, viewer, fallbackFocus }: MemberListProps) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const choice = statusChoice(params.get('status'), can(viewer.role, 'members.readDetails'));
@@ -36,17 +38,8 @@ export function MemberList({ orgId, orgName, viewer }: MemberListProps) {
   }, []);
 
   const own = usePerson(orgId, viewer.userId);
-  if (members.isPending) return <p aria-busy="true">{t('members.loading')}</p>;
-  if (members.isError)
-    return (
-      <InlineError
-        error={members.error}
-        onRetry={() => {
-          void members.refetch();
-        }}
-      />
-    );
-  const items = members.data.pages.flatMap((page) => page.items);
+  const items = members.data?.pages.flatMap((page) => page.items) ?? [];
+  const target = items.find((m) => m.userId === open?.userId);
   return (
     <div className="flex flex-col gap-3">
       {choice !== null && (
@@ -62,7 +55,16 @@ export function MemberList({ orgId, orgName, viewer }: MemberListProps) {
           }}
         />
       )}
-      {items.length === 0 ? (
+      {members.isPending ? (
+        <p aria-busy="true">{t('members.loading')}</p>
+      ) : members.isError ? (
+        <InlineError
+          error={members.error}
+          onRetry={() => {
+            void members.refetch();
+          }}
+        />
+      ) : items.length === 0 ? (
         <p>{t('members.empty')}</p>
       ) : (
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
@@ -75,8 +77,8 @@ export function MemberList({ orgId, orgName, viewer }: MemberListProps) {
                 member={member}
                 isSelf={actions.isSelf}
                 showDetails={choice !== null}
-                canChangeRole={false}
-                canRemove={false}
+                canChangeRole={actions.canChangeRole}
+                canRemove={actions.canRemove}
                 formatDate={formatDate}
                 onAction={onAction}
               />
@@ -102,6 +104,30 @@ export function MemberList({ orgId, orgName, viewer }: MemberListProps) {
           orgId={orgId}
           orgName={orgName}
           open={open?.kind === 'names'}
+          onClose={() => {
+            setOpen(null);
+          }}
+        />
+      )}
+      {open?.kind === 'role' && (
+        <ChangeRoleDialog
+          open
+          userId={open.userId}
+          currentRole={target?.details?.role}
+          orgId={orgId}
+          fallbackFocus={fallbackFocus}
+          onClose={() => {
+            setOpen(null);
+          }}
+        />
+      )}
+      {open?.kind === 'remove' && (
+        <RemoveMemberDialog
+          open
+          orgName={orgName}
+          userId={open.userId}
+          orgId={orgId}
+          fallbackFocus={fallbackFocus}
           onClose={() => {
             setOpen(null);
           }}

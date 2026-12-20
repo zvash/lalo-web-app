@@ -121,3 +121,41 @@ export function SelectField({
     </Frame>
   );
 }
+
+export function RadioGroupField<T extends string>(props: {
+  legend: string;
+  name: string;
+  value: T;
+  options: readonly { value: T; label: string; hint?: string }[];
+  onChange: (value: T) => void;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  return (
+    <fieldset disabled={props.disabled}>
+      <legend className="mb-2 font-medium">{props.legend}</legend>
+      {props.options.map(({ value, label, hint }) => (
+        <div key={value} className="py-1">
+          <label className="flex items-center gap-2">
+            <input
+              type="radio"
+              name={props.name}
+              value={value}
+              checked={props.value === value}
+              aria-describedby={hint ? id + value : undefined}
+              onChange={() => {
+                props.onChange(value);
+              }}
+            />
+            {label}
+          </label>
+          {hint && (
+            <p className="ms-5 text-sm text-ink-muted" id={id + value}>
+              {hint}
+            </p>
+          )}
+        </div>
+      ))}
+    </fieldset>
+  );
+}

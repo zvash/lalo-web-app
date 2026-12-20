@@ -193,7 +193,8 @@
   "access": {
     "lost": "You are no longer a member of <name>{{org}}</name>.",
     "gone": "<name>{{org}}</name> is not available any more.",
-    "left": "You left <name>{{org}}</name>."
+    "left": "You left <name>{{org}}</name>.",
+    "leftUnnamed": "You left the organization."
   },
   "orgs": {
     "title": "Your organizations",
@@ -285,6 +286,31 @@
     "changeRole": "Change role",
     "removeOf": "Remove {{name}}",
     "remove": "Remove",
-    "showMore": "Show more"
+    "showMore": "Show more",
+    "roleTitle": "Change the role of <name>{{name}}</name>",
+    "roleLegend": "Role",
+    "roleHint": {
+      "OWNER": "Can do everything, including changing roles and the short name.",
+      "ADMIN": "Can invite and remove Members and edit the organization.",
+      "MEMBER": "Can chat and see the member list."
+    },
+    "roleSave": "Save role",
+    "roleSaving": "Saving…",
+    "roleChanged": "<name>{{name}}</name> is now {{role}}.",
+    "removeTitle": "Remove <name>{{name}}</name> from <org>{{org}}</org>?",
+    "removeBody": "They lose access at once and leave all groups in this organization. Their old messages stay and show “Removed member”.",
+    "removeConfirm": "Remove",
+    "removing": "Removing…",
+    "removed": "<name>{{name}}</name> was removed.",
+    "alreadyGone": "<name>{{name}}</name> is no longer a member."
+  },
+  "leave": {
+    "title": "Leave this organization",
+    "body": "You lose access to its conversations and groups. To come back, you need a new invitation.",
+    "open": "Leave organization",
+    "confirmTitle": "Leave <org>{{org}}</org>?",
+    "confirm": "Leave",
+    "leaving": "Leaving…",
+    "confirmBody": "You will leave all groups in this organization."
   }
 }
