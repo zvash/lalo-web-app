@@ -7,6 +7,7 @@ export function ConversationPage() {
   return <ConversationView key={id} orgId={orgId} conversationId={id} />;
 }
 
+// src/app/routes/ConversationPage.tsx — ConversationView (PR 08 version)
 function ConversationView({
   orgId,
   conversationId,
@@ -14,9 +15,32 @@ function ConversationView({
   readonly orgId: string;
   readonly conversationId: string;
 }) {
+  const { t } = useTranslation();
   const api = useApiClient();
-  const heading = useRef<HTMLHeadingElement>(null);
+  const me = useQuery(meQuery(api)).data; // loaded by SignedInGate
   const detail = useQuery(conversationQuery(api, orgId, conversationId));
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [params, setParams] = useSearchParams();
+  const jumpSeq = parseSeqParam(params.get('seq'));
+  const onLatest = useCallback(() => {
+    setParams({}, { replace: true }); // Q13: "Jump to latest" removes ?seq=
+  }, [setParams]);
+
+  // Q12: freeze my read position of the moment the conversation opened (adjust state while rendering).
+  const [unreadAfterSeq, setUnreadAfterSeq] = useState<Seq | null | undefined>(undefined);
+  if (unreadAfterSeq === undefined && detail.data !== undefined)
+    setUnreadAfterSeq(detail.data.unreadCount > 0 ? detail.data.lastReadSeq : null);
+
+  const peer = usePerson(
+    orgId,
+    detail.data?.otherUserId ?? '',
+    detail.data?.otherUser ? personName(detail.data.otherUser) : undefined,
+  );
+  const name = useLabelString(peer);
+  const [, setReadable] = useState<Seq | null>(null); // PR 11 passes it to useMarkRead
+  const onSendAction = useCallback(() => undefined, []); // PR 09
+
+  if (me === undefined) return null;
   return (
     <>
       <ConversationHeader orgId={orgId} conversation={detail.data} headingRef={heading} />
@@ -28,10 +52,21 @@ function ConversationView({
           }}
         />
       )}
+      <ConversationTimeline
+        orgId={orgId}
+        conversationId={conversationId}
+        meId={me.userId}
+        timeZone={me.timeZone}
+        label={t('timeline.label', { name })}
+        jumpSeq={jumpSeq}
+        unreadAfterSeq={unreadAfterSeq ?? null}
+        onLatest={onLatest}
+        onReadableChange={setReadable}
+        onSendAction={onSendAction}
+      />
     </>
   );
 }
-
 import { useRef } from 'react';
 import { useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -43,3 +78,11 @@ import { ConversationHeader, conversationQuery } from '@/features/conversations'
 function isConversationGone(error: unknown) {
   return isApiError(error) && error.is(ErrorCodes.CONVERSATION_NOT_FOUND);
 }
+import { useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { meQuery } from '@/features/profile';
+import { usePerson, useLabelString } from '@/features/members';
+import { ConversationTimeline, parseSeqParam } from '@/features/timeline';
+import { personName } from '@/shared/api';
+import type { Seq } from '@/shared/lib/seq';

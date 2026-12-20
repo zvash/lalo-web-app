@@ -53,6 +53,7 @@ async function start(): Promise<void> {
     },
   });
 
+  installTimelineLru(queryClient);
   if (config.features.testHooks) installTestHooks(queryClient);
   const auth = createBrowserAuthSession(config);
   // TRD 7.2.5 step 2. F5 registers "stop the RealtimeClient" BEFORE this line.
@@ -74,8 +75,15 @@ async function start(): Promise<void> {
     },
     forgetLastOrg,
   });
+  const conversationExit = createConversationExit({
+    queryClient,
+    currentPath: () => router.state.location.pathname,
+    navigate: (to) => router.navigate(to, { replace: true }),
+    notify: (notice) => notifications.notify(notice),
+  });
   onApiError = (error, key) => {
     void handleAccessLoss(error, key);
+    void conversationExit(error, key);
   };
 
   root.render(
@@ -90,3 +98,6 @@ async function start(): Promise<void> {
   );
 }
 void start();
+
+import { createConversationExit } from './app/conversation-exit';
+import { installTimelineLru } from '@/features/timeline';

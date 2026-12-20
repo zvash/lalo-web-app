@@ -5998,3 +5998,33 @@ repeat the run on a clean stack before the merge); the TRD and the changelog ref
 ```
 
 **Open points.** See D-02 for test grouping.
+
+
+#### WP3 — Virtualized conversation history · done with open items · 2026-12-21 · commit "F4 WP3: Virtualized conversation history"
+
+**What changed and how.** Steps 7.1–7.3, 8.2–8.4. Added paged history, jumps, a 20-window cache and cleanup after access loss. The scroll area measures each rendered row. The cache uses a typed lookup by hash. All 14 targeted browser checks passed. Removed a redundant fallback in the WP2 Persian fixture.
+
+**Downstream check.** D-02. Imports, formatting and strict types adjusted to the installed tools.
+
+**Verification.** 99 passed (99), 391 passed (391)
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '1.6'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '2.5'   │
+│ 2       │ 'lint'        │ 'passed' │ '8.0'   │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '8.5'   │
+│ 7       │ 'build'       │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '18.3'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** See D-02 for test grouping.

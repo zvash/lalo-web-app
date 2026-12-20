@@ -79,7 +79,7 @@ export function seedChats(): FakeConversation[] {
   const ahmed = makeMessages(1, 120, [ME_ID, AHMED], '2026-12-10T08:00:00Z');
   for (const m of ahmed.slice(-3)) m.senderId = AHMED; // the last three are Ahmed's and unread
   const lastAhmed = ahmed.at(-1);
-  if (lastAhmed) lastAhmed.text = TEXTS[1] ?? null;
+  if (lastAhmed) lastAhmed.text = TEXTS[1];
   const sara = makeMessages(2, 60, [SARA, ME_ID], '2026-12-09T08:00:00Z');
   const lastSara = sara.at(-1);
   if (lastSara)
