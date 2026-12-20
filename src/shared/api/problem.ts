@@ -25,6 +25,10 @@ export interface ProblemBody {
 
 /** Codes the web app reacts to. Keep in sync with backend TRD 9.5. */
 export const ErrorCodes = {
+  // src/shared/api/problem.ts — add to ErrorCodes
+  /** 422 on POST /direct: the person is not an active member (backend TRD 9.5). */
+  NOT_ACTIVE_MEMBERS: 'NOT_ACTIVE_MEMBERS',
+
   CANNOT_REMOVE_SELF: 'CANNOT_REMOVE_SELF',
   MEMBER_NOT_FOUND: 'MEMBER_NOT_FOUND',
   LAST_OWNER: 'LAST_OWNER',

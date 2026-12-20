@@ -21,6 +21,13 @@ export function ShellPreviewPage() {
   const formatDay = useMemo(() => createDayFormatter('UTC'), []);
 
   const [open, setOpen] = useState(false);
+  // src/app/routes/ShellPreviewPage.tsx — the sample names go where real names go (TRD 8.11)
+  const PREVIEW_ORG = 'preview';
+  const queryClient = useQueryClient();
+  useState(() => {
+    writePeople(queryClient, PREVIEW_ORG, SAMPLE_PEOPLE); // a lazy initializer runs once, before the first render
+    return null;
+  });
   const [sent, setSent] = useState<TimelineMessageRow[]>([]);
   const rows = useMemo<TimelineRow[]>(
     () => [...sampleTimelineRows(SAMPLE_SIZE, formatDay), ...sent],
@@ -37,7 +44,10 @@ export function ShellPreviewPage() {
         kind: 'message',
         key: `local-${String(previous.length + 1)}`,
         senderId: SAMPLE_ME.id,
-        senderName: SAMPLE_ME.name,
+        messageId: null,
+        seq: null,
+        system: false,
+        errorCode: null,
         text,
         createdAt: new Date().toISOString(),
         edited: false,
@@ -126,6 +136,7 @@ export function ShellPreviewPage() {
           </Dialog>
         </header>
         <Timeline
+          orgId={PREVIEW_ORG}
           rows={rows}
           label={t('shell.messages', { name: activeName })}
           formatTime={formatTime}
@@ -176,3 +187,7 @@ function ConversationSection({
     </section>
   );
 }
+
+import { useQueryClient } from '@tanstack/react-query';
+import { writePeople } from '@/shared/api';
+import { SAMPLE_PEOPLE } from '@/mocks/sample-data';

@@ -35,6 +35,16 @@ export const queryKeys = {
 
 /** Mutation keys. The access-loss handler reads the organization from them (TRD 7.9). */
 export const mutationKeys = {
+  // src/shared/api/query-keys.ts — additions to mutationKeys
+  moreConversations: (orgId: string) => ['org', orgId, 'conversations', 'more'] as const,
+  openDirect: (orgId: string) => ['org', orgId, 'conversations', 'direct'] as const,
+  history: (orgId: string, id: string) => ['org', orgId, 'conversation', id, 'history'] as const,
+  send: (orgId: string, id: string) => ['org', orgId, 'conversation', id, 'send'] as const,
+  editMessage: (orgId: string, id: string) => ['org', orgId, 'conversation', id, 'edit'] as const,
+  deleteMessage: (orgId: string, id: string) =>
+    ['org', orgId, 'conversation', id, 'delete'] as const,
+  markRead: (orgId: string, id: string) => ['org', orgId, 'conversation', id, 'read'] as const,
+
   updateOwnNames: (orgId: string) => ['org', orgId, 'names', 'update'] as const,
   changeRole: (orgId: string) => ['org', orgId, 'role', 'update'] as const,
   removeMember: (orgId: string) => ['org', orgId, 'member', 'remove'] as const,
@@ -55,4 +65,22 @@ export function orgIdOfKey(key: readonly unknown[] | undefined): string | null {
   if (key?.[0] !== 'org') return null;
   const orgId = key[1];
   return typeof orgId === 'string' ? orgId : null;
+}
+
+// src/shared/api/query-keys.ts — new helpers
+/** ['org', orgId, 'conversation', id, …] → both IDs; any other key → null (TRD 7.9, Q17). */
+export function conversationOfKey(
+  key: readonly unknown[] | undefined,
+): { readonly orgId: string; readonly conversationId: string } | null {
+  if (key?.[0] !== 'org' || key[2] !== 'conversation') return null;
+  const orgId = key[1];
+  const conversationId = key[3];
+  return typeof orgId === 'string' && typeof conversationId === 'string'
+    ? { orgId, conversationId }
+    : null;
+}
+
+/** ['org', orgId, 'conversation', id, 'timeline'] (TRD 7.4): the LRU and the beforeunload guard look for these. */
+export function isTimelineKey(key: readonly unknown[]): boolean {
+  return key.length === 5 && key[0] === 'org' && key[2] === 'conversation' && key[4] === 'timeline';
 }

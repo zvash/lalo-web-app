@@ -71,6 +71,8 @@ contracts/            copies of the backend contracts (generated types come from
 ESLint enforces these rules. Do not disable a guardrail rule to make code pass; ask instead.
 
 - Import a feature only through its `index.ts`: `import { Timeline } from '@/features/timeline'`.
+- Feature imports go one way (TRD 6.2): `members` and `invitations` → `organizations`; chat features
+  `composer → timeline → conversations → members → organizations`. Pass a callback instead of importing backwards.
 - `src/shared` never imports `src/features`, `src/app` or `src/mocks`.
 - Use the `@/` alias for anything outside the current folder group (no `../../`).
 - `model/` files are pure TypeScript (no React, no DOM, no fetch). Put logic there and unit-test it. ESLint blocks React imports and browser globals in models and their tests.
@@ -83,7 +85,10 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 ## Data and state rules (TRD §7)
 
 - **Server data lives only in TanStack Query.** No copies in `useState`, context or global stores.
-  Never fetch in `useEffect`.
+  Never fetch in `useEffect`. An effect may only **start** a TanStack mutation that reads REST and writes the cache
+  through a reducer (F4: the jump to `?seq=`, loading at the timeline edges; TRD 7.4).
+- Reducers in `model/` return their input when nothing changed and copy only the path to a change. A function that
+  merges into a cached entry reads it after its last `await` (TRD 7.4).
 - Build every query key with the factory in `src/shared/api/query-keys.ts` (milestone F2). Every
   organization key starts with `['org', orgId]`, so one call can remove an organization's data.
 - Use `unwrap()` from `@/shared/api` in every `queryFn` and `mutationFn`. Errors are always
@@ -154,6 +159,8 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - End-to-end tests run in one English project (`chromium`). Check user content direction with
   `:dir(rtl)` and `:dir(ltr)` on Persian and English text. Use the `t()` fixture for UI strings, never
   hard-coded English strings. Call `expectNoA11yViolations(page)` on every new screen and state.
+- Render-count tests use `React.Profiler` through `RenderProbe` (`@/shared/ui`) **inside** memo rows (TRD 8.7). To hide
+  a page in e2e, redefine `document.visibilityState` in `page.evaluate()` or `addInitScript` (no test hook).
 - Mock HTTP with `page.route()` and WebSockets with `page.routeWebSocket()`. Control time with
   `page.clock` (Playwright) or `vi.useFakeTimers()` (Vitest). **Never** use `waitForTimeout` or
   `sleep`; wait for a visible result or use `expect.poll`.
@@ -171,7 +178,12 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 3. Work in small pull requests (about 400 changed lines or fewer, generated files excluded). One
    branch per PR: `mf<N>/pr<NN>`.
 4. After each PR add a short report to the plan file: what changed, the `npm run verify` table, and
-   anything left open.
+   anything left open. From F4 on, a milestone prompt in `docs/plans/prompts/` may replace the PR loop with work
+   packages for one agent; then follow its branch, commit and report rules (the reports go at the end of the plan).
+   A prompt that says it runs unattended also turns every "ask" and "stop" in this file into "decide and log": the
+   agent records each decision, with its effects on later steps, tests and documents, in the plan's decision log and
+   carries those effects through. The Git rule, the security rules, the contract rule and the guardrail rules still
+   hold.
 5. A design change needs a TRD edit: update the TRD version and date and add an entry to
    `docs/TRD-changelog.md` in the same PR. When the backend contract must change, write the request
    in the plan's open questions; do not work around the contract.

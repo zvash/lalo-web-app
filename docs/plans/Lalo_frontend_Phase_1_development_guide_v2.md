@@ -1,7 +1,7 @@
 # Lalo web app: Phase 1 development guide (v2)
 
-Dec 16, 2026 · @Siavash · Updated Dec 20, 2026 for the F3 answers: backend PRD 0.4.1, backend TRD 0.3.28 and
-[frontend TRD 0.4.0](../TRD.md)
+Dec 16, 2026 · @Siavash · Updated Dec 21, 2026 for the F4 answers: [frontend TRD 0.5.0](../TRD.md) (F3 answers:
+20 December 2026, backend PRD 0.4.1, backend TRD 0.3.28)
 
 ## What this guide is
 
@@ -52,7 +52,7 @@ When the plan and the TRD disagree, the TRD wins, unless you agree on a change a
 | F1 | Sign-in and session | F0 | 6 (done) + BC-01 | **Done** (19 Dec 2026) |
 | F2 | App shell, organizations and profile | F1 | 6–8 (done) | **Done** (20 Dec 2026) |
 | F3 | Members and invitations | F2 | 8–10 (done) + change order 1 (done). Change order 2 only documents codes that F3 already handles; F3 does not wait for it | **Done** (20 Dec 2026) |
-| F4 | Direct messages over REST | F3 | 11–12 (done) | |
+| F4 | Direct messages over REST | F3 | 11–12 (done) | **Planned**: answers recorded (21 Dec 2026, TRD 0.5.0); agent prompt `prompts/milestone_f4.md` |
 | F5 | Real-time | F4 | 13 (done) + BC-02 — start with mocks | |
 | F6 | Groups | F5 | 14, 15 (done; F3 syncs their contract) | |
 | F7 | Rich composer and message polish | F4 | — | |
@@ -571,12 +571,22 @@ correct without real-time (refresh brings new messages; F5 adds push).
 
 **Depends on:** F3 (member list as the people picker until search in F8). Backend milestones 11–12 (done).
 
-**Scope:** TRD 7.4–7.7, 7.10, 8.4–8.7. PRD CHT-01…CHT-15, flow F3 (without push).
+**Decisions:** the owner chose the recommended option for the F4 plan's Q1–Q25 on 21 December 2026
+([F4 plan, section 8](f4_prs.md#8-open-questions), frontend TRD 0.5.0). The main ones: the list entry holds both kinds
+and the sidebar shows DMs until F6 (Q1); a cached timeline catches up once per open (Q3); a confirmed send after a gap
+fills the gap first (Q4); sends retry `429` (Q7); timelines leave the cache only through the 20-entry LRU (Q8); the
+"New messages" marker is frozen at open (Q12); editing uses a dialog and row actions a disclosure (Q14, Q15); reads
+that write into the window run as mutations, which an effect may start (Q16); `CONVERSATION_NOT_FOUND` goes through a
+global conversation exit (Q17); the Profiler test uses a test-only `RenderProbe` (Q18).
+
+**Scope:** TRD 7.4–7.7, 7.9, 7.10, 8.1, 8.4–8.8. PRD CHT-01…CHT-15, flow F3 (without push).
 
 - `features/conversations`: conversation list state and reducers (TRD 7.5) with unit tests; sidebar list
   (DMs; unread badges; last message preview with "edited" and "deleted"; peers named by nickname or
   `@username` from the people entry, TRD 8.11; "Removed member" for a removed peer); start a DM from the people picker (`POST /direct`, 200 or 201).
-- `/o/:orgId/c/:conversationId` with `?seq=` support.
+  The list entry also holds groups; the sidebar shows them from F6 (Q1).
+- `/o/:orgId/c/:conversationId` with `?seq=` support (the parameter stays until "Jump to latest", Q13); `/o/:orgId`
+  never opens a conversation by itself (Q2); `Alt+↑/↓` between conversations (TRD 8.8).
 - `features/timeline`: timeline window state and reducers (TRD 7.6) with unit tests (open, older, newer,
   jump to seq, trim at 600, gap fill function ready for F5); the row selector (day dividers in the profile
   time zone, sender grouping, unread marker, pending and failed rows); loading older and newer from the
@@ -584,8 +594,10 @@ correct without real-time (refresh brings new messages; F5 adds push).
 - Send pipeline (TRD 7.7): `clientMessageId` created once; `useMutation` with
   `scope: { id: 'send:' + conversationId }`; retries with the same ID; offline pause; failed row with
   Retry and Delete; `PARTICIPANT_NOT_ACTIVE`; `CONVERSATION_NOT_FOUND`; `beforeunload` warning.
-- Edit and delete own messages (row menu; optimistic with rollback; `MESSAGE_DELETED`).
-- Mark as read (visible, focused, at the live end, newest row on screen; debounced 1 s; maximum merge).
+- Edit and delete own messages (a "More actions" disclosure in the row, an edit dialog, a delete confirmation;
+  optimistic with a version-aware rollback; `MESSAGE_DELETED`).
+- Mark as read (visible, focused, at the live end, newest row on screen = within 48 px of the end; debounced 1 s;
+  maximum merge).
 - A `React.Profiler` test: a new message in conversation A re-renders no row of conversation B and only the
   new row plus the list item.
 
@@ -596,7 +608,7 @@ correct without real-time (refresh brings new messages; F5 adds push).
 - `CHT-06`/`CHT-08`/`CHT-09`: history pages in `seq` order; jump to `seq` 1,234 of 5,000 shows that row
   highlighted; gap fill function unit-tested.
 - `CHT-10`/`CHT-11`: unread counts; reading marks read only when the tab is visible and at the end
-  (`page.evaluate` sets `visibilityState` through a test hook, or two pages); one `PUT /read` per burst.
+  (`page.evaluate` or `addInitScript` redefine `visibilityState`; no test hook); one `PUT /read` per burst.
 - `CHT-12`, `CHT-14`, `CHT-15`: inactive peer, edit, delete (tombstone row stays).
 - `FQA-04`: 10,000 mocked messages: fewer than 80 rows in the DOM; no overlap after scrolling up 50
   screens; prepend keeps the reading position (the top visible message stays within 2 px).
@@ -651,6 +663,10 @@ the TRD or the contracts are unclear, or where you suggest another design, and a
 assuming. Stop after the plan and wait for my answers.
 ```
 
+**Agent prompt:** [`prompts/milestone_f4.md`](prompts/milestone_f4.md) implements the whole milestone with one agent in
+six work packages (not the plan's 14 PRs), unattended: it decides where the documents do not fit, logs each decision
+with its effects in `f4_prs.md` section 9.2, and writes a summary for the owner in section 9.1.
+
 ### F5: Real-time
 
 **Goal:** messages, edits, deletes and read changes appear without a reload, and the app recovers
@@ -663,6 +679,9 @@ correctly from network loss, sleep, rolling deploys and server-side closes.
 **Scope:** TRD 7.8 (all), 7.9, 7.10, 8.6 (live region), 8.7, FE-ADR-004, FE-ADR-015. PRD CHT-05, CHT-09,
 CHT-11, ID-11, ID-12 (client side), NFR-02 (client part, FQA-06/07).
 
+- Builds on F4: the list and window reducers, `refreshNewest`, `fillGap` and `applyGapFill` (a gap of more than five
+  pages keeps the reader's place, F4 Q5), the conversation exit (F4 Q17) and `RenderProbe` for the re-render test
+  (F4 Q18).
 - `features/realtime/transport/`: the connection state machine of TRD 7.8.2 in plain TypeScript with an
   injectable `WebSocket` factory, clock and random source; ticket flow (`POST /v1/realtime/tickets`
   through the API client, never reused, `Retry-After` on 429 and 503, no request while offline); the close
@@ -755,6 +774,8 @@ locally (19 December 2026); F3 synced their contract. Sync again first if the ba
 **Scope:** TRD 7.5, 7.6, 7.8.6 (group events), 8.4 (`<bdi>` in system messages). PRD GRP-01…GRP-19, flows
 F4 and F5.
 
+- Sidebar: a Groups section from the list entry, which already holds groups (F4 Q1). Group system messages replace
+  F4's neutral line "The group changed.". `conversation.left` calls the F4 conversation exit (F4 Q17).
 - Create group dialog: name 1–80 code points (`dir="auto"`), people picker (1–99 others), the history
   warning of GRP-06 (FQ-10 copy), `Idempotency-Key` per action; `GROUP_FULL`, `NOT_ACTIVE_MEMBERS` (422).
 - Group header (name, member count) and details panel (members, creator badge).
@@ -822,7 +843,8 @@ uses the same editor, and input works well with IMEs, touch devices and both tex
 
 **Depends on:** F4. No backend milestone. Can run while you wait for backend milestones 14–17.
 
-**Scope:** TRD 8.4, 8.5, 8.8. PRD CHT-03, CHT-04, CHT-14. FQ-05 (font) and FQ-11 (drafts).
+**Scope:** TRD 8.4, 8.5, 8.8. PRD CHT-03, CHT-04, CHT-14. FQ-05 (font) and FQ-11 (drafts). F4 edits in a dialog with a
+plain text field (F4 Q14); F7 moves editing to the Lexical editor.
 
 - Lexical level 2: `RichTextExtension` with Markdown shortcuts and a **restricted** transformer list (bold,
   italic, strikethrough, inline code, code block, link); serialize to Markdown on send; load Markdown back
@@ -1125,6 +1147,7 @@ Read the concept before the milestone that needs it. Each link is official docum
 | F3 | The `dialog` element, accessible forms | <https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog> |
 | F4 | TanStack Virtual | <https://tanstack.com/virtual/latest> |
 | F4 | Memoization and rendering | <https://react.dev/reference/react/memo> |
+| F4 | Page Visibility API, `<Profiler>` | <https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API>, <https://react.dev/reference/react/Profiler> |
 | F5 | WebSocket API, Page Lifecycle | <https://developer.mozilla.org/en-US/docs/Web/API/WebSocket>, <https://developer.chrome.com/docs/web-platform/page-lifecycle-api> |
 | F5 | `useSyncExternalStore` | <https://react.dev/reference/react/useSyncExternalStore> |
 | F5 | Playwright WebSocket routing | <https://playwright.dev/docs/api/class-websocketroute> |
@@ -1143,7 +1166,7 @@ The first column is the latest milestone that can start without the answer. Deta
 | --- | --- | --- |
 | F1 | FQ-06: security sign-off for FE-ADR-002 (public client, shared token storage, Web Locks) | Security |
 | F1 | FQ-02 / BC-01: change the local realm client `lalo-web` (web origins, post-logout redirect) | Tech lead |
-| F4 | FQ-03 / BC-04: required properties in the OpenAPI contract | Backend |
+| W1 | FQ-03 / BC-04: required properties in the OpenAPI contract (F4 Q25: strict models by hand until then) | Backend |
 | F5 | FQ-02 / BC-02: local `allowed-origins` for the WebSocket | Tech lead |
 | F6 | FQ-10: copy for the GRP-06 history warning and system messages | Product, design |
 | F7 | FQ-05: Vazirmatn font (OFL-1.1); FQ-11: draft persistence | Legal; product |

@@ -19,6 +19,7 @@ import { MessageRow } from './MessageRow';
  * - Rows are keyed by message ID, never by index.
  */
 export interface TimelineProps {
+  orgId: string;
   readonly rows: readonly TimelineRow[];
   /** Accessible name, for example "Messages in Release team". */
   readonly label: string;
@@ -27,7 +28,8 @@ export interface TimelineProps {
   readonly conversationKey: string;
 }
 
-export function Timeline({ rows, label, formatTime, conversationKey }: TimelineProps) {
+export function Timeline({ orgId, rows, label, formatTime, conversationKey }: TimelineProps) {
+  const { t } = useTranslation();
   const scrollRef = useRef<HTMLElement>(null);
 
   // We do not use the React Compiler, so this hook is used as TanStack documents it.
@@ -111,14 +113,22 @@ export function Timeline({ rows, label, formatTime, conversationKey }: TimelineP
                 aria-setsize={rows.length}
                 aria-posinset={item.index + 1}
               >
-                {row.kind === 'day' ? (
+                {row.kind === 'unread' ? (
+                  <div className="text-center text-accent">{t('timeline.newMessages')}</div>
+                ) : row.kind === 'day' ? (
                   <div className="flex items-center gap-3 px-4 py-2 text-xs font-semibold text-ink-muted">
                     <span className="h-px flex-1 bg-line" aria-hidden="true" />
                     <span>{row.label}</span>
                     <span className="h-px flex-1 bg-line" aria-hidden="true" />
                   </div>
                 ) : (
-                  <MessageRow row={row} formatTime={formatTime} />
+                  <MessageRow
+                    orgId={orgId}
+                    highlighted={false}
+                    onAction={noop}
+                    row={row}
+                    formatTime={formatTime}
+                  />
                 )}
               </li>
             );
@@ -127,4 +137,9 @@ export function Timeline({ rows, label, formatTime, conversationKey }: TimelineP
       </div>
     </section>
   );
+}
+
+import { useTranslation } from 'react-i18next';
+function noop() {
+  return undefined;
 }

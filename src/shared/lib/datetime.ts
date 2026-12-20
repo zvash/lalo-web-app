@@ -47,3 +47,20 @@ export function createDateTimeFormatter(timeZone?: string): (iso: string) => str
   });
   return (iso) => format.format(new Date(iso));
 }
+
+// src/shared/lib/datetime.ts — addition
+/** 'YYYY-MM-DD' of an instant in a time zone: the key of the day dividers (TRD 7.11). Create once per time zone. */
+export function createDayKey(timeZone?: string): (iso: string) => string {
+  const format = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    ...(timeZone ? { timeZone } : {}),
+  });
+  return (iso) => {
+    const parts = format.formatToParts(new Date(iso));
+    const part = (type: Intl.DateTimeFormatPartTypes) =>
+      parts.find((p) => p.type === type)?.value ?? '';
+    return `${part('year')}-${part('month')}-${part('day')}`;
+  };
+}

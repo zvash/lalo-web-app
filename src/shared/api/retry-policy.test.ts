@@ -74,3 +74,12 @@ it.each([
   expect(shouldRetryIdempotentPost(0, failure)).toBe(false);
   expect(shouldRetryIdempotentWrite(0, failure)).toBe(false);
 });
+
+import { shouldRetrySend, sendRetryDelay } from './retry-policy';
+it.each([0, 408, 429, 500, 503])('CHT-07: retry %i until attempt five', (status) => {
+  expect(shouldRetrySend(3, error(status))).toBe(true);
+  expect(shouldRetrySend(4, error(status))).toBe(false);
+});
+it('TRD 7.7: never shorter than Retry-After', () => {
+  expect(sendRetryDelay(0, error(429, 9000))).toBe(9000);
+});

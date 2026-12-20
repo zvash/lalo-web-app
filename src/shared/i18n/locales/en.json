@@ -1,8 +1,5 @@
 {
-  "app": {
-    "name": "Lalo",
-    "skipToMain": "Skip to main content"
-  },
+  "app": { "name": "Lalo", "skipToMain": "Skip to main content" },
   "home": {
     "title": "Welcome to Lalo",
     "body": "Sign in to talk with your team.",
@@ -49,10 +46,7 @@
     "signOutHint": "Sign out, then open the invitation link again and sign in with the right email address.",
     "openLalo": "Go to your organizations"
   },
-  "notFound": {
-    "title": "We could not find this page",
-    "back": "Go to the start page"
-  },
+  "notFound": { "title": "We could not find this page", "back": "Go to the start page" },
   "error": {
     "title": "Something went wrong",
     "body": "Reload the page. If the problem stays, contact support.",
@@ -86,13 +80,34 @@
   "timeline": {
     "edited": "edited",
     "deleted": "This message was deleted.",
-    "removedMember": "Removed member"
+    "removedMember": "Removed member",
+    "label": "Messages with {{name}}",
+    "loading": "Loading messages…",
+    "newMessages": "New messages",
+    "jumpToLatest": "Jump to latest",
+    "sending": "Sending…",
+    "retrying": "Sending again…",
+    "notSent": "Not sent.",
+    "retry": "Retry",
+    "discard": "Delete",
+    "discardLabel": "Delete this unsent message",
+    "moreActions": "More actions for your message",
+    "edit": "Edit",
+    "delete": "Delete",
+    "editTitle": "Edit message",
+    "editField": "Message",
+    "save": "Save",
+    "deleteTitle": "Delete this message?",
+    "deleteBody": "Everyone in this conversation will see “This message was deleted.” You cannot undo this.",
+    "loadFailed": "We could not load more messages.",
+    "systemChange": "The group changed."
   },
   "composer": {
     "label": "Message to {{name}}",
     "placeholder": "Write a message",
     "send": "Send",
-    "hint": "Enter to send. Shift+Enter for a new line."
+    "hint": "Enter to send. Shift+Enter for a new line.",
+    "offline": "You are offline. Your messages will be sent when you are back online."
   },
   "auth": {
     "signOut": "Sign out",
@@ -102,22 +117,15 @@
       "failedTitle": "Sign-in did not finish",
       "failedBody": "Start again. If it does not work, close this tab and open Lalo again."
     },
-    "signedOut": {
-      "title": "You signed out",
-      "body": "Sign in again to continue."
-    },
-    "sessionEnded": {
-      "title": "Your session ended. Sign in again."
-    },
+    "signedOut": { "title": "You signed out", "body": "Sign in again to continue." },
+    "sessionEnded": { "title": "Your session ended. Sign in again." },
     "emailNotVerified": {
       "title": "Verify your email address first.",
       "body": "Open the link in the email that we sent you. Then select Try again.",
       "account": "Open your account page",
       "retry": "Try again"
     },
-    "profileConflict": {
-      "title": "We could not set up your profile. Contact support."
-    },
+    "profileConflict": { "title": "We could not set up your profile. Contact support." },
     "unavailable": "Could not open the sign-in page. Try again."
   },
   "errors": {
@@ -189,12 +197,8 @@
       "PATTERN": "Use lowercase English letters, digits and single hyphens, for example acme-design.",
       "SLUG_TAKEN": "This short name is already in use. Try another one."
     },
-    "description": {
-      "SIZE": "Use at most 500 characters."
-    },
-    "timeZone": {
-      "INVALID_FORMAT": "Choose a time zone from the list."
-    },
+    "description": { "SIZE": "Use at most 500 characters." },
+    "timeZone": { "INVALID_FORMAT": "Choose a time zone from the list." },
     "username": {
       "SIZE": "Use 3 to 32 characters.",
       "PATTERN": "Use lowercase English letters and digits. Put a dot, hyphen or underscore only between them, for example sara.k",
@@ -212,16 +216,9 @@
     }
   },
   "fieldFallback": "Check this value.",
-  "notifications": {
-    "dismiss": "Dismiss"
-  },
-  "errorBoundary": {
-    "feature": "This part could not load. Try again."
-  },
-  "common": {
-    "retry": "Try again",
-    "cancel": "Cancel"
-  },
+  "notifications": { "dismiss": "Dismiss" },
+  "errorBoundary": { "feature": "This part could not load. Try again." },
+  "common": { "retry": "Try again", "cancel": "Cancel" },
   "access": {
     "lost": "You are no longer a member of <name>{{org}}</name>.",
     "gone": "<name>{{org}}</name> is not available any more.",
@@ -237,18 +234,9 @@
     "emptyTitle": "You are not in an organization yet",
     "emptyBody": "Create one, or open the link in your invitation email."
   },
-  "roles": {
-    "OWNER": "Owner",
-    "ADMIN": "Admin",
-    "MEMBER": "Member"
-  },
-  "orgHome": {
-    "empty": "No conversation is open."
-  },
-  "switcher": {
-    "label": "Switch organization",
-    "all": "All organizations"
-  },
+  "roles": { "OWNER": "Owner", "ADMIN": "Admin", "MEMBER": "Member" },
+  "orgHome": { "empty": "No conversation is open." },
+  "switcher": { "label": "Switch organization", "all": "All organizations" },
   "orgSettings": {
     "title": "Organization settings",
     "save": "Save changes",
@@ -257,9 +245,7 @@
     "slugOwnerOnly": "Only an Owner can change the short name.",
     "readOnly": "Only Owners and Admins can change these settings."
   },
-  "orgCreate": {
-    "title": "Create an organization"
-  },
+  "orgCreate": { "title": "Create an organization" },
   "orgForm": {
     "name": "Name",
     "slug": "Short name",
@@ -279,10 +265,7 @@
     "useDeviceTimeZone": "Use this device's time zone",
     "saved": "Profile saved."
   },
-  "people": {
-    "deletedUser": "Deleted user",
-    "removedMember": "Removed member"
-  },
+  "people": { "deletedUser": "Deleted user", "removedMember": "Removed member" },
   "names": {
     "open": "Your names",
     "title": "Your names in <name>{{org}}</name>",
@@ -301,16 +284,8 @@
     "loading": "Loading members…",
     "loadingMore": "Loading…",
     "empty": "No members to show.",
-    "filter": {
-      "ACTIVE": "Active",
-      "LEFT": "Left",
-      "REMOVED": "Removed",
-      "ALL": "Everyone"
-    },
-    "ended": {
-      "LEFT": "Left {{date}}",
-      "REMOVED": "Removed {{date}}"
-    },
+    "filter": { "ACTIVE": "Active", "LEFT": "Left", "REMOVED": "Removed", "ALL": "Everyone" },
+    "ended": { "LEFT": "Left {{date}}", "REMOVED": "Removed {{date}}" },
     "joined": "Joined {{date}}",
     "you": "You",
     "editOwnNames": "Edit your names",
@@ -334,7 +309,9 @@
     "removeConfirm": "Remove",
     "removing": "Removing…",
     "removed": "<name>{{name}}</name> was removed.",
-    "alreadyGone": "<name>{{name}}</name> is no longer a member."
+    "alreadyGone": "<name>{{name}}</name> is no longer a member.",
+    "message": "Message",
+    "messageTo": "Send a message to {{name}}"
   },
   "leave": {
     "title": "Leave this organization",
@@ -374,5 +351,16 @@
     "revoking": "Revoking…",
     "revoked": "The invitation was revoked.",
     "loading": "Loading invitations…"
+  },
+  "conversations": {
+    "title": "Direct messages",
+    "loading": "Loading conversations…",
+    "empty": "No direct messages yet. Open Members to start one.",
+    "showMore": "Show more",
+    "loadingMore": "Loading…",
+    "you": "You:",
+    "edited": "(edited)",
+    "noMessages": "No messages yet",
+    "badgeMore": "99+"
   }
 }

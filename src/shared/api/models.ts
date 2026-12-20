@@ -23,11 +23,27 @@ export type Member = Strict<Omit<Schemas['MemberResponse'], 'details'>> & {
   readonly details?: MemberDetails;
 };
 export type MemberDetails = Strict<Schemas['MemberDetailsResponse']>;
+// src/shared/api/models.ts — replace the chat types (the nested objects are strict too)
+export type SystemEvent = Strict<Schemas['SystemEventResponse']>;
 export type Person = Strict<Schemas['PersonResponse']>;
-export type Conversation = Strict<Schemas['ConversationResponse']>;
-export type MessagePreview = Strict<Schemas['MessagePreviewResponse']>;
-export type Message = Strict<Schemas['MessageResponse']>;
-export type MessagePage = Strict<Schemas['MessagePageResponse']>;
+export type MessagePreview = Strict<Omit<Schemas['MessagePreviewResponse'], 'system'>> & {
+  readonly system: SystemEvent | null;
+};
+export type Message = Strict<Omit<Schemas['MessageResponse'], 'system'>> & {
+  readonly system: SystemEvent | null;
+};
+export type Conversation = Strict<
+  Omit<Schemas['ConversationResponse'], 'otherUser' | 'lastMessage'>
+> & {
+  readonly otherUser: Person | null; // null in groups
+  readonly lastMessage: MessagePreview | null; // null before the first message
+};
+/** History page (backend TRD 9.2): no cursor; `hasMore` means "another message in this direction". */
+export interface MessagePage {
+  readonly items: readonly Message[];
+  readonly hasMore: boolean;
+  readonly people: readonly Person[];
+}
 export type Invitation = Strict<Schemas['InvitationResponse']>;
 export type InvitationPreview = Strict<Schemas['InvitationPreviewResponse']>;
 export type RealtimeTicket = Strict<Schemas['RealtimeTicket']>;

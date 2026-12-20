@@ -14,7 +14,7 @@ import {
 } from 'lexical';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { prepareMessageText } from '../model/message-text';
+import { prepareMessageText } from '@/shared/lib/message-text';
 
 /**
  * Message composer (TRD section 8.5, FE-ADR-006).
