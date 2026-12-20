@@ -13,7 +13,7 @@ Read these before you plan anything:
 | Document                                                                                                   | What it gives you                                                                     |
 | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | [`docs/TRD.md`](docs/TRD.md)                                                                               | The frontend design. **It wins** when it disagrees with your habits.                  |
-| [`docs/Lalo_frontend_Phase_1_development_guide_v2.md`](docs/Lalo_frontend_Phase_1_development_guide_v2.md) | Milestones and how to write a plan                                                    |
+| [`docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md`](docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md) | Milestones and how to write a plan |
 | `../lalo-backend/docs/PRD-v3.md`                                                                           | Product requirements and their IDs (`CHT-07`, `ORG-05`, ...)                          |
 | `../lalo-backend/docs/TRD-v3.md` §8–10, §12                                                                | Backend flows, API rules, real-time protocol, security                                |
 | [`contracts/`](contracts/README.md)                                                                        | The API contracts. Never guess an endpoint or a field: read `contracts/openapi.json`. |
@@ -91,7 +91,12 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - **Sending a message:** create the `clientMessageId` with `newClientMessageId()` **once**, before the
   first attempt, and reuse it on every retry. Never create IDs inside a retry function (PRD CHT-07).
 - **Routes with `Idempotency-Key`** (group create, add members, create organization, invite, resend):
-  create the key once per user action with `newIdempotencyKey()` and reuse it on retries.
+  create the key once per user action with `newIdempotencyKey()` and reuse it on retries. After a success the next
+  action gets a new key.
+- **Writes:** every mutation takes its retry rule from TRD 7.3 (never retry leave). Organization admin writes have no
+  optimistic updates: store the server's answer or invalidate (TRD 7.4).
+- **Permissions:** `can(role, action)` only hides or disables controls. The server decides; handle every
+  `403 FORBIDDEN` (TRD 7.9).
 - The REST API is the source of truth. Real-time events only update or invalidate the cache through
   the pure reducers in `features/*/model/`. Ignore unknown event types. Deduplicate by `eventId`.
   Apply only newer `version`s. Merge read positions with `maxSeq()`.
@@ -108,7 +113,9 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - Tokens: only the auth feature reads or writes them. Never put a token in a URL, except the
   WebSocket ticket that the protocol requires.
 - The invitation token is captured and removed from the URL in `src/app/boot/`. Do not move that
-  import from the top of `main.tsx`.
+  import from the top of `main.tsx`. From F3 it waits in local storage (`lalo.invite.pending`, at most 30 minutes,
+  TRD 10.5). It may appear only in the path of the two token requests: never in another URL, a query key, mutation
+  variables or a log.
 - No new third-party origins, CDNs, fonts, analytics or scripts. The CSP (`config/security-headers.ts`)
   allows only `'self'` and the identity provider. No inline scripts or styles, no `eval`.
 - **Dependencies:** add a package only when the plan names it and explains why. Pin the exact version.
@@ -125,13 +132,16 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
   use `rtl:` or `ltr:` variants: the UI never mirrors.
 - **Text:** every UI string goes through i18n (`t('...')`) and lives in `en.json`, the only catalog. Write
   simple English. There is no language picker and no Persian catalog.
-- **Names inside an organization (TRD 8.11, from F3):** show the nickname, else `@username`, through
-  `memberLabel()`. Never show the profile full name or display name on an organization screen. Profile
-  names belong only on `/settings/profile` and the invitation page.
+- **Names inside an organization (TRD 8.11, from F3):** show the nickname when it has at least two visible
+  characters, else `@username`, through `memberLabel()`. Never show the profile full name or display name on an
+  organization screen. Profile names belong only on `/settings/profile` and the invitation page.
+- **Dialogs (from F3):** use the `Dialog` and `ConfirmDialog` primitives in `shared/ui` (native `<dialog>`, TRD 8.8).
+  Do not build modals from `div` elements.
 - **Accessibility (WCAG 2.2 AA):** use real elements (`button`, `a`, `label`), accessible names, visible
   focus, keyboard support. Tests find elements by role and name. axe must report zero violations.
-- **Performance:** long lists use `@tanstack/react-virtual`. Rows are `memo` components with stable
-  props. Do not pass new objects or inline callbacks to rows. Keep the bundle budgets
+- **Performance:** the timeline uses `@tanstack/react-virtual` (TRD 8.6). Read-mostly lists (members, invitations)
+  load pages with "Show more" and are not virtualized unless F10 measures a need (TRD 8.7). Rows are `memo` components
+  with stable props. Do not pass new objects or inline callbacks to rows. Keep the bundle budgets
   (`config/bundle-budget.json`): load big features with `lazy` routes.
 - Use the design tokens (`bg-surface`, `text-ink`, `text-ink-muted`, `bg-accent`, `border-line`, ...).
   Do not add raw hex colors in components.

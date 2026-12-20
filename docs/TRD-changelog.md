@@ -3,6 +3,41 @@
 Add one entry for every change to [`TRD.md`](TRD.md), newest first. Give the version, the date, the
 sections that changed, the reason, and any effect on code that already exists.
 
+## 0.4.0 — 20 December 2026
+
+**Members and invitations: the F3 answers** ([F3 plan](plans/f3_prs.md#8-open-questions), Q1–Q19, recorded during
+planning)
+
+- Invitation token (Q3–Q5): `lalo.invite.pending` moves from session storage to **local storage**, still at most
+  30 minutes. The start removes an older value, and sign-out and every final result clear it. A verification link that
+  opens in a new tab now finds the token. A signed-in person sees a Join button with an optional username; the app
+  never accepts by itself. The outcome table says which results clear the token
+  ([§4.3](TRD.md#43-boot-sequence), [§7.1](TRD.md#71-who-owns-which-state),
+  [§10.5](TRD.md#105-invitation-fragment-handling-org-05-org-06), [§10.7](TRD.md#107-browser-storage-inventory),
+  FR-01).
+- Names (Q6–Q8): a nickname shows only with at least **two visible characters**; the "Your names" dialog refuses a
+  shorter one (`VISIBLE`, a client-only rule). The Owner and Admin member list shows the names of people who left or
+  were removed. The people entry and the page helper live in `shared/api`; feature imports go one way
+  ([§6.1, §6.2](TRD.md#61-folders), [§8.11](TRD.md#811-peoples-names-inside-an-organization-org-17org-19-from-f3)).
+- Writes and cache (Q2, Q15, Q16): F3 retry rows ([§7.3](TRD.md#73-api-client)); the people entry is never fetched,
+  the last response wins, no optimistic updates, F3 mutation keys ([§7.4](TRD.md#74-query-keys-and-cache-rules));
+  leaving reuses the organization exit with "You left {org}.", and `403 FORBIDDEN` reloads my role
+  ([§7.9](TRD.md#79-access-loss-and-error-codes)).
+- Screens (Q9–Q12, Q17): routes for members, invitations and the Leave section; an Owner never changes their own role
+  in the UI; lists start on Active and Pending, use Show more and are not virtualized; dialogs wrap `Tab` and return
+  focus to a fallback ([§8.1](TRD.md#81-screens-and-routes), [§8.7](TRD.md#87-re-render-discipline-on-low-end-devices),
+  [§8.8](TRD.md#88-accessibility-wcag-22-aa)).
+- Scope (Q18): the optional username on "Create organization" (ORG-01, ORG-17, PRD flow F1 step 7) moves to F9
+  ([§1.1](TRD.md#11-in-scope)).
+- Tests (Q19): integration setup checks Mailpit; integration tests may write data and clean up
+  ([§9.4](TRD.md#94-verification-commands)).
+- Backend (Q1, Q6; F2 Q7, Q18): new BC-11 and BC-12; BC-09 and BC-10 are planned in backend change order 2
+  ([§11](TRD.md#11-backend-and-platform-changes-needed-bc)); [§1.3](TRD.md#13-backend-status-that-this-plan-depends-on)
+  marks CO1 done and adds CO2. New FQ-13 (pending invitations by verified address, backend PRD Q14)
+  ([§12.2](TRD.md#122-open-questions)). Related documents: backend PRD 0.4.1 and TRD 0.3.28.
+- **Effect on existing code:** F0 stores the token in session storage and `AuthSession.signOut()` removes it there; F3
+  Step 1.4 changes both. Nothing else exists yet. No new FE-ADR.
+
 ## 0.3.1 — 19 December 2026
 
 F2 decisions Q2–Q18 cover model imports (6.2), state, retries, keys and access loss (7.1, 7.3, 7.4, 7.9),

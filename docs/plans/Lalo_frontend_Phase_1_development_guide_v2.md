@@ -1,6 +1,7 @@
 # Lalo web app: Phase 1 development guide (v2)
 
-Dec 16, 2026 · @Siavash · Updated Dec 19, 2026 for backend PRD 0.4, backend TRD 0.3.26 and [frontend TRD 0.3.0](TRD.md)
+Dec 16, 2026 · @Siavash · Updated Dec 20, 2026 for the F3 answers: backend PRD 0.4.1, backend TRD 0.3.28 and
+[frontend TRD 0.4.0](../TRD.md)
 
 ## What this guide is
 
@@ -50,13 +51,13 @@ When the plan and the TRD disagree, the TRD wins, unless you agree on a change a
 | F0 | Project foundation | — | — (contracts copied) | **Done** (initial structure, 16 Dec 2026) |
 | F1 | Sign-in and session | F0 | 6 (done) + BC-01 | **Done** (19 Dec 2026) |
 | F2 | App shell, organizations and profile | F1 | 6–8 (done) | **Done** (20 Dec 2026) |
-| F3 | Members and invitations | F2 | 8–10 (done) + change order 1 (usernames and nicknames) | |
+| F3 | Members and invitations | F2 | 8–10 (done) + change order 1 (done). Change order 2 only documents codes that F3 already handles; F3 does not wait for it | Planned ([answers](f3_prs.md#8-open-questions), 20 Dec 2026) |
 | F4 | Direct messages over REST | F3 | 11–12 (done) | |
 | F5 | Real-time | F4 | 13 (done) + BC-02 — start with mocks | |
 | F6 | Groups | F5 | 14, 15 (done; F3 syncs their contract) | |
 | F7 | Rich composer and message polish | F4 | — | |
 | F8 | Search | F4, F6 | 16–17 + BC-05 | |
-| F9 | Account lifecycle and admin screens | F3 | 7 (done), 20 | |
+| F9 | Account lifecycle and admin screens; the username on "Create organization" (F3 Q18) | F3 | 7 (done), 20; CO1 (done) for the username | |
 | F10 | Hardening and web product-ready gate | F1–F9 | 21 for the final run | |
 | W1 | Container image and hosting configuration | F10 | — | |
 | W2 | Dev and staging environments | W1 | P2, P3 + BC-03, BC-07 | |
@@ -108,7 +109,7 @@ A milestone is done when all of these are true. Check them on the last pull requ
 | State | Server data only in TanStack Query, keys from the factory; real-time changes only through tested reducers (TRD 7). |
 | UI | Every string in `en.json` (English only, simple English); logical CSS only; `dir="auto"` on user content; e2e checks right-to-left and left-to-right content inside the English UI; inside an organization people appear by nickname or `@username`, never by profile names (TRD 8.11, from F3); axe has zero violations on every new screen and state (TRD 8). |
 | Security | One HTML sink; no tokens, message text, names or emails in logs, URLs or new storage keys; no new origins; licenses pass (TRD 10). |
-| Performance | Bundle budget passes. Long lists are virtualized. New rows are memoized (TRD 8.6, 8.7). |
+| Performance | Bundle budget passes. The timeline is virtualized (TRD 8.6). Read-mostly lists (members, invitations) load pages with "Show more" and are not virtualized until F10 measures a need (TRD 8.7, F3 Q10). New rows are memoized (TRD 8.7). |
 | Explanation | The plan file has the Concepts primer, and every step has "How to check it yourself" (see [Plan file structure](#plan-file-structure)). |
 | Process | One branch per PR (`mf<N>/pr<NN>`), small PRs (about 400 changed lines or fewer without generated files), plan and reports in `docs/plans/f<N>_prs.md`. A design change is a TRD edit with a changelog entry in the same PR. Agents follow the Git rule in `AGENTS.md`. |
 
@@ -337,12 +338,12 @@ Milestone F1: sign-in and session.
   the real Keycloak page as a seeded user (password Local-dev-pass-1) against the local stack.
 
 Deliverable: the unit, mocked end-to-end and integration tests listed in the F1 section of
-docs/Lalo_frontend_Phase_1_development_guide_v2.md, including two pages in one browser context that make
+docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md, including two pages in one browser context that make
 exactly one token request after 4 minutes (page.clock), and no token or code in any URL or log.
 
 I am an experienced backend engineer but not a front-end specialist, and I will implement most steps
 myself. Write the plan to docs/plans/f1_prs.md in the "Plan file structure" of
-docs/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
+docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
 yourself" part of every step are required. In the primer, explain at least: the OIDC authorization code
 flow with PKCE in a browser, why refresh-token rotation forces a cross-tab lock, the Web Locks API, the
 storage event, useSyncExternalStore, React Router's data mode and error elements, and how Playwright's
@@ -435,14 +436,14 @@ Milestone F2: app shell, organizations and profile.
 - An English error-code map (errors.<CODE> keys in en.json) and a notification area.
 - An ESLint rule that forbids react imports in src/features/*/model/**.
 
-Deliverable: the tests listed in the F2 section of docs/Lalo_frontend_Phase_1_development_guide_v2.md,
+Deliverable: the tests listed in the F2 section of docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md,
 including the English-only checks with right-to-left content, the same Idempotency-Key on a retried
 create, the profile save with PATCH /v1/me, the access loss cleanup, the single-pane layout at 390 x 844,
 and axe on every new screen.
 
 I am an experienced backend engineer but not a front-end specialist, and I will implement most steps
 myself. Write the plan to docs/plans/f2_prs.md in the "Plan file structure" of
-docs/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
+docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
 yourself" part of every step are required. In the primer, explain at least: TanStack Query keys,
 staleTime and gcTime, invalidation versus removal, queryOptions(), mutations and why the idempotency key
 lives in the mutation variables, nested routes and layouts in React Router, controlled forms and field
@@ -458,7 +459,12 @@ assuming. Stop after the plan and wait for my answers.
 **Goal:** Owners and Admins manage members and invitations; an invitee opens the link, signs in or
 signs up, and joins (PRD flow F2).
 
-**Depends on:** F2. Backend milestones 8–10 (done) and backend change order 1 (usernames and nicknames).
+**Depends on:** F2. Backend milestones 8–10 (done) and backend change order 1 (usernames and nicknames, done).
+Backend change order 2 documents four codes and the nickname rule in the contract (BC-09–BC-12); F3 follows the backend
+TRD text and does not wait for it.
+
+**Decisions:** the owner answered the F3 plan's Q1–Q19 on 20 December 2026 ([F3 plan, section 8](f3_prs.md#8-open-questions),
+frontend TRD 0.4.0).
 
 **Scope:** TRD 7.3 (retry rules), 7.4, 8.11, 10.5 (steps 4–7). PRD ORG-03…ORG-10, ORG-17…ORG-19, ID-11,
 section 8, flow F2.
@@ -470,20 +476,24 @@ section 8, flow F2.
   switches from the profile display name to the caller's own label in the open organization.
 - "Your names in this organization" dialog: `PATCH /v1/orgs/{orgId}/members/me` with `username` (client
   checks of backend TRD 12.7: 3–32 characters, `^[a-z0-9]+([._-][a-z0-9]+)*$`, A–Z folded to lowercase) and
-  `nickname` (2–100 code points, `dir="auto"`, an empty value clears it); `USERNAME_TAKEN` on the field.
+  `nickname` (2–100 code points, at least 2 visible characters, `dir="auto"`, an empty value clears it);
+  `USERNAME_TAKEN` on the field.
 - `can(role, action)`: a pure function with the PRD section 8 matrix, used only to hide or disable
   controls. The server still decides; every 403 is handled.
 - Member list `/o/:orgId/members` (`useInfiniteQuery`, cursor pages; each row shows the nickname or
-  `@username`; `details` only for Owner/Admin; status filter for Owner/Admin), role change (Owner), remove member (confirmation dialog; the Admin rules
-  of PRD 8), leave organization (`LAST_OWNER`, `CANNOT_REMOVE_SELF`).
+  `@username`; `details` only for Owner/Admin; status filter for Owner/Admin, starting on Active; Show more, no
+  virtualization), role change (Owner, on other members' rows only), remove member (confirmation dialog; the Admin
+  rules of PRD 8; `CANNOT_REMOVE_SELF`, `MEMBER_NOT_FOUND`), leave organization in Settings (`LAST_OWNER`).
 - Invitations `/o/:orgId/invitations`: invite dialog (paste many addresses; client checks of backend TRD
   12.7; at most 50; role MEMBER or ADMIN with ADMIN only for Owners; per-address results INVITED,
   ALREADY_MEMBER, ALREADY_INVITED), list with status filter, resend (429 cooldown with `Retry-After`,
   `INVITATION_SEND_LIMIT`), revoke. `Idempotency-Key` per action for invite and resend.
 - `/invite`: public preview (`GET /v1/invitations/{token}` without `Authorization`, `cache: 'no-store'`,
-  key `['invitation-preview']`, `gcTime: 0`), sign in or create account with `returnTo=/invite`, accept
-  with an optional username (empty lets the server choose; `USERNAME_TAKEN` keeps the invitation open),
-  all error codes of TRD 10.5, clear the token on every final result.
+  key `['invitation-preview']`, `gcTime: 0`), sign in or create account with `returnTo=/invite`, a Join
+  button with an optional username (empty lets the server choose; `USERNAME_TAKEN` keeps the invitation open),
+  all results of TRD 10.5, clear the token on every final result. The pending token moves to local storage (30
+  minutes), so a verification link opened in a new tab still finds it.
+- Not in F3: the optional username on "Create organization" (F9).
 - A native `<dialog>`-based `Dialog` primitive in `shared/ui` (focus trap, `Esc`, return focus).
 
 **Deliverable**
@@ -492,18 +502,19 @@ section 8, flow F2.
   result rows; resend shows the cooldown from `Retry-After`; revoke removes the pending row.
 - `ORG-05`/`ORG-06`: e2e mocked: preview → sign in → accept → the organization opens; the token never
   appears in a request URL except the two token routes, never in the address bar, and is gone from
-  session storage afterwards. Every error code shows its message.
-- `ORG-07`…`ORG-10`: role change, remove and leave, including `LAST_OWNER`; a Member never sees email
-  addresses or status filters.
+  local storage afterwards. Every error code shows its message.
+- `ORG-07`…`ORG-10`: role change (never one's own), remove and leave, including `LAST_OWNER`; a Member never
+  sees email addresses or status filters.
 - `ORG-17`: accept with a chosen username; a taken one shows `USERNAME_TAKEN` on the field; change your own
   username in the dialog; the client checks match backend TRD 12.7.
-- `ORG-18`: set a Persian nickname (it shows with `dir="auto"` and inside `<bdi>` in sentences) and clear it.
+- `ORG-18`: set a Persian nickname (it shows with `dir="auto"` and inside `<bdi>` in sentences) and clear it; a
+  nickname with fewer than two visible characters is refused before sending.
 - `ORG-19`: the member list and the sidebar user area show the nickname, else `@username`; the profile
   display name never appears on an organization screen; an edited nickname replaces the old label as soon as
   a later response carries it.
 - Integration (PRD F2): Olivia invites a new address; the test reads the invitation link from the Mailpit
   API, opens it in a fresh browser context, registers through the Keycloak page, verifies the email
-  through the Mailpit link, accepts, and sees Acme Design.
+  through the Mailpit link in a new tab of that context, joins, and sees Acme Design.
 - `Dialog` passes axe and keyboard tests (Tab stays inside, `Esc` closes, focus returns).
 
 **Planning prompt**
@@ -536,14 +547,14 @@ Milestone F3: members and invitations.
   of TRD 10.5, and the token cleared on every final result.
 - A Dialog primitive in src/shared/ui built on the native <dialog> element.
 
-Deliverable: the tests listed in the F3 section of docs/Lalo_frontend_Phase_1_development_guide_v2.md,
+Deliverable: the tests listed in the F3 section of docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md,
 including the mocked invitation flow that proves the token never leaks, the ORG-17 to ORG-19 name rules,
 and the integration test of PRD flow F2 that reads the links from the Mailpit API (http://localhost:8025/api) and registers a new user
 through the real Keycloak pages.
 
 I am an experienced backend engineer but not a front-end specialist, and I will implement most steps
 myself. Write the plan to docs/plans/f3_prs.md in the "Plan file structure" of
-docs/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
+docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
 yourself" part of every step are required. In the primer, explain at least: useInfiniteQuery and cursor
 pages, optimistic updates versus invalidation after a mutation, filling one cache entry from many
 responses (the people entry of TRD 8.11), the native dialog element and focus traps, parsing and validating many inputs in a form, why the UI permission check is only a hint, and how
@@ -622,14 +633,14 @@ Milestone F4: direct messages over REST (real-time push comes in F5).
 - Mark as read only when visible, focused and at the live end; debounced; merged by maximum.
 - A React.Profiler test that proves a message in one conversation does not re-render rows of another.
 
-Deliverable: the tests listed in the F4 section of docs/Lalo_frontend_Phase_1_development_guide_v2.md,
+Deliverable: the tests listed in the F4 section of docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md,
 including the aborted-then-retried send with the same clientMessageId and exactly one row, 10,000
 messages with fewer than 80 DOM rows and a stable reading position on prepend, and the two-context
 integration test.
 
 I am an experienced backend engineer but not a front-end specialist, and I will implement most steps
 myself. Write the plan to docs/plans/f4_prs.md in the "Plan file structure" of
-docs/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
+docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
 yourself" part of every step are required. In the primer, explain at least: setQueryData with immutable
 updates and why reducers must not mutate, selectors with select and structural sharing, React.memo and
 stable props, TanStack Virtual (virtual items, measureElement, getItemKey, anchorTo 'end',
@@ -714,14 +725,14 @@ Milestone F5: real-time.
 - UI: the connection banner, a polite live region for new messages, the 4003 banner, membership.removed
   and session.revoked handling. A RealtimeProvider that starts after GET /v1/me and stops on sign-out.
 
-Deliverable: the tests listed in the F5 section of docs/Lalo_frontend_Phase_1_development_guide_v2.md,
+Deliverable: the tests listed in the F5 section of docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md,
 including the 1012 test of TRD 9.5, duplicate, reordered and gap events, the ticket rate limit with
 page.clock, FQA-06 within 100 ms, a re-render test, and the two-context integration test once backend
 milestone 13 is merged.
 
 I am an experienced backend engineer but not a front-end specialist, and I will implement most steps
 myself. Write the plan to docs/plans/f5_prs.md in the "Plan file structure" of
-docs/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
+docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
 yourself" part of every step are required. In the primer, explain at least: the browser WebSocket API and
 why JavaScript cannot see ping frames, a state machine with injected time for testing, exponential
 backoff with full jitter, the Page Lifecycle and Network Information events, useSyncExternalStore for
@@ -789,13 +800,13 @@ Milestone F6: groups.
   (nickname, else @username), and a generic row for unknown types.
 - The group events of backend milestone 15 wired into the F5 dispatcher and the F4 reducers.
 
-Deliverable: the tests listed in the F6 section of docs/Lalo_frontend_Phase_1_development_guide_v2.md,
+Deliverable: the tests listed in the F6 section of docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md,
 including the history warning before every add, conversation.left closing an open group, system messages
 with Persian nicknames in correct text order, and the three-context integration test after backend 14/15.
 
 I am an experienced backend engineer but not a front-end specialist, and I will implement most steps
 myself. Write the plan to docs/plans/f6_prs.md in the "Plan file structure" of
-docs/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
+docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
 yourself" part of every step are required. In the primer, explain at least: building a multi-select
 people picker that is accessible (combobox pattern), i18n templates with interpolated components
 (react-i18next Trans) and <bdi>, the Unicode bidirectional algorithm in practice, and how to keep mocks
@@ -856,13 +867,13 @@ Milestone F7: rich composer and message polish.
 - Drafts per conversation in memory.
 - Visual polish of message bodies.
 
-Deliverable: the tests listed in the F7 section of docs/Lalo_frontend_Phase_1_development_guide_v2.md,
+Deliverable: the tests listed in the F7 section of docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md,
 including the Markdown round-trip corpus, HTML paste, IME composition through the Chrome DevTools
 Protocol, right-to-left paragraphs in the English UI, and the bundle budget.
 
 I am an experienced backend engineer but not a front-end specialist, and I will implement most steps
 myself. Write the plan to docs/plans/f7_prs.md in the "Plan file structure" of
-docs/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
+docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
 yourself" part of every step are required. In the primer, explain at least: Lexical's editor state,
 nodes, commands, transforms and extensions; contenteditable and why editors do not use textarea; Markdown
 transformers; IME composition events; clipboard data types; and the toolbar button pattern (aria-pressed).
@@ -922,13 +933,13 @@ Milestone F8: search.
 - Opening a result jumps to the message (the F4 jump to seq).
 - Rate-limit handling.
 
-Deliverable: the tests listed in the F8 section of docs/Lalo_frontend_Phase_1_development_guide_v2.md,
+Deliverable: the tests listed in the F8 section of docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md,
 including cancelled requests, filters to query parameters, opening a result at the right row, cache
 cleanup after access loss, and the snippet XSS corpus.
 
 I am an experienced backend engineer but not a front-end specialist, and I will implement most steps
 myself. Write the plan to docs/plans/f8_prs.md in the "Plan file structure" of
-docs/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
+docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
 yourself" part of every step are required. In the primer, explain at least: debouncing, AbortController
 and the query signal, keeping search state in the URL (useSearchParams), keepPreviousData-style
 placeholders in TanStack Query v5, and safe highlighting without HTML. Explain each in plain words with a
@@ -941,10 +952,15 @@ contracts are unclear, and ask me instead of assuming. Stop after the plan and w
 **Goal:** Owners and Admins read the security audit log; users export their data and delete their
 account; Owners delete an organization (with the 30-day grace period); "Deleted user" labels appear.
 
-**Depends on:** F3. Backend milestone 7 (audit log, done) and 20 (USR-06, USR-07, GRP-24, ORG-13).
+**Depends on:** F3. Backend milestone 7 (audit log, done) and 20 (USR-06, USR-07, GRP-24, ORG-13). Backend
+change order 1 (done) for the username on create.
 
 **Scope:** PRD ID-13, USR-06, USR-07, ORG-13 (Should), ID-14…ID-16 (links to the Keycloak account
-console), Q11.
+console), Q11; ORG-01 and ORG-17 for the username on create (PRD flow F1 step 7, moved from F3 by its Q18).
+
+- "Create organization" gets an optional "Your username" field (`dir="ltr"`): `normalizeUsername()` and
+  `checkUsername()` from `shared/lib/username.ts` (F3 Step 4.2), `CreateOrgBody.username` sent only when not empty,
+  `USERNAME_TAKEN` mapped to the field. About 60 lines.
 
 - Audit log page (`AUDIT_READ`, cursor pages, `action` and `targetType` with translated known values and a
   fallback for unknown values, IDs resolved to nickname or `@username` through the people entry, TRD 8.11).
@@ -955,7 +971,8 @@ console), Q11.
 - Links to the Keycloak account console for password, MFA (TOTP, passkeys) and sessions.
 
 **Deliverable:** mocked e2e for each screen and error; integration for the audit log now and for USR-06
-and USR-07 after backend 20.
+and USR-07 after backend 20. `ORG-17: create an organization with a chosen username` (the request body holds it;
+the sidebar of the new organization shows `@<it>`); `ORG-17: an empty username sends no username field`.
 
 **Planning prompt**
 
@@ -970,6 +987,8 @@ the contract yet, plan against mocks and list every guess as an open question. C
 docs/plans/f3_prs.md. F0 to F3 are done (later milestones may be in progress).
 
 Milestone F9: account lifecycle and admin screens.
+- An optional "Your username" field on "Create organization" (ORG-01, ORG-17; F3 Q18), with the username rule of
+  src/shared/lib/username.ts.
 - The audit log page with cursor pages and translated actions with a fallback.
 - Data export: start, progress, download.
 - Account deletion with a typed confirmation and the last-Owner rule, then sign-out.
@@ -977,11 +996,11 @@ Milestone F9: account lifecycle and admin screens.
 - "Deleted user" and "Removed member" labels everywhere.
 - Links to the Keycloak account console for password, MFA and sessions.
 
-Deliverable: the tests listed in the F9 section of docs/Lalo_frontend_Phase_1_development_guide_v2.md.
+Deliverable: the tests listed in the F9 section of docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md.
 
 I am an experienced backend engineer but not a front-end specialist, and I will implement most steps
 myself. Write the plan to docs/plans/f9_prs.md in the "Plan file structure" of
-docs/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
+docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md. The Concepts primer and the "How to check it
 yourself" part of every step are required. In the primer, explain at least: polling with refetchInterval
 until a job is done, downloading a file from an authenticated API in a browser, destructive-action UX
 (confirmation patterns), and how to render unknown enum values safely. Explain each in plain words with a
@@ -1002,7 +1021,8 @@ front-end team can take over.
 - Performance lab with Playwright and the Chrome DevTools Protocol: CPU throttling 4×, "Fast 4G", 10,000
   messages, 2,000 pushed messages over a simulated hour (`page.clock`), long tasks
   (`PerformanceObserver`), JS heap, INP and LCP (the `web-vitals` library, self-hosted, if its license
-  passes). Evaluate TanStack Virtual `directDomUpdates` and the React Compiler with numbers.
+  passes). Evaluate TanStack Virtual `directDomUpdates` and the React Compiler with numbers. Measure the member list
+  with 2,000 loaded rows; virtualize it only if the numbers ask for it (TRD 8.7, F3 Q10).
 - Cross-browser matrix green (Chromium, Firefox, WebKit, mobile viewport).
 - Accessibility: keyboard-only flows for sign-in, send, groups and invitations; VoiceOver and NVDA smoke
   checklists in `docs/a11y-checklist.md` with your results.
@@ -1042,7 +1062,7 @@ Deliverable: a table with every FQA target, the measured value and the evidence;
 the handover document; npm run verify and npm run test:e2e:all green.
 
 I am an experienced backend engineer but not a front-end specialist. Write the plan to
-docs/plans/f10_prs.md in the "Plan file structure" of docs/Lalo_frontend_Phase_1_development_guide_v2.md.
+docs/plans/f10_prs.md in the "Plan file structure" of docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md.
 The Concepts primer and the "How to check it yourself" part of every step are required. In the primer,
 explain at least: Core Web Vitals (LCP, INP, CLS), the Chrome performance panel and flame charts, long
 tasks, heap snapshots, the React Profiler, the React Compiler, Trusted Types, and how screen readers read
@@ -1069,7 +1089,7 @@ each W milestone.
 ```text
 I work on the Lalo web app (repository lalo-web-app) and the platform phase of Lalo. The web app passed
 the web product-ready gate (F10). Read AGENTS.md, docs/TRD.md sections 10 and 11,
-docs/Lalo_frontend_Phase_1_development_guide_v2.md (Part W, milestone <W-number>), and
+docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md (Part W, milestone <W-number>), and
 ../lalo-backend/docs/platform-handoff.md. Our infrastructure today: <clusters, Git server and CI,
 registry, edge, what already runs>.
 
@@ -1117,7 +1137,7 @@ Read the concept before the milestone that needs it. Each link is official docum
 ## Open questions to settle
 
 The first column is the latest milestone that can start without the answer. Details are in
-[TRD section 12.2](TRD.md#122-open-questions).
+[TRD section 12.2](../TRD.md#122-open-questions).
 
 | Needed by | Question | Owner |
 | --- | --- | --- |
@@ -1131,3 +1151,4 @@ The first column is the latest milestone that can start without the answer. Deta
 | F10 | FQ-08: browser support matrix | Product |
 | W2 | FQ-01 / BC-03: same-origin `/v1`; FQ-12: production domains | Platform |
 | W3 | FQ-07: client error reporting and product events endpoint | Platform, product |
+| — (not planned) | FQ-13: list my pending invitations by verified address (backend PRD Q14, F3 Q5 follow-up) | Product, backend |

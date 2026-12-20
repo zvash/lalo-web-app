@@ -4,12 +4,12 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.3.1 (draft for review) |
-| Date | 19 December 2026 |
+| Version | 0.4.0 (draft for review) |
+| Date | 20 December 2026 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
 | Owner | Tech lead (Siavash) until a front-end lead is hired |
-| Related documents | Backend `PRD-v3.md` (0.4), backend `TRD-v3.md` (0.3.27), `contracts/` (OpenAPI 3.1 and AsyncAPI 3.0 copies), [Phase 1 development guide](Lalo_frontend_Phase_1_development_guide_v2.md), [local setup](Lalo_frontend_local_development_environment_setup.md), [AI Studio prompt](google-ui-studio-prompt.md) |
+| Related documents | Backend `PRD-v3.md` (0.4.1), backend `TRD-v3.md` (0.3.28), `contracts/` (OpenAPI 3.1 and AsyncAPI 3.0 copies), [Phase 1 development guide](plans/Lalo_frontend_Phase_1_development_guide_v2.md), [local setup](Lalo_frontend_local_development_environment_setup.md), [AI Studio prompt](google-ui-studio-prompt.md) |
 
 ---
 
@@ -26,7 +26,7 @@
 - **Section 11** lists the changes that the backend and the platform must make for the web app, and
   **section 13** lists the decisions (FE-ADR-xxx).
 - Milestone numbers (F0–F10, W1–W3) come from the
-  [Phase 1 development guide](Lalo_frontend_Phase_1_development_guide_v2.md).
+  [Phase 1 development guide](plans/Lalo_frontend_Phase_1_development_guide_v2.md).
 - Versions are the current stable lines on 16 December 2026 (checked on the npm registry). Pin exact
   versions in `package.json`; Renovate proposes updates later.
 - Simple English: short sentences, one idea per sentence. The future front-end team may include
@@ -44,13 +44,13 @@ The browser client for everything that the Phase 1 backend offers:
 | --- | --- | --- |
 | Sign-up, sign-in, sign-out, session end | ID-01…ID-05, ID-07, ID-08, ID-12 | F1 |
 | Profile, organizations, organization switch | USR-01…USR-05, ORG-01, ORG-02 | F2 |
-| Members, roles, remove, leave; invitations and the invitation link; usernames and nicknames | ORG-03…ORG-10, ORG-17…ORG-19, ID-11, ID-13 (audit log in F9) | F3 |
+| Members, roles, remove, leave; invitations and the invitation link; usernames and nicknames | ORG-03…ORG-10, ORG-17…ORG-19 (except the username on create), ID-11, ID-13 (audit log in F9) | F3 |
 | Direct messages: list, history, send, edit, delete, read state | CHT-01…CHT-15 | F4 |
 | Real-time delivery and recovery | CHT-05, CHT-09, CHT-11, GRP-13, ID-11 | F5 |
 | Groups | GRP-01…GRP-19 | F6 |
 | Markdown formatting in the composer | CHT-04 | F7 |
 | Member and message search | SRC-01…SRC-09 | F8 |
-| Account lifecycle and admin screens | USR-06, USR-07, ID-13, ORG-13 | F9 |
+| Account lifecycle and admin screens; the optional username on "Create organization" (F3 Q18) | USR-06, USR-07, ID-13, ORG-13; ORG-01 and ORG-17 (username on create, PRD flow F1 step 7) | F9 |
 | Hardening and handover | NFR-01…NFR-15 (client side) | F10 |
 
 ### 1.2 Out of scope (Phase 1)
@@ -65,7 +65,7 @@ The browser client for everything that the Phase 1 backend offers:
 
 ### 1.3 Backend status that this plan depends on
 
-The web app follows the backend. On 19 December 2026 the backend has:
+The web app follows the backend. On 20 December 2026 the backend has:
 
 | Backend milestone | Content | Status | Web app impact |
 | --- | --- | --- | --- |
@@ -73,7 +73,8 @@ The web app follows the backend. On 19 December 2026 the backend has:
 | 11–12 | DMs over REST, list, read state, edit, delete | Done locally | F4 can use the real API now |
 | 13 | Real-time delivery | Done locally (16 December 2026) | F5 starts against mocked WebSockets, then integrates with the local backend |
 | 14–15 | Groups and group events | Done locally (19 December 2026) | F6 can use the real API after a contract sync |
-| CO1 | English-only interface and membership names: `username` and `nickname` per membership, organization responses without profile names (backend TRD 0.3.26) | Not started | F3 syncs the contract after CO1 and shows usernames and nicknames (8.11) |
+| CO1 | English-only interface and membership names: `username` and `nickname` per membership, organization responses without profile names (backend TRD 0.3.26) | Done locally (19 December 2026) | F3 PR 00 syncs the contract and shows usernames and nicknames (8.11) |
+| CO2 | Contract documentation for the web app: BC-09, BC-10, BC-11, BC-12 (backend `co2_prs.md`, TRD 0.3.28) | Not started | F3 does not wait: it handles the codes and the nickname rule from the backend TRD text. A later contract sync changes only error responses and descriptions. |
 | 16–17 | Search | Not started | F8 waits for the response shape (FQ-09) |
 | 18–21 | Operations, observability, lifecycle, product gate | Not started | F9 waits for USR-06/07 endpoints |
 
@@ -173,7 +174,8 @@ flowchart LR
 
 ### 4.3 Boot sequence
 
-1. **Capture the invitation fragment** (first import of `main.tsx`, section 10.5).
+1. **Capture the invitation fragment** (first import of `main.tsx`, section 10.5). Without a fragment, remove a pending
+   invitation token that is older than 30 minutes (F3 Q5: local storage outlives the tab).
    Then capture the URL on `/callback` in memory and call `replaceState` immediately.
 2. **Start i18n** with the English catalog. `index.html` sets `<html lang="en" dir="ltr">` (section 8.10).
 3. **Load `/config.json`** and validate it; on failure show a static error screen (section 10.2).
@@ -242,11 +244,12 @@ lalo-web-app/
       search/                   F8
       admin/                    F9: audit log, account deletion, data export
     shared/
-      api/                      client, Problem Details, models, retry policy, query keys, generated/
+      api/                      client, Problem Details, models, retry policy, query keys, generated/,
+                                the people entry and the page helper (F3, 7.4, 8.11)
       config/                   runtime config schema, loader, provider
       content/                  Markdown → SafeHtml (the only HTML sink)
       i18n/                     i18next setup, locales/en.json (the only catalog)
-      lib/                      ids, seq, backoff, storage, datetime
+      lib/                      ids, seq, backoff, storage, datetime, text, username rule (F3)
       ui/                       design-system primitives (Button, Dialog, Avatar, ...)
     mocks/                      sample data for /dev/preview and tests
     styles/app.css              Tailwind v4 entry and tokens
@@ -265,6 +268,7 @@ lalo-web-app/
 | Only `shared/api/` calls `fetch` | One place for auth, retries, errors | `no-restricted-globals` |
 | Only `shared/lib/storage.ts` touches Web Storage | Storage inventory stays complete (10.7) | `no-restricted-globals` / `-properties` |
 | Only `shared/content/SafeHtml.tsx` writes HTML | One audited XSS sink (10.6) | `no-restricted-syntax` |
+| Feature imports go one way: `members` and `invitations` may import `organizations` (`can()`, `orgQuery`), never the reverse. Code that several features need for the cache (the people entry, the page helper) lives in `shared/api` (F3 Q8) | No cycles between features | Review; import through `index.ts` only (first row) |
 
 ### 6.3 Anatomy of a feature
 
@@ -304,11 +308,12 @@ membership changes?
 | Server data (profile, orgs, members, conversations, messages, search) | TanStack Query | memory only | **The only copy.** Never copied into `useState` or context |
 | Pending sends (not yet confirmed) | Send pipeline (F4) | TanStack mutation state + timeline `pending` list | Lost on reload in Phase 1; `beforeunload` warns |
 | Connection state | `RealtimeClient` (F5) | memory; UI reads it with `useSyncExternalStore` | `idle`, `connecting`, `live`, `reconnecting`, `offline`, `stopped` |
-| URL state | React Router | address bar | current org, conversation, `?seq=`, search query |
+| URL state | React Router | address bar | current org, conversation, `?seq=`, search query, list status filters (`?status=`, F3) |
 | UI state | components | `useState` | open dialogs, input values, scroll position |
 | Drafts | composer (F7) | memory, per conversation | Never persisted except during a forced re-sign-in (7.2.5) |
 | Notices | `shared/lib/notifications` | memory | Clear at sign-out |
 | Remembered organization | `features/organizations` | `lalo.ui.lastOrg.v1` | See 10.7 |
+| Pending invitation token | `app/boot` (capture), the `/invite` page (read, clear), sign-out (clear) | `localStorage` key `lalo.invite.pending`, at most 30 minutes | See 10.5 and 10.7 (F3 Q5) |
 
 ### 7.2 Authentication: Keycloak OIDC with PKCE
 
@@ -385,7 +390,7 @@ sequenceDiagram
 | Sign in | Save the local path as `returnTo`. Send `response_mode=fragment`. Keycloak pages are English, so no `ui_locales`. After the boot guard cleans the URL, the callback loader exchanges the code once and replaces the path with `returnTo`. |
 | Sign up | Send `prompt=create` to open registration. Check this in F1 integration. |
 | First API call | `GET /v1/me`. The backend creates the profile on first use (backend TRD 8.1). Handle `403 EMAIL_NOT_VERIFIED` and `409 PROFILE_EMAIL_CONFLICT` with dedicated screens. |
-| Sign out | Stop real-time, clear queries and remove `lalo.auth.v1`, `oidc.*` and session records. POST a hidden form to Keycloak's end-session endpoint with `id_token_hint`, `client_id` and `post_logout_redirect_uri` pointing to `/signed-out`. No token in URLs. Other tabs see the removal and show “Your session ended. Sign in again.” |
+| Sign out | Stop real-time, clear queries and remove `lalo.auth.v1`, `oidc.*`, the pending invitation token (`lalo.invite.pending`, F3 Q5) and session records. POST a hidden form to Keycloak's end-session endpoint with `id_token_hint`, `client_id` and `post_logout_redirect_uri` pointing to `/signed-out`. No token in URLs. Other tabs see the removal and show “Your session ended. Sign in again.” |
 | Open a new tab | Read the shared token set. Valid → render at once. Missing → start page with "Sign in". |
 | Reload with an expired access token | Refresh inside the lock before the first API call. |
 
@@ -442,6 +447,9 @@ this decision (FQ-06)**.
 | GET | Network error, 408, 429, 5xx: up to 3 times, jittered backoff, at least `Retry-After` | `shouldRetryQuery` / `queryRetryDelay` |
 | POST message (`/messages`) | Network error, timeout, 5xx, 503: up to 5 attempts over about 60 s, **same `clientMessageId`** | the database deduplicates (CHT-07) |
 | PATCH /v1/me or /v1/orgs/{orgId} | Retry network errors, timeouts, 408 and 5xx up to three times | Setting the same fields again has the same effect |
+| F3: PATCH `…/members/me`, PATCH and DELETE `…/members/{userId}`, DELETE `…/invitations/{id}`, POST `/v1/invitations/{token}/accept` | Same as PATCH (`shouldRetryIdempotentWrite`) | A repeat has the same effect: an unchanged name or role is a no-op, a repeated revoke is a 204, a repeated accept by the same account returns the same 200. After a lost 204, `404 MEMBER_NOT_FOUND` on a removal counts as "already removed" (F3 Q2). |
+| F3: POST `…/invitations`, POST `…/invitations/{id}/resend` | Same as the `Idempotency-Key` row below | One key per action. A resend after a success gets a new key, or the server would replay the old answer without a new email. |
+| F3: POST `/v1/orgs/{orgId}/leave` | Never | Not idempotent: a repeat after a lost success gives `403 NOT_A_MEMBER`, which the access-loss handler turns into the picker. |
 | POST with `Idempotency-Key` | Same as PATCH plus `409 IDEMPOTENCY_KEY_IN_USE`. Wait at least `Retry-After`. Never retry 429 automatically. | Use one key per action. Manual retries reuse it for the same body. A changed body gets a new key. |
 | PATCH message (edit), DELETE message, PUT read | Network error, 5xx: up to 3 | naturally idempotent (backend TRD 8.3) |
 | POST DM open (`/direct`) | Network error, 5xx: up to 3 | get-or-create, safe to repeat |
@@ -460,9 +468,9 @@ an organization in one call (membership loss, 7.9).
 | `['me']` | profile + memberships | 60 s | REST; `membership.removed`; `session.ready` |
 | `['orgs']` | my organizations (cursor pages) | 60 s | REST; membership events |
 | `['org', orgId]` | organization detail with my role | 60 s | REST |
-| `['org', orgId, 'members', filter]` | member pages | 30 s | REST; invalidated after role/remove/leave |
-| `['org', orgId, 'people']` | names by user ID: `username`, `nickname`, status (F3, 8.11) | ∞ (kept fresh by responses) | every response that names people: member pages, history `people`, group members, DM `otherUser` |
-| `['org', orgId, 'invitations', filter]` | invitation pages (Owner/Admin) | 30 s | REST |
+| `['org', orgId, 'members', filter]` | member pages | 30 s | REST; a role change writes the returned member into every loaded page; every filter is invalidated after a removal and after `403 FORBIDDEN` |
+| `['org', orgId, 'people']` | names by user ID: `username`, `nickname`, status (F3, 8.11) | ∞ (kept fresh by responses; never fetched) | every response that names people: member pages, own names, a role change, organization detail (my names), history `people`, group members, DM `otherUser` |
+| `['org', orgId, 'invitations', filter]` | invitation pages (Owner/Admin) | 30 s | REST; a resend writes the returned invitation into every loaded page; every filter is invalidated after invite and revoke |
 | `['org', orgId, 'conversations']` | **conversation list state** (7.5) | ∞ (kept fresh by events) | REST page 1 on load and reconcile; reducers |
 | `['org', orgId, 'conversation', id]` | conversation detail | 30 s | REST; reducers |
 | `['org', orgId, 'conversation', id, 'timeline']` | **timeline window** (7.6) | ∞ (kept fresh by events) | REST pages; reducers; gap fill |
@@ -488,6 +496,14 @@ an organization in one call (membership loss, 7.9).
   no persistence to disk in Phase 1 (privacy, simplicity).
 - Use `mutationKeys` for organization changes. Their keys start with `['org', orgId]`.
   `queryKeys.org(orgId)` identifies both the detail and the prefix. Use `exact: true` for the detail alone.
+  F3 adds `['org', orgId, 'names' | 'role' | 'member' | 'leave' | 'invitations', …]` keys. Accept is
+  `['invitation', 'accept']`: the person is not a member yet, and no key ever holds the invitation token.
+- **The people entry (F3, 8.11)** is never fetched: its `queryFn` returns the cached value, so an invalidation of the
+  `['org', orgId]` prefix keeps every name. Each response that names people merges into it, the response that
+  arrives last wins, and unchanged people keep their object (8.7). Rows read one person with `select`.
+- `queryKeys.membersAll(orgId)` and `invitationsAll(orgId)` are the prefixes of every filter of a list.
+- F3 writes have no optimistic updates (F3 Q15). A write either puts the server's answer into the cache (role change,
+  resend, own names) or invalidates (remove, revoke, invite). Screens show a pending state meanwhile.
 
 ### 7.5 Conversation list model
 
@@ -728,6 +744,8 @@ Vitest, and parse the same frames with the zod/mini schemas, so both stay in ste
 | Signal | Action |
 | --- | --- |
 | `membership.removed` event, `403 NOT_A_MEMBER`, `404 ORGANIZATION_NOT_FOUND`, `organizationIds` without the org | Both cache callbacks (`QueryCache` and `MutationCache` onError) call `app/access-loss.ts`. F5 events use it too. Read the name. If this organization is open, replace the current route with `/orgs`. Cancel and remove `['org', orgId]`, forget its saved ID, invalidate `['me']` and `['orgs']`, then notify (ID-11). Show "You are no longer a member of {org}." for lost membership, "{org} is not available any more." for a missing organization or "We could not find this organization." without a name. |
+| `204` on `POST /v1/orgs/{orgId}/leave` (ORG-10) | The same organization exit, `exit(orgId, 'LEFT')`, with the notice "You left {org}." Features reach it through a small app context; they never repeat the steps (F3 Q16). |
+| `403 FORBIDDEN` on an F3 write | Show the code's text. Reload my role: invalidate the organization detail (`exact`). Member writes also invalidate `['me']` and every member list, because details may appear or go. `can()` hides controls only as a hint; the server decides (F3, D6). |
 | `404 CONVERSATION_NOT_FOUND`, `conversation.left` | remove from the list and cache; if open: go to the org home with a notice (GRP-08) |
 | `403 EMAIL_NOT_VERIFIED` | "Verify your email address first." screen with a link to the Keycloak account page |
 | `409 PROFILE_EMAIL_CONFLICT` | "We could not set up your profile. Contact support." |
@@ -762,13 +780,14 @@ URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must ke
 | --- | --- | --- |
 | `/` | Signed out visitors see Start. Use `me.memberships` after sign-in. Open the remembered organization if still a member, then fall back to the first membership or `/orgs`. | F0–F2 |
 | `/callback`, `/signed-out` | OIDC return; after sign-out or session end | F1 |
-| `/invite` (fragment `#<token>`) | Invitation preview → sign in or sign up → accept | F0 (capture), F3 |
+| `/invite` (fragment `#<token>`) | Invitation preview → sign in or sign up → a Join button with an optional username (10.5) | F0 (capture), F3 |
 | `/orgs` | Picker and Create. Both picker and switcher page through `GET /v1/orgs`. | F2 |
 | `/orgs/new` | Create an organization. Suggest a short name using Latin letters without accents and digits. Leave it empty if none remain. | F2 |
 | `/o/:orgId` | App shell; empty state or last conversation | F2 |
 | `/o/:orgId/c/:conversationId` | Conversation; `?seq=<n>` opens near a message | F4, F8 |
-| `/o/:orgId/members`, `/o/:orgId/invitations` | Member list; invitations (Owner/Admin) | F3 |
-| `/o/:orgId/settings` | Members see read-only fields and a note without Save. Owners and Admins can edit name and description. Only Owners can edit the short name. | F2 |
+| `/o/:orgId/members` | Member list for everyone, Show more by 50 (8.7). Owners and Admins also see email, role, status and dates, and a status filter that starts on Active. An Owner changes the role of other members, never their own (F3 Q11). Owners and Admins remove members (PRD section 8). My own row has "Edit your names". | F3 |
+| `/o/:orgId/invitations` | Owners and Admins: invitation list with a status filter that starts on Pending, invite, resend, revoke. No "Invited by" column (F3 Q17). Members see a note and the page sends no request. | F3 |
+| `/o/:orgId/settings` | Members see read-only fields and a note without Save. Owners and Admins can edit name and description. Only Owners can edit the short name. From F3 everyone also sees "Leave this organization" (F3 Q12). | F2, F3 |
 | `/o/:orgId/search?q=` | Message search | F8 |
 | `/o/:orgId/audit-log` | Security audit log (Owner/Admin) | F9 |
 | `/settings/profile` | Standalone profile page with names, time zone and Back to `/`. F9 adds account actions. | F2, F9 |
@@ -910,6 +929,9 @@ flowchart LR
   a context.
 - One real-time event changes **one** cache entry; it must re-render only the affected rows. F5 adds a
   Vitest test with `React.Profiler` that counts renders.
+- Read-mostly lists (members, invitations) are not virtualized: they load 50 rows per "Show more" and use `memo` rows.
+  Member search (F8) is how people find someone in a large organization. F10 measures a member list with 2,000 rows
+  and virtualizes it only if the measurement asks for it (F3 Q10). The timeline is always virtualized (8.6).
 - Connection state is an external store (`useSyncExternalStore`), read only by the status banner.
 - No global state library in Phase 1. React Compiler (auto-memoization) is evaluated in F10 with
   measurements.
@@ -920,6 +942,10 @@ flowchart LR
   "Skip to main content" link.
 - Every control is a real `button`, `a` or form element with an accessible name. Icon buttons have
   `aria-label` from the English catalog.
+- Dialogs (F3): one `Dialog` primitive in `shared/ui` on the native `<dialog>` element with `showModal()`, so the page
+  behind is inert. `Tab` and `Shift+Tab` wrap at both ends, so focus never leaves the dialog (F3 Q9). `Esc` closes it.
+  Focus returns to the opener, or to a named fallback (usually the pane `h1`) when the opener is gone. A confirmation
+  focuses Cancel first, never the destructive button. The content renders only while the dialog is open.
 - Focus: visible ring (`ring-focus`), logical order, dialogs trap focus and return it. After navigation inside the shell,
   focus the visible pane's `h1` (`data-route-focus`) or the phone list's organization switcher. Skip initial load.
   Focus the first invalid field on a form error.
@@ -962,7 +988,8 @@ the message text, names, emails, tokens or full URLs (10.8).
 Backend change order 1 gives every membership a `username` and a nullable `nickname`. Organization responses then
 carry these instead of the profile names (backend TRD 9.2). F3 syncs the contract and applies these rules.
 
-- Inside an organization the app names a member by the `nickname`, or by `@username` when the nickname is null.
+- Inside an organization the app names a member by the `nickname`, or by `@username` when the nickname is null or has
+  fewer than two visible characters (F3 Q6, backend TRD 9.2).
   It never shows the profile `fullName` or `displayName` there. One helper, `memberLabel(person)`, builds the
   label for every screen: member list, sidebar user area, conversation list, timeline sender, system messages,
   group members and search results. Avatar initials come from the same label.
@@ -974,8 +1001,17 @@ carry these instead of the profile names (backend TRD 9.2). F3 syncs the contrac
   response that names people updates it. Rows read the label from that entry, not from the page they came with.
   So an edited nickname replaces the old one on old messages as soon as a later response carries it. Phase 1 has
   no push event for name changes.
+- **Visible characters (F3 Q6).** A visible character is a code point that is not white space, not a
+  default-ignorable code point (zero-width spaces and joiners, the Hangul filler, variation selectors), not a control,
+  format or surrogate character, not a combining mark and not U+2800. A nickname needs at least two of them to show.
+  The server accepts and stores any nickname of 2–100 code points. The "Your names" dialog refuses a nickname with
+  fewer than two visible characters before sending (field reason `VISIBLE`, a client-only rule that backend TRD 9.2
+  documents for every app).
 - People who left or were removed show "Removed member"; people who deleted their account show "Deleted user"
-  (backend TRD 9.2).
+  (backend TRD 9.2). One exception (F3 Q7): the Owner and Admin member list shows their names with the status and the
+  end date ("Left 10 December 2026"), because that list exists to tell them apart.
+- Where the code lives (F3 Q8): the people entry and the page helper in `shared/api`; `memberLabel()` and `<MemberName>`
+  in `features/members` (later features import them); `can()` in `features/organizations`.
 - An `@username` typed inside a message stays plain text. Showing it as the nickname is part of mentions (PRD
   Phase 2).
 
@@ -1035,7 +1071,7 @@ Rules that a tool enforces do not depend on an agent's memory.
 | `npm run verify:fast` | format, typecheck, lint, logical-CSS check, API types, licenses, unit tests | ~30 s |
 | `npm run verify` | the above + production build, bundle budget, e2e (Chromium, English UI with right-to-left content checks) | ~1–2 min today; ≤ 5 min target (FQA-13) |
 | `npm run test:e2e:all` | e2e in Chromium, Firefox, WebKit, mobile viewport | nightly in CI |
-| `npm run test:integration` (F1) | Production build with `vite preview --port 3000` or reuse the server on port 3000. One worker, one project. Setup checks the backend, Keycloak and the BC-01 web origin. | before a milestone is done |
+| `npm run test:integration` (F1) | Production build with `vite preview --port 3000` or reuse the server on port 3000. One worker, one project. Setup checks the backend, Keycloak and the BC-01 web origin, and from F3 Mailpit (`LALO_MAILPIT_URL`, default `http://localhost:8025`). From F3 a test may write data (F3 Q19): it uses a unique address per run, removes what the API lets it remove and deletes its mail. Keycloak accounts and accepted invitations stay until `make reset`. | before a milestone is done |
 
 ### 9.5 Test strategy: verify behavior, not pixels
 
@@ -1213,21 +1249,38 @@ characters; the backend stores only its SHA-256 hash. The app uses path routing,
 2. On `/invite` with a fragment: read `location.hash`, then **immediately**
    `history.replaceState(history.state, '', '/invite' + location.search)` — before validation, so even a
    malformed token leaves the URL.
-3. Validate `^[A-Za-z0-9_-]{43}$`. Valid: store `{ token, capturedAt }` in **session storage** (this tab
-   only) under `lalo.invite.pending` for at most 30 minutes. Invalid: store nothing; show "This invitation
-   link is not valid".
+3. Validate `^[A-Za-z0-9_-]{43}$`. Valid: store `{ token, capturedAt }` in **local storage** under
+   `lalo.invite.pending` for at most 30 minutes (F3 Q5). Every tab of the app sees it, so a verification link that the
+   mail program opens in a new tab still finds it. The start removes an older value. Invalid: store nothing; show
+   "This invitation link is not valid".
 4. F3: `GET /v1/invitations/{token}` (public, **no** `Authorization`, `cache: 'no-store'`,
    `referrerPolicy: 'no-referrer'`) shows organization, inviter and expiry. The query key is
    `['invitation-preview']`, never the token. `gcTime: 0`.
-5. Not signed in: "Sign in" / "Create account" (Keycloak, `prompt=create`). The token waits in session
+5. Not signed in: "Sign in" / "Create account" (Keycloak, `prompt=create`). The token waits in local
    storage; the OIDC `state` carries `returnTo=/invite`.
-6. Signed in: `POST /v1/invitations/{token}/accept` → 200 → clear the token → go to `/o/:orgId`.
-7. Errors: `INVITATION_NOT_FOUND` (404), `INVITATION_EXPIRED` (410), `INVITATION_ALREADY_USED` (409),
-   `INVITATION_EMAIL_MISMATCH` (403: "Sign in with the email address that got the invitation" + sign out
-   button), `MEMBER_LIMIT_REACHED` (409). Clear the token on every final error.
+6. Signed in: show the preview, an optional username field and a "Join {org}" button. Never accept automatically
+   (F3 Q4). Join sends `POST /v1/invitations/{token}/accept` with `{ username }` or `{}` → 200 → clear the
+   token → go to `/o/:orgId`. Signed in without a token: "You are signed in. Open the link in your invitation email
+   again to join."
+7. Results (F3 Q3). A **final** result clears the token; the others keep it.
+
+   | Step | Result | Final? | The page shows |
+   | --- | --- | --- | --- |
+   | preview | 404 `INVITATION_NOT_FOUND`, 410 `INVITATION_EXPIRED`, 400 (bad token) | yes | the code's text |
+   | preview | 409 `INVITATION_ALREADY_USED` | yes | the text, and "Go to your organizations" when signed in |
+   | preview | 429, network, 5xx | no | the text and Try again |
+   | accept | 200 | yes | the organization opens |
+   | accept | `INVITATION_NOT_FOUND`, `INVITATION_EXPIRED`, `MEMBER_LIMIT_REACHED`, `PROFILE_EMAIL_CONFLICT` | yes | the text |
+   | accept | `INVITATION_ALREADY_USED` | yes | the text and "Go to your organizations" |
+   | accept | 403 `INVITATION_EMAIL_MISMATCH` | yes | the text and a Sign out button ("…then open the invitation link again") |
+   | accept | 409 `USERNAME_TAKEN`, 400 on `username` | no | the error on the username field |
+   | accept | 403 `EMAIL_NOT_VERIFIED`, 401, 413, 429, network, 5xx, an unknown code | no | the text; Join works again |
+
+8. Sign-out also removes the token (10.7).
 
 Tested in F0: unit tests (`capture-invite-fragment.test.ts`) and e2e (`invite-fragment.spec.ts`: no
-request URL and no history entry contains the token).
+request URL and no history entry contains the token). F3 adds the local storage cases, the outcome table, the
+token-leak test of the whole flow and the PRD F2 integration test, which opens the verification link in a new tab.
 
 ### 10.6 XSS and content security
 
@@ -1249,7 +1302,7 @@ request URL and no history entry contains the token).
 | `lalo.auth.v1` | localStorage | OIDC token set (access, refresh, id token, expiry) — F1 | until refresh fails or sign-out | yes |
 | `lalo.ui.lastOrg.v1` | localStorage | Last opened organization `{ userId, orgId }` | Until changed or access is lost | No. Use only for the same user and a current membership. |
 | `oidc.*` (library state) | localStorage | PKCE verifier and state during a redirect via prefix store | 15 min | yes |
-| `lalo.invite.pending` | sessionStorage | invitation token + time | ≤ 30 min | yes |
+| `lalo.invite.pending` | localStorage (F0–F2: sessionStorage; F3 Q5) | invitation token + time | ≤ 30 min; the start removes an older value; cleared on every final result (10.5) | yes |
 | `lalo.reauth.v1` | sessionStorage | user ID, `returnTo` and draft for the same user only | ≤ 10 min | yes |
 
 No IndexedDB, Cache Storage or service worker in Phase 1. A new key needs a row here and an entry in
@@ -1314,8 +1367,10 @@ backend (development guide v2).
 | BC-06 | Done in 0.3.19. Update backend TRD 12.1 "Web clients (later)" to point to FE-ADR-002 | backend docs | F1 | The decision moves from "BFF later" to "public client now, BFF option kept" |
 | BC-07 | Per-environment `lalo-web` redirect URIs and web origins in the realm code | platform (P3) | W2 | Exact redirect URIs per environment (backend TRD 12.1) |
 | BC-08 | Withdrawn 19 December 2026: the UI is English only (backend PRD Q12), so realm `lalo` keeps only `en` | — | — | — |
-| BC-09 | Document when GET /v1/me returns 404 in backend TRD 9.2/9.5 or remove it from the contract | Backend docs | F2 | Decide whether to end the session |
-| BC-10 | Document `409 SLUG_TAKEN` on `PATCH /v1/orgs/{orgId}` and alongside `IDEMPOTENCY_KEY_IN_USE` on `POST /v1/orgs` | Backend docs | F2 (optional) | Cover every code the UI handles |
+| BC-09 | Planned in backend change order 2, PR 2: `GET /v1/me` never returns 404 (the generic `404 NOT_FOUND` is for unknown routes), so the contract stops listing 404 on operations without path variables | Backend contract | F2 (optional) | Until then F1's route error with the trace ID stays (F2 Q18) |
+| BC-10 | Planned in backend change order 2, PR 1: document `409 SLUG_TAKEN` on `PATCH /v1/orgs/{orgId}` and alongside `IDEMPOTENCY_KEY_IN_USE` on `POST /v1/orgs` | Backend contract | F2 (optional) | Cover every code the UI handles |
+| BC-11 | Planned in backend change order 2, PR 1: document `404 MEMBER_NOT_FOUND` and `409 LAST_OWNER` on `PATCH /v1/orgs/{orgId}/members/{userId}`; `404 MEMBER_NOT_FOUND`, `409 CANNOT_REMOVE_SELF` and `409 LAST_OWNER` on `DELETE` of the same path; `409 LAST_OWNER` on `POST /v1/orgs/{orgId}/leave` | Backend contract | F3 (optional: F3 follows backend TRD 9.5) | The backend returns them (F3 Q1) |
+| BC-12 | Done in backend TRD 0.3.28 §9.2 and PRD 0.4.1; backend change order 2, PR 3 writes the rule into every `nickname` description in OpenAPI: a nickname shows only with at least two visible characters (8.11), and apps refuse a shorter one | Backend docs and contract | F3 | Every app (web, mobile) must agree on the rule (F3 Q6) |
 
 ---
 
@@ -1325,7 +1380,7 @@ backend (development guide v2).
 
 | ID | Risk | Effect | Action |
 | --- | --- | --- | --- |
-| FR-01 | Tokens in `localStorage` can be read by injected script (XSS) | account takeover until the refresh chain is revoked | CSP without inline script, one HTML sink, DOMPurify, no third-party scripts, refresh rotation, BFF path kept open (FE-ADR-002) |
+| FR-01 | Tokens in `localStorage` can be read by injected script (XSS). The pending invitation token waits there too, for at most 30 minutes (F3 Q5) | account takeover until the refresh chain is revoked; the invitation token lets only the invited, verified address join | CSP without inline script, one HTML sink, DOMPurify, no third-party scripts, refresh rotation, BFF path kept open (FE-ADR-002) |
 | FR-02 | A race between tabs reuses a rotated refresh token | session ends for the user | Web Locks single flight + re-read inside the lock; e2e with two pages (F1) |
 | FR-03 | Real-time events lost or reordered | wrong or missing messages | REST source of truth, gap fill, reconcile on every ready, version gates (7.8) |
 | FR-04 | Re-render storms on busy organizations | slow UI on low-end devices | slice selectors, memo rows, render-count tests, profiling in F10 |
@@ -1350,6 +1405,7 @@ backend (development guide v2).
 | FQ-10 | Product copy for the group history warning (GRP-06) and system messages, in English | Product, design | F6 |
 | FQ-11 | Draft persistence across reloads (Phase 2?) and its privacy rule | Product | F7 |
 | FQ-12 | Production domain names (app, API, auth) on one registrable domain | Platform | W2 |
+| FQ-13 | Should the app list the signed-in person's pending invitations (`GET /v1/me/invitations`, join by invitation ID), so an invitation also works on another device or after 30 minutes? Backend PRD Q14 (F3 Q5 follow-up; about 2–3 backend days, contract change) | Product, backend | Not planned (after beta feedback) |
 
 ---
 
