@@ -5909,6 +5909,15 @@ sink, logs, storage, tokens), and any `behavior` or `test` entry that changes wh
 - **Accounted for.** Done in OrgLayout.test.tsx and list.spec.ts.
 - **Undo.** Remove the list fixture if the sidebar stops querying.
 
+#### D-04 · WP4 · Step 10.1 · behavior · review: high
+
+- **Context.** A deleted-message refresh could reject outside Query and leave the old sidebar preview.
+- **Options.** Refresh only the row or apply the answer to both caches.
+- **Choice and reason.** Use the same patch writer for the preview and handle recovery errors with a notice.
+- **Downstream.** The deleted-elsewhere spec checks both surfaces. No new request.
+- **Accounted for.** Done in message-changes.ts and edit-delete.spec.ts.
+- **Undo.** Restore the row-only reload in WP4.
+
 <!-- Next decision goes above this line. -->
 
 ### 9.3 Work package reports
@@ -6022,6 +6031,36 @@ repeat the run on a clean stack before the merge); the TRD and the changelog ref
 │ 7       │ 'build'       │ 'passed' │ '0.5'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
 │ 9       │ 'e2e'         │ 'passed' │ '18.3'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** See D-02 for test grouping.
+
+
+#### WP4 — Sending, editing and deleting · done with open items · 2026-12-21 · commit "F4 WP4: Sending, editing and deleting"
+
+**What changed and how.** Steps 9.1–9.4, 10.1–10.3. Added the send queue, pending rows, retry and discard, unload warning, and optimistic changes with rollback. Escape runs on the action buttons. The first 13 targeted cases passed and verification includes the deleted-elsewhere case.
+
+**Downstream check.** D-02, D-04. Imports, formatting and strict types adjusted to the installed tools.
+
+**Verification.** 99 passed (99), 391 passed (391)
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '1.8'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '2.6'   │
+│ 2       │ 'lint'        │ 'passed' │ '8.5'   │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '8.0'   │
+│ 7       │ 'build'       │ 'passed' │ '0.6'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '21.8'  │
 └─────────┴───────────────┴──────────┴─────────┘
 
 ✔ verify passed.

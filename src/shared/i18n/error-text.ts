@@ -62,3 +62,9 @@ export function serverFieldProblems(
   const field = codeFields[error.code];
   return field === undefined ? [] : [{ field, reason: error.code }];
 }
+
+// src/shared/i18n/error-text.ts — addition: the text of a stored code (pending items keep the code, not the error)
+export function errorKeyOfCode(code: string | null): ErrorTextKey {
+  const key = `errors.${code ?? 'NETWORK_ERROR'}`;
+  return isErrorCodeKey(key) ? key : 'errorFallback.client';
+}

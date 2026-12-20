@@ -72,12 +72,21 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
     onReadableChange(readable);
   }, [readable, onReadableChange]);
 
+  // src/features/timeline/ui/ConversationTimeline.tsx — onRowAction gains two branches and two dialogs
+  const queryClient = useQueryClient();
+  const sectionRef = useRef<HTMLElement>(null); // passed to <Timeline sectionRef={sectionRef}>, the dialogs' focus fallback
+  const change = useMessageChange(orgId, conversationId);
+  const [dialog, setDialog] = useState<{
+    readonly kind: 'edit' | 'delete';
+    readonly key: string;
+  } | null>(null);
   const onRowAction = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
       const { action, key } = event.currentTarget.dataset;
       if (key === undefined) return;
       if (action === 'retry' || action === 'discard') onSendAction(action, key);
-      // PR 10: 'edit' and 'delete' open dialogs here.
+
+      if (action === 'edit' || action === 'delete') setDialog({ kind: action, key });
     },
     [onSendAction],
   );
@@ -120,6 +129,7 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
         </p>
       )}
       <Timeline
+        sectionRef={sectionRef}
         orgId={orgId}
         rows={data.rows}
         label={p.label}
@@ -135,6 +145,43 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
         onRowAction={onRowAction}
         onJumpToLatest={onJumpToLatest}
       />
+
+      {dialog?.kind === 'edit' && (
+        <EditMessageDialog
+          initialText={
+            findMessage(
+              queryClient.getQueryData(queryKeys.timeline(orgId, conversationId)),
+              dialog.key,
+            )?.text ?? ''
+          }
+          onSave={(text) => {
+            change.mutate({ kind: 'edit', messageId: dialog.key, text });
+          }}
+          onClose={() => {
+            setDialog(null);
+          }}
+          fallbackFocus={sectionRef}
+        />
+      )}
+      {dialog?.kind === 'delete' && (
+        <ConfirmDialog
+          open
+          title={t('timeline.deleteTitle')}
+          confirmLabel={t('timeline.delete')}
+          pendingLabel={t('timeline.delete')}
+          pending={false} // optimistic: the dialog closes at once (E7)
+          fallbackFocus={sectionRef}
+          onConfirm={() => {
+            change.mutate({ kind: 'delete', messageId: dialog.key });
+            setDialog(null);
+          }}
+          onClose={() => {
+            setDialog(null);
+          }}
+        >
+          {t('timeline.deleteBody')}
+        </ConfirmDialog>
+      )}
     </>
   );
 }
@@ -151,3 +198,11 @@ import { createRowBuilder } from '../model/timeline-rows';
 import { timelineQuery } from '../api/queries';
 import { useHistory } from '../api/history';
 import { Timeline, type ScrollTarget } from './Timeline';
+
+import { useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
+import { queryKeys } from '@/shared/api';
+import { ConfirmDialog } from '@/shared/ui';
+import { EditMessageDialog } from './EditMessageDialog';
+import { findMessage } from '../model/timeline-window';
+import { useMessageChange } from '../api/message-changes';

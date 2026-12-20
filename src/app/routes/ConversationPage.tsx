@@ -38,7 +38,39 @@ function ConversationView({
   );
   const name = useLabelString(peer);
   const [, setReadable] = useState<Seq | null>(null); // PR 11 passes it to useMarkRead
-  const onSendAction = useCallback(() => undefined, []); // PR 09
+  // src/app/routes/ConversationPage.tsx — ConversationView additions
+  const queryClient = useQueryClient();
+  const isDirect = detail.data?.kind === 'DIRECT';
+  const peerLeft = isDirect && peer !== undefined && peer.status !== 'ACTIVE'; // Q10
+  const { send, retry, discard } = useSendMessage(
+    orgId,
+    conversationId,
+    me?.userId ?? '',
+    detail.data?.otherUserId ?? null,
+  );
+  const { mutate: runHistory } = useHistory(orgId, conversationId);
+  const onSend = useCallback(
+    (text: string) => {
+      // Q6: a send while the window is away from the live end first returns to the newest messages.
+      if (
+        queryClient.getQueryData<TimelineWindow>(queryKeys.timeline(orgId, conversationId))
+          ?.hasNewer
+      ) {
+        runHistory({ kind: 'latest' });
+        onLatest();
+      }
+      setUnreadAfterSeq(null); // Q12: my reply ends the "New messages" marker
+      send(text);
+    },
+    [queryClient, orgId, conversationId, runHistory, onLatest, send],
+  );
+  const onSendAction = useCallback(
+    (action: 'retry' | 'discard', key: string) => {
+      if (action === 'retry') retry(key);
+      else discard(key);
+    },
+    [retry, discard],
+  );
 
   if (me === undefined) return null;
   return (
@@ -64,6 +96,12 @@ function ConversationView({
         onReadableChange={setReadable}
         onSendAction={onSendAction}
       />
+      {isDirect && (
+        <div className="border-t border-line bg-surface p-3">
+          <ComposerNote peerLeft={peerLeft} />
+          <Composer label={t('composer.label', { name })} onSend={onSend} disabled={peerLeft} />
+        </div>
+      )}{' '}
     </>
   );
 }
@@ -86,3 +124,8 @@ import { usePerson, useLabelString } from '@/features/members';
 import { ConversationTimeline, parseSeqParam } from '@/features/timeline';
 import { personName } from '@/shared/api';
 import type { Seq } from '@/shared/lib/seq';
+
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/shared/api';
+import { type TimelineWindow, useHistory } from '@/features/timeline';
+import { Composer, ComposerNote, useSendMessage } from '@/features/composer';

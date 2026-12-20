@@ -28,6 +28,7 @@ export const END_THRESHOLD_PX = 48; // Q24: "the newest row is on screen"
 const LOAD_EDGE_ROWS = 10; // TRD 8.6
 
 export interface TimelineProps {
+  sectionRef?: RefObject<HTMLElement | null>;
   readonly orgId: string;
   readonly rows: readonly TimelineRow[];
   readonly label: string;
@@ -45,6 +46,7 @@ export interface TimelineProps {
 }
 
 export function Timeline({
+  sectionRef,
   orgId,
   rows,
   label,
@@ -61,7 +63,8 @@ export function Timeline({
   onJumpToLatest = noop,
 }: TimelineProps) {
   const { t } = useTranslation();
-  const scrollRef = useRef<HTMLElement>(null);
+  const fallback = useRef<HTMLElement>(null);
+  const scrollRef = sectionRef ?? fallback;
   const rowsRef = useRef(rows);
   const settled = useRef(false); // the first scroll (end or jump target) is done: edge loading may start
   // We do not use the React Compiler, so this hook is used as TanStack documents it.
@@ -147,7 +150,7 @@ export function Timeline({
       element.removeEventListener('scroll', update);
       observer.disconnect();
     };
-  }, [virtualizer]);
+  }, [virtualizer, scrollRef]);
 
   // The user's own new message: always show it.
 
@@ -225,3 +228,5 @@ export function Timeline({
     </div>
   );
 }
+
+import type { RefObject } from 'react';

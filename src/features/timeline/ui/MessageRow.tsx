@@ -21,6 +21,7 @@ export const MessageRow = memo(function MessageRow({
   row,
   formatTime,
   highlighted,
+  onAction,
 }: MessageRowProps) {
   const { t } = useTranslation();
   // TRD 8.11: the newest name of the sender; a select on ONE person, so a new nickname re-renders only these rows.
@@ -58,7 +59,48 @@ export const MessageRow = memo(function MessageRow({
         {row.edited && !row.deleted && (
           <span className="text-xs text-ink-muted">({t('timeline.edited')})</span>
         )}
+        {row.status === 'sending' && (
+          <p className="text-xs text-ink-muted">{t('timeline.sending')}</p>
+        )}
+        {row.status === 'retrying' && (
+          <p className="text-xs text-ink-muted">{t('timeline.retrying')}</p>
+        )}
+        {row.status === 'failed' && (
+          <p className="flex flex-wrap items-center gap-2 text-xs text-danger">
+            <span>
+              {t('timeline.notSent')} {t(errorKeyOfCode(row.errorCode))}
+            </span>
+            {canRetrySend(row.errorCode) && (
+              <button
+                type="button"
+                data-action="retry"
+                data-key={row.key}
+                onClick={onAction}
+                className="font-semibold underline"
+              >
+                {t('timeline.retry')}
+              </button>
+            )}
+            <button
+              type="button"
+              data-action="discard"
+              data-key={row.key}
+              onClick={onAction}
+              aria-label={t('timeline.discardLabel')}
+              className="underline"
+            >
+              {t('timeline.discard')}
+            </button>
+          </p>
+        )}
       </div>
+      {row.isOwn && row.messageId !== null && !row.deleted && (
+        <MessageActions messageKey={row.messageId} onAction={onAction} />
+      )}
     </div>
   );
 });
+
+import { canRetrySend } from '../model/pending';
+import { errorKeyOfCode } from '@/shared/i18n';
+import { MessageActions } from './MessageActions';

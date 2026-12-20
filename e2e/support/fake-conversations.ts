@@ -42,6 +42,7 @@ export class FakeConversations {
   abortSends = 0;
   /** The next n sends are stored, then the response is lost (CHT-07: the retry gets 200). */
   loseSendResponses = 0;
+  holdNextChange: Hold | null = null;
   holdNextSend: Hold | null = null;
   holdNextHistory: Hold | null = null;
   /** The next PATCH, DELETE or POST /messages answers this problem. */
@@ -184,6 +185,9 @@ export class FakeConversations {
     messageId: string,
     method: string,
   ): Promise<void> {
+    const hold = this.holdNextChange;
+    this.holdNextChange = null;
+    if (hold) await hold.done;
     this.writes.push({ method, path: new URL(route.request().url()).pathname });
     if (await this.#takeProblem(route)) return;
     const m = c.messages.find((x) => x.id === messageId);

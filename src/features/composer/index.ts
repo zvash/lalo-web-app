@@ -6,3 +6,6 @@ export {
   type PreparedText,
 } from '@/shared/lib/message-text';
 export { Composer, type ComposerProps } from './ui/Composer';
+
+export * from './api/send';
+export * from './ui/ComposerNote';
