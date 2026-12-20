@@ -37,7 +37,8 @@ function ConversationView({
     detail.data?.otherUser ? personName(detail.data.otherUser) : undefined,
   );
   const name = useLabelString(peer);
-  const [, setReadable] = useState<Seq | null>(null); // PR 11 passes it to useMarkRead
+  const [readable, setReadable] = useState<Seq | null>(null);
+  useMarkRead(orgId, conversationId, readable);
   // src/app/routes/ConversationPage.tsx — ConversationView additions
   const queryClient = useQueryClient();
   const isDirect = detail.data?.kind === 'DIRECT';
@@ -129,3 +130,5 @@ import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/shared/api';
 import { type TimelineWindow, useHistory } from '@/features/timeline';
 import { Composer, ComposerNote, useSendMessage } from '@/features/composer';
+
+import { useMarkRead } from '@/features/conversations';

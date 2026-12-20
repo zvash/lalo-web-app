@@ -77,3 +77,29 @@ function accessLossCode(error: unknown) {
     (error.is(ErrorCodes.NOT_A_MEMBER) || error.is(ErrorCodes.ORGANIZATION_NOT_FOUND))
   );
 }
+
+// src/features/conversations/api/mutations.ts — addition
+export function useMarkReadMutation(orgId: string, conversationId: string) {
+  const api = useApiClient();
+  const client = useQueryClient();
+  return useMutation({
+    mutationKey: mutationKeys.markRead(orgId, conversationId),
+    scope: { id: `read:${conversationId}` },
+    retry: shouldRetryIdempotentWrite, // TRD 7.3
+    retryDelay: writeRetryDelay,
+    mutationFn: async (lastReadSeq: Seq) =>
+      checkConversation(
+        await unwrapModel<Conversation>(
+          api.PUT('/v1/orgs/{orgId}/conversations/{id}/read', {
+            params: { path: { orgId, id: conversationId } },
+            body: { lastReadSeq },
+          }),
+        ),
+      ),
+    onSuccess: (conversation) => {
+      writeConversation(client, orgId, conversation); // maximum merge: the badge goes down, never up
+    },
+  });
+}
+
+import type { Seq } from '@/shared/lib/seq';

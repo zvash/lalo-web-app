@@ -22,6 +22,7 @@ export function OrgLayout() {
 
 function OrgArea({ orgId }: { orgId: string }) {
   usePendingSendsGuard();
+  useConversationKeys(orgId);
   const location = useLocation();
   const shellRef = useRef<HTMLDivElement>(null);
   useRouteFocus(shellRef, location.pathname);
@@ -72,3 +73,5 @@ function OrgArea({ orgId }: { orgId: string }) {
 import { ConversationList } from '@/features/conversations';
 
 import { usePendingSendsGuard } from '../shell/use-pending-sends-guard';
+
+import { useConversationKeys } from '../shell/use-conversation-keys';

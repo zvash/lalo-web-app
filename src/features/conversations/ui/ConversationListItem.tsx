@@ -17,26 +17,31 @@ export const ConversationListItem = memo(function ConversationListItem({
   const line = previewLine(conversation.lastMessage, meId);
   const unread = conversation.unreadCount;
   return (
-    <li>
-      <NavLink
-        to={`/o/${orgId}/c/${conversation.id}`}
-        className="flex items-center gap-2 rounded-md px-2 py-1 py-1.5 hover:bg-sidebar-active focus-visible:outline-2 aria-[current=page]:bg-sidebar-active"
-      >
-        <Avatar id={peerId || conversation.id} name={label === null ? '?' : initialSource(label)} />
-        <span className="min-w-0 flex-1">
-          <span className={`block truncate ${unread > 0 ? 'font-semibold' : ''}`}>
-            {peer === undefined ? t('people.removedMember') : <MemberName person={peer} />}
+    <RenderProbe id={`conversation:${conversation.id}`}>
+      <li>
+        <NavLink
+          to={`/o/${orgId}/c/${conversation.id}`}
+          className="flex items-center gap-2 rounded-md px-2 py-1 py-1.5 hover:bg-sidebar-active focus-visible:outline-2 aria-[current=page]:bg-sidebar-active"
+        >
+          <Avatar
+            id={peerId || conversation.id}
+            name={label === null ? '?' : initialSource(label)}
+          />
+          <span className="min-w-0 flex-1">
+            <span className={`block truncate ${unread > 0 ? 'font-semibold' : ''}`}>
+              {peer === undefined ? t('people.removedMember') : <MemberName person={peer} />}
+            </span>
+            <PreviewText line={line} />
           </span>
-          <PreviewText line={line} />
-        </span>
-        {unread > 0 && (
-          <span className="shrink-0 rounded-full bg-accent-soft px-2 text-xs font-semibold text-on-accent-soft">
-            <span aria-hidden="true">{unread > 99 ? t('conversations.badgeMore') : unread}</span>
-            <span className="sr-only">{t('shell.unread', { count: unread })}</span>
-          </span>
-        )}
-      </NavLink>
-    </li>
+          {unread > 0 && (
+            <span className="shrink-0 rounded-full bg-accent-soft px-2 text-xs font-semibold text-on-accent-soft">
+              <span aria-hidden="true">{unread > 99 ? t('conversations.badgeMore') : unread}</span>
+              <span className="sr-only">{t('shell.unread', { count: unread })}</span>
+            </span>
+          )}
+        </NavLink>
+      </li>
+    </RenderProbe>
   );
 });
 
@@ -66,3 +71,5 @@ import { Avatar } from '@/shared/ui';
 import { type Conversation, personName } from '@/shared/api';
 import { usePerson, memberLabel, MemberName, initialSource } from '@/features/members';
 import { previewLine, type PreviewLine } from '../model/preview';
+
+import { RenderProbe } from '@/shared/ui';

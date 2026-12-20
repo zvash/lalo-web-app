@@ -34,6 +34,8 @@ export function conversationsQuery(api: LaloApiClient, orgId: string) {
       return reconcile(client.getQueryData<ConversationListState>(queryKey), page, Date.now());
     },
     staleTime: Infinity,
+    // A move to the top must preserve unchanged objects by ID, not array index.
+    structuralSharing: false,
   });
 }
 

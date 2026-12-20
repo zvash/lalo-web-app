@@ -5918,6 +5918,24 @@ sink, logs, storage, tokens), and any `behavior` or `test` entry that changes wh
 - **Accounted for.** Done in message-changes.ts and edit-delete.spec.ts.
 - **Undo.** Restore the row-only reload in WP4.
 
+#### D-05 · WP5 · Step 12.1 · interface · review: normal
+
+- **Context.** Fast Refresh rejects a counter exported from a component file.
+- **Options.** Separate the counter or attach it to the component.
+- **Choice and reason.** Keep the two public names in shared/ui and separate the counter.
+- **Downstream.** The profiler test still imports renderProbe through shared/ui.
+- **Accounted for.** Done in RenderProbe.tsx, render-counter.ts and index.ts.
+- **Undo.** Combine the modules if Fast Refresh supports this.
+
+#### D-06 · WP5 · Step 12.2 · behavior · review: normal
+
+- **Context.** Both profiler tests observed an extra render for B as A moved to the top. TanStack compares by array index.
+- **Options.** Add a deep comparator to rows or use reducer references.
+- **Choice and reason.** Keep the references produced by the list reducer by disabling automatic structural sharing on that query.
+- **Downstream.** WP2 list selectors and WP5 read selectors now use reducer identity.
+- **Accounted for.** Done in queries.ts and checked by both profiler cases.
+- **Undo.** Restore the default in conversationsQuery.
+
 <!-- Next decision goes above this line. -->
 
 ### 9.3 Work package reports
@@ -6061,6 +6079,36 @@ repeat the run on a clean stack before the merge); the TRD and the changelog ref
 │ 7       │ 'build'       │ 'passed' │ '0.6'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
 │ 9       │ 'e2e'         │ 'passed' │ '21.8'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** See D-02 for test grouping.
+
+
+#### WP5 — Read state, keyboard and render isolation · done with open items · 2026-12-21 · commit "F4 WP5: Read state, keyboard and render isolation"
+
+**What changed and how.** Steps 11.1–11.4, 12.1–12.2. Added the one-second read timer, attention checks, keyboard movement, and two profiler tests. The profiler caught an extra sidebar render caused by comparing rows by index. The WP2 list now keeps reducer references. Both profiler cases and all seven read browser cases passed.
+
+**Downstream check.** D-02, D-05, D-06. Imports, formatting and strict types adjusted to the installed tools.
+
+**Verification.** 100 passed (100), 393 passed (393)
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '1.7'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '2.6'   │
+│ 2       │ 'lint'        │ 'passed' │ '8.8'   │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.4'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '8.7'   │
+│ 7       │ 'build'       │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '26.9'  │
 └─────────┴───────────────┴──────────┴─────────┘
 
 ✔ verify passed.
