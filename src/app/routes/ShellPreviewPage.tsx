@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Dialog } from '@/shared/ui';
 import { Composer } from '@/features/composer';
 import { Timeline, type TimelineMessageRow, type TimelineRow } from '@/features/timeline';
 import { createDayFormatter, createTimeFormatter } from '@/shared/lib/datetime';
@@ -19,6 +20,7 @@ export function ShellPreviewPage() {
   const formatTime = useMemo(() => createTimeFormatter('UTC'), []);
   const formatDay = useMemo(() => createDayFormatter('UTC'), []);
 
+  const [open, setOpen] = useState(false);
   const [sent, setSent] = useState<TimelineMessageRow[]>([]);
   const rows = useMemo<TimelineRow[]>(
     () => [...sampleTimelineRows(SAMPLE_SIZE, formatDay), ...sent],
@@ -82,6 +84,46 @@ export function ShellPreviewPage() {
           <h1 className="truncate text-lg font-semibold">
             <bdi>{activeName}</bdi>
           </h1>
+          <button
+            type="button"
+            className="shrink-0 rounded border border-line p-2 text-sm"
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            {t('preview.dialogOpen')}
+          </button>
+          <Dialog
+            open={open}
+            onClose={() => {
+              setOpen(false);
+            }}
+            title={t('preview.dialogTitle')}
+          >
+            <label>
+              {t('preview.sample')}
+              <input className="block rounded border border-line p-2" dir="auto" />
+            </label>
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                }}
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                className="rounded bg-accent px-3 py-2 text-on-accent"
+                onClick={() => {
+                  setOpen(false);
+                }}
+              >
+                {t('preview.done')}
+              </button>
+            </div>
+          </Dialog>
         </header>
         <Timeline
           rows={rows}

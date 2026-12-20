@@ -32,7 +32,11 @@
   },
   "preview": {
     "title": "Design preview",
-    "notice": "Sample data only. Nothing is sent to a server."
+    "notice": "Sample data only. Nothing is sent to a server.",
+    "dialogOpen": "Open sample dialog",
+    "dialogTitle": "Sample dialog",
+    "sample": "Sample text",
+    "done": "Done"
   },
   "shell": {
     "conversations": "Conversations",
