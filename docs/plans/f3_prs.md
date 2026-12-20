@@ -1,6 +1,6 @@
 # Milestone F3 — Members and invitations: PR plan
 
-Status: **In progress · PR 11 complete** — the owner answered Q1–Q19 in [section 8](#8-open-questions) on 20 December 2026 ·
+Status: **Done · PRs 00–12 complete · 20 December 2026** — the owner answered Q1–Q19 in [section 8](#8-open-questions) on 20 December 2026 ·
 Written 20 December 2026 for frontend TRD 0.3.1, backend TRD 0.3.27 and backend PRD 0.4 · Revised the same day for the
 answers (frontend TRD 0.4.0, backend TRD 0.3.28, backend PRD 0.4.1): new Step 1.4 (Q5); sections 1, 2 and 4 and Steps
 0.1, 1.1, 3.2, 4.2, 4.4, 5.1, 6.2, 6.3, 7.2, 8.1, 8.4, 11.2, 11.3, 12.1, 12.2 and 12.4 changed (Q5, Q6, Q11); Step 6.4
@@ -673,7 +673,7 @@ can start after PR 04, beside PRs 06–08.
 | 09 | Invitations: model and API | `features/invitations/{model/{addresses,invite-outcome,cooldown},api/*}` (+ tests) | 400 | 04 | Done |
 | 10 | Invitations UI | `features/invitations/ui/{InviteDialog,InviteButton,InvitationList,InvitationRow}`, `app/routes/{InvitationsPage,MembersPage}.tsx`, `app/router.tsx`, `e2e/invitations/invitations.spec.ts` | 450 | 08, 09 | Done |
 | 11 | The `/invite` flow | `features/invitations/ui/InvitationFlow.tsx`, `features/invitations/api/*` (preview, accept), `app/routes/InvitePage.tsx`, `features/auth/index.ts`, `e2e/invitations/invite-flow.spec.ts`, `e2e/invite-fragment.spec.ts` | 440 | 05, 09 | Done |
-| 12 | Integration tests and milestone close | `e2e-integration/{support/{mailpit,keycloak,global-setup},invite.spec,members.spec}.ts`, guide, `README.md`, this plan | 300 | 10, 11 | Not started |
+| 12 | Integration tests and milestone close | `e2e-integration/{support/{mailpit,keycloak,global-setup},invite.spec,members.spec}.ts`, guide, `README.md`, this plan | 300 | 10, 11 | Done |
 
 ---
 
@@ -3927,8 +3927,8 @@ against a clean local stack.
 | ORG-04: revoke removes the pending row | `invitations.spec.ts` → `ORG-04: revoke removes the pending row` | `npm run test:e2e` |
 | ORG-05/06: mocked flow; the token never leaks | `e2e/invitations/invite-flow.spec.ts` → `ORG-05: preview → sign in → accept opens the organization; the token never leaks`; `e2e/invite-fragment.spec.ts` | `npm run test:e2e` |
 | Q5: the pending token in local storage (every tab, 30 minutes, cleared on sign-out) | `capture-invite-fragment.test.ts` → `Q5: …`; `auth-session.test.ts` → `ID-04: sign-out removes the pending invitation token…`; `invite-fragment.spec.ts` → `Q5: a second tab of the same browser finds the pending token`; `e2e-integration/invite.spec.ts` (verification link in a new tab) | all three |
-| ORG-06: preview without `Authorization`, `no-store`, key without the token | `features/invitations/api/queries.test.ts` → `ORG-06: the preview request has no Authorization header…`, `D9: the preview key is ['invitation-preview']` | `npm test` |
-| ORG-05: every error code shows its text; token cleared exactly on final results | `invite-flow.spec.ts` → `ORG-05: accept <CODE> shows its text and clears | keeps the token` (and the preview table); `invite-outcome.test.ts` | both |
+| ORG-06: preview without `Authorization`, `no-store`, key without the token | `features/invitations/api/invitation-token.test.ts` → `ORG-06: preview is public, never cached by HTTP and has a constant key` | `npm test` |
+| ORG-05: every error code shows its text; token cleared exactly on final results | `invite-flow.spec.ts` → `ORG-05: accept <CODE> shows its text and clears or keeps the token` (and the preview table); `invite-outcome.test.ts` | both |
 | ORG-07: Owners and Admins see details; a Member never sees emails or status filters | `e2e/members/members.spec.ts` → `ORG-07: an Owner sees role, status, join date and email`, `ORG-07: a Member never sees email addresses or status filters`; `member-filter.test.ts` | both |
 | ORG-08: role change (never one's own, Q11), a refused change | `e2e/members/roles.spec.ts` → `ORG-08: an Owner makes Ahmed a Member`, `ORG-08: a refused change (LAST_OWNER) keeps the role and says why`, `Q11: an Owner has no Change role on their own row`; `member-actions.test.ts`; `features/members/api/mutations.test.ts` | both |
 | ORG-09: remove with confirmation; Admin rules | `roles.spec.ts` → `ORG-09: an Admin removes a Member after confirming…`, `ORG-09: an Admin sees no Remove on an Owner…`; `permissions.test.ts`, `member-actions.test.ts` | both |
@@ -4545,7 +4545,26 @@ The invitation page shows who invited you, the organization and the expiry. Afte
 | bundle-size | passed | 0.0 |
 | e2e | passed | 14.9 |
 
-### PR 12 — not started
+### PR 12 — Done
+
+The real invitation test checks both emails, registration, verification in a new tab, joining with a chosen username and cleanup. Two member tests check name direction and privacy. The sign-in and two-tab tests now expect the membership username.
+
+`npm run test:integration` passed twice with all 14 tests. The last run took 18.6 seconds. We seeded fresh, isolated PostgreSQL and Valkey services and reused the local Keycloak and Mailpit services to preserve existing data. The test removes the member and mail. Test accounts and invitation records remain as agreed in Q19. CO2 is still separate from local backend main and has not been synced.
+
+`npm run verify` passed with 359 unit and component tests and 80 browser tests.
+
+| Step | Result | Seconds |
+| --- | --- | --- |
+| format | passed | 1.9 |
+| typecheck | passed | 2.7 |
+| lint | passed | 12.4 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.3 |
+| unit-tests | passed | 6.9 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 15.1 |
 
 **Milestone done when:** every row of section 7 passes; `npm run verify` passes on the last PR;
 `npm run test:integration` passes against a clean local stack (`make reset && make up && make run && make seed`);

@@ -4,7 +4,7 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.4.0 (draft for review) |
+| Version | 0.4.1 (draft for review) |
 | Date | 20 December 2026 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
@@ -73,8 +73,8 @@ The web app follows the backend. On 20 December 2026 the backend has:
 | 11–12 | DMs over REST, list, read state, edit, delete | Done locally | F4 can use the real API now |
 | 13 | Real-time delivery | Done locally (16 December 2026) | F5 starts against mocked WebSockets, then integrates with the local backend |
 | 14–15 | Groups and group events | Done locally (19 December 2026) | F6 can use the real API after a contract sync |
-| CO1 | English-only interface and membership names: `username` and `nickname` per membership, organization responses without profile names (backend TRD 0.3.26) | Done locally (19 December 2026) | F3 PR 00 syncs the contract and shows usernames and nicknames (8.11) |
-| CO2 | Contract documentation for the web app: BC-09, BC-10, BC-11, BC-12 (backend `co2_prs.md`, TRD 0.3.28) | Not started | F3 does not wait: it handles the codes and the nickname rule from the backend TRD text. A later contract sync changes only error responses and descriptions. |
+| CO1 | English-only interface and membership names: `username` and `nickname` per membership, organization responses without profile names (backend TRD 0.3.26) | Done locally (19 December 2026) | F3 PR 00 synced this contract. The app shows usernames and nicknames (8.11) |
+| CO2 | Contract documentation for the web app: BC-09, BC-10, BC-11, BC-12 (backend `co2_prs.md`, TRD 0.3.28) | Implemented on local backend branch `co2/pr03`. Still separate from local `main` on 20 December 2026 | F3 uses the codes and nickname rule in the backend TRD. The web contract still reflects CO1. Sync CO2 after merge. |
 | 16–17 | Search | Not started | F8 waits for the response shape (FQ-09) |
 | 18–21 | Operations, observability, lifecycle, product gate | Not started | F9 waits for USR-06/07 endpoints |
 
