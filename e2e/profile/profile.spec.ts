@@ -27,7 +27,8 @@ test('USR-02: saves the names and the time zone', async ({
   await expectNoA11yViolations(page);
   await page.getByRole('link', { name: t('shell.back') }).click();
   await expectSignedIn(page);
-  await expect(page.getByText('Memo', { exact: true })).toBeVisible();
+  await expect(page.getByText('Memo', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('@mehmet', { exact: true })).toBeVisible();
 });
 
 test('USR-02: a Persian display name keeps its own direction', async ({

@@ -20,8 +20,8 @@ test('ID-03: a 401 refreshes the token once and the app loads', async ({
 
   expect(keycloak.refreshCount()).toBe(1);
   expect(api.meRequests.map((r) => r.status)).toEqual([401, 200]);
-  await expect(page.getByText('Mehmet', { exact: true })).toBeVisible();
-  await expect(page.getByText('Mehmet')).toHaveAttribute('dir', 'auto');
+  await expect(page.getByText('@mehmet', { exact: true })).toBeVisible();
+  await expect(page.getByText('@mehmet')).toHaveAttribute('dir', 'ltr');
   await expectNoA11yViolations(page);
 });
 for (const [title, status, code, heading] of [

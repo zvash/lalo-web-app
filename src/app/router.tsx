@@ -8,7 +8,6 @@ import { RouteErrorPage } from './errors/ErrorScreens';
 import { RootRedirect } from './routes/RootRedirect';
 import { OrgsPage } from './routes/OrgsPage';
 
-import { OrgLayout } from './routes/OrgLayout';
 import { OrgHomePage } from './routes/OrgHomePage';
 import { ORG_HOME_ROUTE_ID } from './shell/panes';
 import { InvitePage } from './routes/InvitePage';
@@ -62,7 +61,7 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
         { path: 'orgs', element: <OrgsPage /> },
         {
           path: 'o/:orgId',
-          element: <OrgLayout />,
+          lazy: async () => ({ Component: (await import('./routes/OrgLayout')).OrgLayout }),
           children: [
             { index: true, id: ORG_HOME_ROUTE_ID, element: <OrgHomePage /> },
             {
