@@ -1,6 +1,6 @@
 # Milestone F3 — Members and invitations: PR plan
 
-Status: **In progress · PR 03 complete** — the owner answered Q1–Q19 in [section 8](#8-open-questions) on 20 December 2026 ·
+Status: **In progress · PR 04 complete** — the owner answered Q1–Q19 in [section 8](#8-open-questions) on 20 December 2026 ·
 Written 20 December 2026 for frontend TRD 0.3.1, backend TRD 0.3.27 and backend PRD 0.4 · Revised the same day for the
 answers (frontend TRD 0.4.0, backend TRD 0.3.28, backend PRD 0.4.1): new Step 1.4 (Q5); sections 1, 2 and 4 and Steps
 0.1, 1.1, 3.2, 4.2, 4.4, 5.1, 6.2, 6.3, 7.2, 8.1, 8.4, 11.2, 11.3, 12.1, 12.2 and 12.4 changed (Q5, Q6, Q11); Step 6.4
@@ -665,7 +665,7 @@ can start after PR 04, beside PRs 06–08.
 | 01 | Decisions check, keys, error codes, write rules, the pending token in local storage | the guide's F3 row, `shared/api/{query-keys,problem}.ts` (+ tests), `shared/api/retry-policy.test.ts`, `en.json`, `app/boot/{invite-fragment-guard,capture-invite-fragment}.ts` (+ test), `features/auth/{model/auth-session,transport/create-auth-session}.ts` (+ test), `e2e/invite-fragment.spec.ts` | 220 | 00 | Done |
 | 02 | The Dialog primitive | `shared/ui/{Dialog,ConfirmDialog}.tsx` (+ tests), `src/test/setup.ts`, `app/routes/ShellPreviewPage.tsx`, `e2e/shared/dialog.spec.ts` | 380 | 01 | Done |
 | 03 | Names inside an organization | `shared/api/{people,pages}.ts` (+ tests), `features/members/{model/member-label,ui/MemberName,ui/use-person,index}`, `features/organizations/api/queries.ts` | 380 | 01 | Done |
-| 04 | Permissions and the members API | `features/organizations/model/permissions.ts`, `OrgSettingsForm.tsx`, `shared/lib/text.ts`, `slug.ts`, `features/members/{model/own-names,api/*}` | 420 | 03 | Not started |
+| 04 | Permissions and the members API | `features/organizations/model/permissions.ts`, `OrgSettingsForm.tsx`, `shared/lib/text.ts`, `slug.ts`, `features/members/{model/own-names,api/*}` | 420 | 03 | Done |
 | 05 | e2e support for members and invitations | `e2e/support/{fake-api,fake-members,fake-invitations,people}.ts` | 420 | 00 | Not started |
 | 06 | My own names: sidebar and dialog | `app/shell/UserMenu.tsx`, `app/routes/OrgLayout.tsx`, `features/members/ui/OwnNamesDialog.tsx`, `e2e/members/names.spec.ts` | 380 | 02, 04, 05 | Not started |
 | 07 | Member list | `app/router.tsx`, `app/shell/OrgNav.tsx`, `app/routes/MembersPage.tsx`, `features/members/{model/member-actions,ui/MemberList,ui/MemberRow}`, `e2e/members/members.spec.ts` | 430 | 06 | Not started |
@@ -4393,7 +4393,24 @@ Added a shared record of names per organization. The last response wins, and onl
 | bundle-size | passed | 0.1 |
 | e2e | passed | 8.8 |
 
-### PR 04 — not started
+### PR 04 — Done
+
+Centralized permissions and name checks. Added paged member requests and writes. Tests verify that role changes replace loaded rows, removal refreshes all filters, a refusal reloads permissions, and leaving never retries.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | --- |
+| format | passed | 1.3 |
+| typecheck | passed | 2.3 |
+| lint | passed | 7.7 |
+| rtl-classes | passed | 0.1 |
+| api-types | passed | 0.5 |
+| licenses | passed | 0.4 |
+| unit-tests | passed | 7.3 |
+| build | passed | 0.6 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 9.6 |
 
 ### PR 05 — not started
 

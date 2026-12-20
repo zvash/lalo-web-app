@@ -1,3 +1,4 @@
+import { can } from '../model/permissions';
 import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Organization } from '@/shared/api';
@@ -14,8 +15,8 @@ export function OrgSettingsForm({ org }: { readonly org: Organization }) {
     slug: org.slug,
     description: org.description ?? '',
   });
-  const canEdit = org.role === 'OWNER' || org.role === 'ADMIN'; // ORG-02
-  const canEditSlug = org.role === 'OWNER'; // ORG-02, PRD section 8
+  const canEdit = can(org.role, 'org.update'); // ORG-02
+  const canEditSlug = can(org.role, 'org.updateSlug'); // ORG-02, PRD section 8
   const update = useUpdateOrganizationMutation(org.id);
   const { formRef, errors, show } = useFieldErrors();
   const patch = toUpdatePatch(org, values, canEditSlug); // compared with the CURRENT cache value
