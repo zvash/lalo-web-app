@@ -12,6 +12,16 @@ import { useApiClient } from '@/shared/api';
 export function MembersPage() {
   const { orgId = '' } = useParams();
   const { t } = useTranslation();
+  // src/app/routes/MembersPage.tsx
+  const navigate = useNavigate();
+  const openDirect = useOpenDirectMutation(orgId);
+  const { mutate } = openDirect;
+  const onMessage = useCallback(
+    (userId: string) => {
+      mutate(userId, { onSuccess: (c) => void navigate(`/o/${orgId}/c/${c.id}`) });
+    },
+    [mutate, navigate, orgId],
+  );
   const api = useApiClient();
   const org = useQuery(orgQuery(api, orgId)).data; // loaded by OrgLayout
   const me = useQuery(meQuery(api)).data; // loaded by SignedInGate
@@ -30,6 +40,8 @@ export function MembersPage() {
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {org && me && (
           <MemberList
+            onMessage={onMessage}
+            messagePendingFor={openDirect.isPending ? openDirect.variables : null}
             orgId={orgId}
             orgName={org.name}
             viewer={{ userId: me.userId, role: org.role, timeZone: me.timeZone }}
@@ -40,3 +52,7 @@ export function MembersPage() {
     </>
   );
 }
+
+import { useNavigate } from 'react-router';
+import { useCallback } from 'react';
+import { useOpenDirectMutation } from '@/features/conversations';

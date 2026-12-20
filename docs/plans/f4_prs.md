@@ -5900,6 +5900,15 @@ sink, logs, storage, tokens), and any `behavior` or `test` entry that changes wh
 - **Accounted for.** Model tests in WP1. See section 9.1 for final coverage and gaps.
 - **Undo.** Expand the test files listed in section 7.
 
+#### D-03 · WP2 · Step 6.2 · test · review: normal
+
+- **Context.** OrgLayout now reads the list in addition to the organization.
+- **Options.** Count two requests or seed the unrelated fresh list.
+- **Choice and reason.** Seed the list and keep the original single fetch assertion for USR-04.
+- **Downstream.** The list spec exercises real list loading through the fake.
+- **Accounted for.** Done in OrgLayout.test.tsx and list.spec.ts.
+- **Undo.** Remove the list fixture if the sidebar stops querying.
+
 <!-- Next decision goes above this line. -->
 
 ### 9.3 Work package reports
@@ -5953,6 +5962,36 @@ repeat the run on a clean stack before the merge); the TRD and the changelog ref
 │ 7       │ 'build'       │ 'passed' │ '0.5'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.0'   │
 │ 9       │ 'e2e'         │ 'passed' │ '17.7'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** See D-02 for test grouping.
+
+
+#### WP2 — Sidebar and direct conversations · done with open items · 2026-12-21 · commit "F4 WP2: Sidebar and direct conversations"
+
+**What changed and how.** Steps 5.1, 6.1–6.4. Built the HTTP fake, sidebar queries and conversation route. The member row calls the page to open a DM. Five list browser cases passed, including a Persian preview, paging, 200, 201 and 422. Set the last fake preview to the Persian sample required by the plan.
+
+**Downstream check.** D-02, D-03. Imports, formatting and strict types adjusted to the installed tools.
+
+**Verification.** 97 passed (97), 389 passed (389)
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '1.7'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '2.7'   │
+│ 2       │ 'lint'        │ 'passed' │ '8.0'   │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '8.1'   │
+│ 7       │ 'build'       │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e'         │ 'passed' │ '17.6'  │
 └─────────┴───────────────┴──────────┴─────────┘
 
 ✔ verify passed.

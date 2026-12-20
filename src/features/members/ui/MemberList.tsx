@@ -15,12 +15,21 @@ import { usePerson } from './use-person';
 import { OwnNamesDialog } from './OwnNamesDialog';
 import { MemberRow } from './MemberRow';
 interface MemberListProps {
+  onMessage?: (id: string) => void;
+  messagePendingFor?: string | null;
   orgId: string;
   orgName: string;
   viewer: { userId: string; role: OrgRole; timeZone: string };
   fallbackFocus: RefObject<HTMLElement | null>;
 }
-export function MemberList({ orgId, orgName, viewer, fallbackFocus }: MemberListProps) {
+export function MemberList({
+  orgId,
+  orgName,
+  viewer,
+  onMessage,
+  messagePendingFor,
+  fallbackFocus,
+}: MemberListProps) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const choice = statusChoice(params.get('status'), can(viewer.role, 'members.readDetails'));
@@ -31,11 +40,15 @@ export function MemberList({ orgId, orgName, viewer, fallbackFocus }: MemberList
     readonly userId: string;
   } | null>(null);
   // One stable handler for all rows (TRD 8.7, D10): the row says who and what in data-* attributes.
-  const onAction = useCallback((event: MouseEvent<HTMLButtonElement>) => {
-    const { action, userId } = event.currentTarget.dataset;
-    if ((action === 'names' || action === 'role' || action === 'remove') && userId !== undefined)
-      setOpen({ kind: action, userId });
-  }, []);
+  const onAction = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      const { action, userId } = event.currentTarget.dataset;
+      if (action === 'message' && userId !== undefined) onMessage?.(userId);
+      if ((action === 'names' || action === 'role' || action === 'remove') && userId !== undefined)
+        setOpen({ kind: action, userId });
+    },
+    [onMessage],
+  );
 
   const own = usePerson(orgId, viewer.userId);
   const items = members.data?.pages.flatMap((page) => page.items) ?? [];
@@ -78,6 +91,8 @@ export function MemberList({ orgId, orgName, viewer, fallbackFocus }: MemberList
                 isSelf={actions.isSelf}
                 showDetails={choice !== null}
                 canChangeRole={actions.canChangeRole}
+                canMessage={actions.canMessage && !!onMessage}
+                messagePending={messagePendingFor === member.userId}
                 canRemove={actions.canRemove}
                 formatDate={formatDate}
                 onAction={onAction}

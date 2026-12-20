@@ -10,6 +10,8 @@ interface MemberRowProps {
   member: Member;
   isSelf: boolean;
   showDetails: boolean;
+  canMessage: boolean;
+  messagePending: boolean;
   canRemove: boolean;
   canChangeRole: boolean;
   formatDate: (iso: string) => string;
@@ -78,6 +80,19 @@ export const MemberRow = memo(function MemberRow(props: MemberRowProps) {
           aria-label={t('members.changeRoleOf', { name })}
         >
           {t('members.changeRole')}
+        </button>
+      )}
+      {props.canMessage && (
+        <button
+          type="button"
+          className="rounded px-2 py-1 text-sm font-medium text-accent hover:underline disabled:opacity-60"
+          data-action="message"
+          data-user-id={member.userId}
+          disabled={props.messagePending}
+          onClick={props.onAction}
+          aria-label={t('members.messageTo', { name })}
+        >
+          {t('members.message')}
         </button>
       )}
       {props.canRemove && (

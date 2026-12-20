@@ -76,6 +76,12 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
               }),
             },
             {
+              path: 'c/:conversationId',
+              lazy: async () => ({
+                Component: (await import('./routes/ConversationPage')).ConversationPage,
+              }),
+            },
+            {
               path: 'members',
               lazy: async () => ({ Component: (await import('./routes/MembersPage')).MembersPage }),
             },

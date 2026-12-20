@@ -72,6 +72,7 @@ export class FakeApi {
   readonly #stored = new Map<string, { body: string; org: FakeOrg }>();
 
   readonly members = new FakeMembers(this.removedFrom);
+  readonly conversations = new FakeConversations(this.members);
   readonly invitations = new FakeInvitations(this.members, () => this.orgs);
   setMyRole(id: string, role: Role) {
     const org = this.orgs.find((o) => o.id === id);
@@ -167,6 +168,7 @@ export class FakeApi {
       const org = this.orgs.find((candidate) => candidate.id === orgId);
       if (org === undefined)
         return this.#problem(route, { status: 404, code: 'ORGANIZATION_NOT_FOUND' });
+      if (rest[0] === 'conversations') return this.conversations.handle(route, org, rest);
       if (rest[0] === 'members' || rest[0] === 'leave')
         return this.members.handle(route, org, rest);
       if (rest[0] === 'invitations') return this.invitations.handle(route, org, rest);
@@ -316,3 +318,5 @@ function parseCreate(body: unknown) {
   if (name === undefined || slug === undefined) throw new Error('Missing organization fields');
   return { name, slug, description: description ?? null };
 }
+
+import { FakeConversations } from './fake-conversations';

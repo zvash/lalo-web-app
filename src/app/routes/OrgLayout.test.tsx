@@ -29,6 +29,12 @@ it('USR-04: remembers the organization after loading it once', async () => {
   );
   const { wrapper, queryClient } = withQuery(fetch);
   queryClient.setQueryData(queryKeys.me(), { userId, displayName: 'Test' });
+  queryClient.setQueryData(queryKeys.conversations(orgId), {
+    items: [],
+    pages: 1,
+    loadedAt: Date.now(),
+    nextCursor: null,
+  });
   show(wrapper, orgId);
   expect(readLastOrg()).toBeNull();
   expect(await screen.findByRole('heading', { name: 'Acme' })).toBeVisible();
@@ -76,6 +82,12 @@ it('TRD 8.9: a sidebar error leaves the main pane working', async () => {
       ),
     );
     queryClient.setQueryData(queryKeys.me(), { userId, displayName: 'Test' });
+    queryClient.setQueryData(queryKeys.conversations(orgId), {
+      items: [],
+      pages: 1,
+      loadedAt: Date.now(),
+      nextCursor: null,
+    });
     show(wrapper, orgId);
     expect(await screen.findByText(en.errorBoundary.feature)).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Acme' })).toBeVisible();

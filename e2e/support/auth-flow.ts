@@ -31,3 +31,16 @@ export async function openAcmeAs(
   await page.goto(`/o/${ACME.id}${path}`);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
+
+// e2e/support/auth-flow.ts — addition
+/** Sign in as a Member of Acme Design and open one conversation (optionally with `?seq=`). */
+export async function openConversation(
+  page: Page,
+  api: FakeApi,
+  t: Translate,
+  id: string,
+  query = '',
+): Promise<void> {
+  await openAcmeAs(page, api, t, 'MEMBER', `/c/${id}${query}`);
+  await expect(page.getByTestId('timeline')).toBeVisible();
+}

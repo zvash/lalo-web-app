@@ -53,6 +53,7 @@ function OrgArea({ orgId }: { orgId: string }) {
         sidebar={
           <FeatureErrorBoundary area="sidebar" resetKey={location.pathname}>
             <OrgSwitcher orgId={orgId} />
+            {userId && <ConversationList orgId={orgId} meId={userId} />}
             <OrgNav orgId={orgId} role={org.data.role} />
             <UserMenu org={org.data} />
           </FeatureErrorBoundary>
@@ -66,3 +67,5 @@ function OrgArea({ orgId }: { orgId: string }) {
     </div>
   );
 }
+
+import { ConversationList } from '@/features/conversations';
