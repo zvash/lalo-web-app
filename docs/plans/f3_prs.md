@@ -1,6 +1,6 @@
 # Milestone F3 — Members and invitations: PR plan
 
-Status: **In progress · PR 08 complete** — the owner answered Q1–Q19 in [section 8](#8-open-questions) on 20 December 2026 ·
+Status: **In progress · PR 09 complete** — the owner answered Q1–Q19 in [section 8](#8-open-questions) on 20 December 2026 ·
 Written 20 December 2026 for frontend TRD 0.3.1, backend TRD 0.3.27 and backend PRD 0.4 · Revised the same day for the
 answers (frontend TRD 0.4.0, backend TRD 0.3.28, backend PRD 0.4.1): new Step 1.4 (Q5); sections 1, 2 and 4 and Steps
 0.1, 1.1, 3.2, 4.2, 4.4, 5.1, 6.2, 6.3, 7.2, 8.1, 8.4, 11.2, 11.3, 12.1, 12.2 and 12.4 changed (Q5, Q6, Q11); Step 6.4
@@ -670,7 +670,7 @@ can start after PR 04, beside PRs 06–08.
 | 06 | My own names: sidebar and dialog | `app/shell/UserMenu.tsx`, `app/routes/OrgLayout.tsx`, `features/members/ui/OwnNamesDialog.tsx`, `e2e/members/names.spec.ts` | 380 | 02, 04, 05 | Done |
 | 07 | Member list | `app/router.tsx`, `app/shell/OrgNav.tsx`, `app/routes/MembersPage.tsx`, `features/members/{model/member-actions,ui/MemberList,ui/MemberRow}`, `e2e/members/members.spec.ts` | 430 | 06 | Done |
 | 08 | Role change, remove, leave | `features/members/ui/{ChangeRoleDialog,RemoveMemberDialog,LeaveOrganizationSection}`, `shared/ui/form-fields.tsx`, `app/{access-loss,org-exit}.tsx`, `AppProviders.tsx`, `main.tsx`, `OrgSettingsPage.tsx`, `e2e/members/roles.spec.ts` | 450 | 07 | Done |
-| 09 | Invitations: model and API | `features/invitations/{model/{addresses,invite-outcome,cooldown},api/*}` (+ tests) | 400 | 04 | Not started |
+| 09 | Invitations: model and API | `features/invitations/{model/{addresses,invite-outcome,cooldown},api/*}` (+ tests) | 400 | 04 | Done |
 | 10 | Invitations UI | `features/invitations/ui/{InviteDialog,InviteButton,InvitationList,InvitationRow}`, `app/routes/{InvitationsPage,MembersPage}.tsx`, `app/router.tsx`, `e2e/invitations/invitations.spec.ts` | 450 | 08, 09 | Not started |
 | 11 | The `/invite` flow | `features/invitations/ui/InvitationFlow.tsx`, `features/invitations/api/*` (preview, accept), `app/routes/InvitePage.tsx`, `features/auth/index.ts`, `e2e/invitations/invite-flow.spec.ts`, `e2e/invite-fragment.spec.ts` | 440 | 05, 09 | Not started |
 | 12 | Integration tests and milestone close | `e2e-integration/{support/{mailpit,keycloak,global-setup},invite.spec,members.spec}.ts`, guide, `README.md`, this plan | 300 | 10, 11 | Not started |
@@ -4488,7 +4488,24 @@ Owners can change other roles. Managers can remove eligible members, and everyon
 | bundle-size | passed | 0.0 |
 | e2e | passed | 12.6 |
 
-### PR 09 — not started
+### PR 09 — Done
+
+Added address parsing, invitation requests, resend timing, and rules for keeping or clearing a link. Tests verify that retries reuse one key, a rate limit is shown immediately, and each server response updates the affected lists. Mixed pasted addresses keep their order.
+
+`npm run verify` passed.
+
+| Step | Result | Seconds |
+| --- | --- | --- |
+| format | passed | 1.4 |
+| typecheck | passed | 2.2 |
+| lint | passed | 6.5 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.4 |
+| unit-tests | passed | 7.0 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 11.8 |
 
 ### PR 10 — not started
 
