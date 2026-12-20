@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, type Translate } from './fixtures';
-import { ACME } from './fake-api';
+import { ACME, type FakeApi, type Role } from './fake-api';
 
 /** Signed in: the organization page of `org` (the FakeApi default lands on Acme Design). */
 export async function expectSignedIn(
@@ -15,4 +15,19 @@ export async function signIn(page: Page, t: Translate): Promise<void> {
   await page.goto('/');
   await page.getByRole('button', { name: t('home.signIn') }).click();
   await expectSignedIn(page);
+}
+
+// e2e/support/auth-flow.ts — addition
+/** Sign in with the fakes, as `role` in Acme Design, and open `path` (for example '/members'). */
+export async function openAcmeAs(
+  page: Page,
+  api: FakeApi,
+  t: Translate,
+  role: Role,
+  path = '',
+): Promise<void> {
+  api.setMyRole(ACME.id, role); // the detail, me.memberships and the member list agree
+  await signIn(page, t);
+  await page.goto(`/o/${ACME.id}${path}`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
