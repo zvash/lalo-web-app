@@ -65,6 +65,11 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
           children: [
             { index: true, id: ORG_HOME_ROUTE_ID, element: <OrgHomePage /> },
             {
+              path: 'members',
+              lazy: async () => ({ Component: (await import('./routes/MembersPage')).MembersPage }),
+            },
+
+            {
               path: 'settings',
               lazy: async () => ({
                 Component: (await import('./routes/OrgSettingsPage')).OrgSettingsPage,

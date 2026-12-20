@@ -48,7 +48,8 @@
     "back": "Back",
     "navigation": "Main menu",
     "settings": "Organization settings",
-    "profile": "Your profile"
+    "profile": "Your profile",
+    "members": "Members"
   },
   "timeline": {
     "edited": "edited",
@@ -260,5 +261,30 @@
     "save": "Save",
     "saving": "Saving…",
     "saved": "Your names are saved."
+  },
+  "members": {
+    "title": "Members",
+    "show": "Show",
+    "loading": "Loading members…",
+    "loadingMore": "Loading…",
+    "empty": "No members to show.",
+    "filter": {
+      "ACTIVE": "Active",
+      "LEFT": "Left",
+      "REMOVED": "Removed",
+      "ALL": "Everyone"
+    },
+    "ended": {
+      "LEFT": "Left {{date}}",
+      "REMOVED": "Removed {{date}}"
+    },
+    "joined": "Joined {{date}}",
+    "you": "You",
+    "editOwnNames": "Edit your names",
+    "changeRoleOf": "Change role of {{name}}",
+    "changeRole": "Change role",
+    "removeOf": "Remove {{name}}",
+    "remove": "Remove",
+    "showMore": "Show more"
   }
 }

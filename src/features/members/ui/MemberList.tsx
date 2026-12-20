@@ -1,0 +1,112 @@
+import { useState, useCallback, useMemo, type MouseEvent, type RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { can } from '@/features/organizations';
+import { InlineError, SelectField } from '@/shared/ui';
+import { useApiClient, type OrgRole } from '@/shared/api';
+import { createDateFormatter } from '@/shared/lib/datetime';
+import { membersQuery } from '../api/queries';
+import { statusChoice, memberFilter } from '../model/member-filter';
+import { rowActions } from '../model/member-actions';
+import { usePerson } from './use-person';
+import { OwnNamesDialog } from './OwnNamesDialog';
+import { MemberRow } from './MemberRow';
+interface MemberListProps {
+  orgId: string;
+  orgName: string;
+  viewer: { userId: string; role: OrgRole; timeZone: string };
+  fallbackFocus: RefObject<HTMLElement | null>;
+}
+export function MemberList({ orgId, orgName, viewer }: MemberListProps) {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const choice = statusChoice(params.get('status'), can(viewer.role, 'members.readDetails'));
+  const members = useInfiniteQuery(membersQuery(useApiClient(), orgId, memberFilter(choice)));
+  const formatDate = useMemo(() => createDateFormatter(viewer.timeZone), [viewer.timeZone]);
+  const [open, setOpen] = useState<{
+    readonly kind: 'names' | 'role' | 'remove';
+    readonly userId: string;
+  } | null>(null);
+  // One stable handler for all rows (TRD 8.7, D10): the row says who and what in data-* attributes.
+  const onAction = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+    const { action, userId } = event.currentTarget.dataset;
+    if ((action === 'names' || action === 'role' || action === 'remove') && userId !== undefined)
+      setOpen({ kind: action, userId });
+  }, []);
+
+  const own = usePerson(orgId, viewer.userId);
+  if (members.isPending) return <p aria-busy="true">{t('members.loading')}</p>;
+  if (members.isError)
+    return (
+      <InlineError
+        error={members.error}
+        onRetry={() => {
+          void members.refetch();
+        }}
+      />
+    );
+  const items = members.data.pages.flatMap((page) => page.items);
+  return (
+    <div className="flex flex-col gap-3">
+      {choice !== null && (
+        <SelectField
+          label={t('members.show')}
+          value={choice}
+          options={(['ACTIVE', 'LEFT', 'REMOVED', 'ALL'] as const).map((value) => ({
+            value,
+            label: t(`members.filter.${value}`),
+          }))}
+          onChange={(event) => {
+            setParams({ status: event.target.value });
+          }}
+        />
+      )}
+      {items.length === 0 ? (
+        <p>{t('members.empty')}</p>
+      ) : (
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          {items.map((member) => {
+            const actions = rowActions(viewer, member);
+            return (
+              <MemberRow
+                key={member.userId}
+                orgId={orgId}
+                member={member}
+                isSelf={actions.isSelf}
+                showDetails={choice !== null}
+                canChangeRole={false}
+                canRemove={false}
+                formatDate={formatDate}
+                onAction={onAction}
+              />
+            );
+          })}
+        </ul>
+      )}
+      {members.hasNextPage && (
+        <button
+          type="button"
+          disabled={members.isFetchingNextPage}
+          onClick={() => {
+            void members.fetchNextPage();
+          }}
+          className="self-start rounded-md border border-line px-3 py-2"
+        >
+          {members.isFetchingNextPage ? t('members.loadingMore') : t('members.showMore')}
+        </button>
+      )}
+      {own && (
+        <OwnNamesDialog
+          current={own}
+          orgId={orgId}
+          orgName={orgName}
+          open={open?.kind === 'names'}
+          onClose={() => {
+            setOpen(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
