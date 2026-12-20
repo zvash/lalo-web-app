@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -13,7 +14,9 @@ export function ProfilePage() {
         <BackIcon /> {t('shell.back')}
       </Link>
       <h1 className="text-2xl font-semibold">{t('profile.title')}</h1>
-      {me && <ProfileForm key={me.userId} me={me} />}
+      <Suspense fallback={<p aria-busy="true">{t('auth.loading')}</p>}>
+        {me && <ProfileForm key={me.userId} me={me} />}
+      </Suspense>
     </main>
   );
 }

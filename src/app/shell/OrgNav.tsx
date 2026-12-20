@@ -1,9 +1,14 @@
+import { can } from '@/features/organizations';
+import type { OrgRole } from '@/shared/api';
 import { NavLink } from 'react-router';
 import { useTranslation } from 'react-i18next';
-export function OrgNav({ orgId }: { readonly orgId: string }) {
+export function OrgNav({ orgId, role }: { readonly orgId: string; role: OrgRole }) {
   const { t } = useTranslation();
   const links = [
     { to: `/o/${orgId}/members`, label: t('shell.members') },
+    ...(can(role, 'invitations.manage')
+      ? [{ to: `/o/${orgId}/invitations`, label: t('shell.invitations') }]
+      : []),
     { to: `/o/${orgId}/settings`, label: t('shell.settings') },
   ];
   return (

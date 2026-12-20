@@ -53,7 +53,7 @@ function OrgArea({ orgId }: { orgId: string }) {
         sidebar={
           <FeatureErrorBoundary area="sidebar" resetKey={location.pathname}>
             <OrgSwitcher orgId={orgId} />
-            <OrgNav orgId={orgId} />
+            <OrgNav orgId={orgId} role={org.data.role} />
             <UserMenu org={org.data} />
           </FeatureErrorBoundary>
         }

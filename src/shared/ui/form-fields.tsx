@@ -2,6 +2,7 @@ import {
   useId,
   type InputHTMLAttributes,
   type ReactNode,
+  type Ref,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
@@ -54,7 +55,10 @@ export function TextField({
   error,
   id,
   ...input
-}: FrameProps & Omit<InputHTMLAttributes<HTMLInputElement>, 'className'>) {
+}: FrameProps & { ref?: Ref<HTMLInputElement> } & Omit<
+    InputHTMLAttributes<HTMLInputElement>,
+    'className'
+  >) {
   const ids = useFieldIds(id, hint, error);
   return (
     <Frame id={ids.id} label={label} hint={hint} error={error}>
@@ -75,7 +79,10 @@ export function TextAreaField({
   error,
   id,
   ...textarea
-}: FrameProps & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className'>) {
+}: FrameProps & { ref?: Ref<HTMLTextAreaElement> } & Omit<
+    TextareaHTMLAttributes<HTMLTextAreaElement>,
+    'className'
+  >) {
   const ids = useFieldIds(id, hint, error);
   return (
     <Frame id={ids.id} label={label} hint={hint} error={error}>

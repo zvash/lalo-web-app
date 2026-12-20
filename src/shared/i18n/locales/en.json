@@ -16,7 +16,29 @@
     "invalidTitle": "This invitation link is not valid",
     "invalidBody": "Ask the person who invited you for a new link.",
     "missingTitle": "No invitation found",
-    "missingBody": "Open the link in your invitation email again."
+    "missingBody": "Open the link in your invitation email again.",
+    "open": "Invite people",
+    "title": "Invite people to <name>{{org}}</name>",
+    "addresses": "Email addresses",
+    "addressesHint": "Up to 50. Separate them with commas, spaces or new lines.",
+    "summary_one": "1 address.",
+    "summary_other": "{{count}} addresses.",
+    "duplicates_one": "1 duplicate removed.",
+    "duplicates_other": "{{count}} duplicates removed.",
+    "role": "Role",
+    "memberOnly": "They join as Members. Only an Owner can invite Admins.",
+    "send": "Send invitations",
+    "sending": "Sending…",
+    "result": {
+      "INVITED": "Invited. The link works until {{date}}.",
+      "ALREADY_MEMBER": "Already a member.",
+      "ALREADY_INVITED": "Already invited. The invitation works until {{date}}."
+    },
+    "more": "Invite more",
+    "done": "Done",
+    "results": "Invitation results",
+    "address": "Address",
+    "resultLabel": "Result"
   },
   "notFound": {
     "title": "We could not find this page",
@@ -49,7 +71,8 @@
     "navigation": "Main menu",
     "settings": "Organization settings",
     "profile": "Your profile",
-    "members": "Members"
+    "members": "Members",
+    "invitations": "Invitations"
   },
   "timeline": {
     "edited": "edited",
@@ -312,5 +335,35 @@
     "confirm": "Leave",
     "leaving": "Leaving…",
     "confirmBody": "You will leave all groups in this organization."
+  },
+  "invitations": {
+    "title": "Invitations",
+    "ownersAndAdmins": "Only Owners and Admins can see invitations.",
+    "show": "Show",
+    "filter": {
+      "PENDING": "Pending",
+      "ACCEPTED": "Accepted",
+      "REVOKED": "Revoked",
+      "EXPIRED": "Expired",
+      "ALL": "All"
+    },
+    "empty": "No invitations here.",
+    "sent": "Sent {{date}}",
+    "worksUntil": "Works until {{date}}",
+    "acceptedOn": "Accepted {{date}}",
+    "expiredOn": "Expired {{date}}",
+    "resend": "Resend",
+    "resendFor": "Resend the invitation for {{email}}",
+    "resent": "A new link was sent to <name>{{email}}</name>.",
+    "cooldown_one": "You can send it again in about 1 minute.",
+    "cooldown_other": "You can send it again in about {{count}} minutes.",
+    "sendLimit": "This invitation was sent 5 times. Revoke it and invite again.",
+    "revoke": "Revoke",
+    "revokeFor": "Revoke the invitation for {{email}}",
+    "revokeTitle": "Revoke the invitation for <name>{{email}}</name>?",
+    "revokeBody": "The link in the email stops working.",
+    "revoking": "Revoking…",
+    "revoked": "The invitation was revoked.",
+    "loading": "Loading invitations…"
   }
 }

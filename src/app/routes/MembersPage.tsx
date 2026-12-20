@@ -1,3 +1,4 @@
+import { InviteButton } from '@/features/invitations';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { PaneHeader } from '@/shared/ui';
@@ -21,7 +22,11 @@ export function MembersPage() {
         title={t('members.title')}
         back={{ to: `/o/${orgId}`, label: t('shell.back') }}
         headingRef={heading}
-      />
+      >
+        {org && me && (
+          <InviteButton orgId={orgId} orgName={org.name} myRole={org.role} timeZone={me.timeZone} />
+        )}
+      </PaneHeader>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {org && me && (
           <MemberList

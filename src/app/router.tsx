@@ -6,11 +6,9 @@ import { createBrowserRouter, type RouteObject } from 'react-router';
 import type { RuntimeConfig } from '@/shared/config';
 import { RouteErrorPage } from './errors/ErrorScreens';
 import { RootRedirect } from './routes/RootRedirect';
-import { OrgsPage } from './routes/OrgsPage';
 
 import { OrgHomePage } from './routes/OrgHomePage';
 import { ORG_HOME_ROUTE_ID } from './shell/panes';
-import { InvitePage } from './routes/InvitePage';
 import { NotFoundPage } from './routes/NotFoundPage';
 import { RootLayout } from './routes/RootLayout';
 
@@ -58,12 +56,21 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
           path: 'settings/profile',
           lazy: async () => ({ Component: (await import('./routes/ProfilePage')).ProfilePage }),
         },
-        { path: 'orgs', element: <OrgsPage /> },
+        {
+          path: 'orgs',
+          lazy: async () => ({ Component: (await import('./routes/OrgsPage')).OrgsPage }),
+        },
         {
           path: 'o/:orgId',
           lazy: async () => ({ Component: (await import('./routes/OrgLayout')).OrgLayout }),
           children: [
             { index: true, id: ORG_HOME_ROUTE_ID, element: <OrgHomePage /> },
+            {
+              path: 'invitations',
+              lazy: async () => ({
+                Component: (await import('./routes/InvitationsPage')).InvitationsPage,
+              }),
+            },
             {
               path: 'members',
               lazy: async () => ({ Component: (await import('./routes/MembersPage')).MembersPage }),
@@ -86,7 +93,11 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
           element: <CallbackPage />,
         },
         { path: 'signed-out', handle: publicRoute, element: <SignedOutPage /> },
-        { path: 'invite', handle: publicRoute, element: <InvitePage /> },
+        {
+          path: 'invite',
+          handle: publicRoute,
+          lazy: async () => ({ Component: (await import('./routes/InvitePage')).InvitePage }),
+        },
         ...devRoutes, // each with handle: publicRoute
         { path: '*', handle: publicRoute, element: <NotFoundPage /> },
       ],
