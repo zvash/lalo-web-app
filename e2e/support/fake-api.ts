@@ -7,6 +7,8 @@ export interface FakeOrg {
   slug: string;
   description: string | null;
   role: Role;
+  username: string;
+  nickname: string | null;
   createdAt: string;
   joinedAt: string;
 }
@@ -16,6 +18,8 @@ export const ACME: Readonly<FakeOrg> = {
   slug: 'acme-design',
   description: null,
   role: 'OWNER',
+  username: 'mehmet',
+  nickname: null,
   createdAt: '2026-12-01T09:00:00Z',
   joinedAt: '2026-12-01T09:00:00Z',
 };
@@ -25,6 +29,8 @@ export const GLOBEX: Readonly<FakeOrg> = {
   slug: 'globex',
   description: 'Second team',
   role: 'MEMBER',
+  username: 'mehmet',
+  nickname: null,
   createdAt: '2026-12-02T09:00:00Z',
   joinedAt: '2026-12-02T09:00:00Z',
 };
@@ -125,11 +131,13 @@ export class FakeApi {
   #meBody() {
     return {
       ...this.profile,
-      memberships: this.#visible().map(({ id, name, slug, role }) => ({
+      memberships: this.#visible().map(({ id, name, slug, role, username, nickname }) => ({
         orgId: id,
         name,
         slug,
         role,
+        username,
+        nickname,
       })),
     };
   }
@@ -194,6 +202,8 @@ export class FakeApi {
         slug,
         description,
         role: 'OWNER',
+        username: 'mehmet',
+        nickname: null,
         createdAt: now,
         joinedAt: now,
       };
@@ -245,8 +255,8 @@ export class FakeApi {
   }
 }
 
-function detail({ id, name, slug, description, role, createdAt }: FakeOrg) {
-  return { id, name, slug, description, role, createdAt };
+function detail({ id, name, slug, description, role, username, nickname, createdAt }: FakeOrg) {
+  return { id, name, slug, description, role, username, nickname, createdAt };
 }
 
 function parsePatch(body: unknown) {

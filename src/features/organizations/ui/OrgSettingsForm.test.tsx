@@ -6,6 +6,8 @@ import { OrgSettingsForm } from './OrgSettingsForm';
 function setup(role: 'ADMIN' | 'OWNER' | 'MEMBER', taken = false) {
   const org = {
     id: 'a',
+    username: 'olivia',
+    nickname: null,
     role,
     name: 'Team',
     slug: 'team',

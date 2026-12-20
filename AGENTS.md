@@ -10,13 +10,13 @@ Use **simple English** for all user-facing text (PRD NFR-15).
 
 Read these before you plan anything:
 
-| Document                                                                                                   | What it gives you                                                                     |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [`docs/TRD.md`](docs/TRD.md)                                                                               | The frontend design. **It wins** when it disagrees with your habits.                  |
-| [`docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md`](docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md) | Milestones and how to write a plan |
-| `../lalo-backend/docs/PRD-v3.md`                                                                           | Product requirements and their IDs (`CHT-07`, `ORG-05`, ...)                          |
-| `../lalo-backend/docs/TRD-v3.md` §8–10, §12                                                                | Backend flows, API rules, real-time protocol, security                                |
-| [`contracts/`](contracts/README.md)                                                                        | The API contracts. Never guess an endpoint or a field: read `contracts/openapi.json`. |
+| Document                                                                                                               | What it gives you                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [`docs/TRD.md`](docs/TRD.md)                                                                                           | The frontend design. **It wins** when it disagrees with your habits.                  |
+| [`docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md`](docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md) | Milestones and how to write a plan                                                    |
+| `../lalo-backend/docs/PRD-v3.md`                                                                                       | Product requirements and their IDs (`CHT-07`, `ORG-05`, ...)                          |
+| `../lalo-backend/docs/TRD-v3.md` §8–10, §12                                                                            | Backend flows, API rules, real-time protocol, security                                |
+| [`contracts/`](contracts/README.md)                                                                                    | The API contracts. Never guess an endpoint or a field: read `contracts/openapi.json`. |
 
 The owner of this repository is an experienced backend engineer, **not a front-end specialist**.
 Every plan and every pull request report must explain front-end concepts in plain words (see
