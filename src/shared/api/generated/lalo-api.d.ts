@@ -544,6 +544,7 @@ export interface components {
         GroupMemberResponse: {
             /** Format: date-time */
             joinedAt?: string;
+            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
             nickname?: string | null;
             /** @enum {string} */
             role?: "CREATOR" | "MEMBER";
@@ -622,14 +623,16 @@ export interface components {
             status?: "ACTIVE" | "LEFT" | "REMOVED";
         };
         MemberNamesResponse: {
+            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
             nickname?: string | null;
             /** Format: uuid */
             userId?: string;
             username?: string;
         };
-        /** @description Show the nickname or @username when no nickname is visible. Isolate each name. Never use profile names here. */
+        /** @description Show the nickname, or @username when the nickname is null or has fewer than 2 visible characters. Isolate each name. Never use profile names here. */
         MemberResponse: {
             details?: components["schemas"]["MemberDetailsResponse"];
+            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
             nickname?: string | null;
             /** Format: uuid */
             userId?: string;
@@ -686,6 +689,7 @@ export interface components {
         };
         MyMembershipResponse: {
             name?: string;
+            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
             nickname?: string | null;
             /** Format: uuid */
             orgId?: string;
@@ -711,6 +715,7 @@ export interface components {
             /** Format: uuid */
             id?: string;
             name?: string;
+            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
             nickname?: string | null;
             /** @enum {string} */
             role?: "OWNER" | "ADMIN" | "MEMBER";
@@ -718,6 +723,7 @@ export interface components {
             username?: string;
         };
         PersonResponse: {
+            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
             nickname?: string | null;
             /**
              * @description Clients must accept new values.
@@ -783,7 +789,7 @@ export interface components {
         };
         /** @description Missing and null fields stay unchanged. An empty or blank nickname removes it. */
         UpdateOwnNamesRequest: {
-            /** @description 2 to 100 characters in any language and direction. Show it in its own bidirectional isolate. Use @username when nothing is visible. Empty removes it (ORG-18). */
+            /** @description 2 to 100 characters in any language and direction. Empty removes it (ORG-18). Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
             nickname?: string | null;
             username?: string | null;
         };
@@ -1041,7 +1047,6 @@ export interface operations {
             400: components["responses"]["VALIDATION_FAILED"];
             401: components["responses"]["UNAUTHENTICATED"];
             403: components["responses"]["EMAIL_NOT_VERIFIED"];
-            404: components["responses"]["NOT_FOUND"];
             409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
             500: components["responses"]["INTERNAL_ERROR"];
         };
@@ -1071,7 +1076,6 @@ export interface operations {
             400: components["responses"]["VALIDATION_FAILED"];
             401: components["responses"]["UNAUTHENTICATED"];
             403: components["responses"]["EMAIL_NOT_VERIFIED"];
-            404: components["responses"]["NOT_FOUND"];
             409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
             413: components["responses"]["PAYLOAD_TOO_LARGE"];
             500: components["responses"]["INTERNAL_ERROR"];
@@ -1102,7 +1106,6 @@ export interface operations {
             400: components["responses"]["VALIDATION_FAILED"];
             401: components["responses"]["UNAUTHENTICATED"];
             403: components["responses"]["EMAIL_NOT_VERIFIED"];
-            404: components["responses"]["NOT_FOUND"];
             409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
             500: components["responses"]["INTERNAL_ERROR"];
         };
@@ -1135,8 +1138,7 @@ export interface operations {
             400: components["responses"]["VALIDATION_FAILED"];
             401: components["responses"]["UNAUTHENTICATED"];
             403: components["responses"]["EMAIL_NOT_VERIFIED"];
-            404: components["responses"]["NOT_FOUND"];
-            /** @description A request with this key is still running. This can also mean PROFILE_EMAIL_CONFLICT. */
+            /** @description SLUG_TAKEN or IDEMPOTENCY_KEY_IN_USE. This can also mean PROFILE_EMAIL_CONFLICT. */
             409: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -1229,7 +1231,15 @@ export interface operations {
             /** @description NOT_A_MEMBER. This can also mean FORBIDDEN. This can also mean EMAIL_NOT_VERIFIED. */
             403: components["responses"]["NOT_A_MEMBER"];
             404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
+            /** @description SLUG_TAKEN. This can also mean PROFILE_EMAIL_CONFLICT. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             413: components["responses"]["PAYLOAD_TOO_LARGE"];
             500: components["responses"]["INTERNAL_ERROR"];
         };
@@ -2154,7 +2164,15 @@ export interface operations {
             /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
             403: components["responses"]["NOT_A_MEMBER"];
             404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
+            /** @description LAST_OWNER. This can also mean PROFILE_EMAIL_CONFLICT. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
@@ -2284,8 +2302,24 @@ export interface operations {
             401: components["responses"]["UNAUTHENTICATED"];
             /** @description NOT_A_MEMBER. This can also mean FORBIDDEN. This can also mean EMAIL_NOT_VERIFIED. */
             403: components["responses"]["NOT_A_MEMBER"];
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
+            /** @description MEMBER_NOT_FOUND. This can also mean ORGANIZATION_NOT_FOUND. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description CANNOT_REMOVE_SELF or LAST_OWNER. This can also mean PROFILE_EMAIL_CONFLICT. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
@@ -2318,8 +2352,24 @@ export interface operations {
             401: components["responses"]["UNAUTHENTICATED"];
             /** @description NOT_A_MEMBER. This can also mean FORBIDDEN. This can also mean EMAIL_NOT_VERIFIED. */
             403: components["responses"]["NOT_A_MEMBER"];
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
+            /** @description MEMBER_NOT_FOUND. This can also mean ORGANIZATION_NOT_FOUND. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description LAST_OWNER. This can also mean PROFILE_EMAIL_CONFLICT. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             413: components["responses"]["PAYLOAD_TOO_LARGE"];
             500: components["responses"]["INTERNAL_ERROR"];
         };
@@ -2345,7 +2395,6 @@ export interface operations {
             400: components["responses"]["VALIDATION_FAILED"];
             401: components["responses"]["UNAUTHENTICATED"];
             403: components["responses"]["EMAIL_NOT_VERIFIED"];
-            404: components["responses"]["NOT_FOUND"];
             409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
             /** @description Too many requests. Wait and try again. */
             429: {

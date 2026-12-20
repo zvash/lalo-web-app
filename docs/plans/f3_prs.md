@@ -4549,22 +4549,24 @@ The invitation page shows who invited you, the organization and the expiry. Afte
 
 The real invitation test checks both emails, registration, verification in a new tab, joining with a chosen username and cleanup. Two member tests check name direction and privacy. The sign-in and two-tab tests now expect the membership username.
 
-`npm run test:integration` passed twice with all 14 tests. The last run took 18.6 seconds. We seeded fresh, isolated PostgreSQL and Valkey services and reused the local Keycloak and Mailpit services to preserve existing data. The test removes the member and mail. Test accounts and invitation records remain as agreed in Q19. CO2 is still separate from local backend main and has not been synced.
+`npm run test:integration` passed twice with all 14 tests. The last run took 18.6 seconds. We seeded fresh, isolated PostgreSQL and Valkey services and reused the local Keycloak and Mailpit services to preserve existing data. The test removes the member and mail. Test accounts and invitation records remain as agreed in Q19.
+
+We synced the CO2 OpenAPI contract from the local backend branch `co2/pr03` and regenerated the TypeScript API types. TRD 0.4.2 marks BC-09 through BC-12 as done. The contract now documents when a 404 can occur, which errors organization and member actions can return, and when to show `@username` instead of a nickname. The app already follows these rules.
 
 `npm run verify` passed with 359 unit and component tests and 80 browser tests.
 
 | Step | Result | Seconds |
 | --- | --- | --- |
-| format | passed | 1.9 |
-| typecheck | passed | 2.7 |
-| lint | passed | 12.4 |
+| format | passed | 1.5 |
+| typecheck | passed | 2.3 |
+| lint | passed | 7.5 |
 | rtl-classes | passed | 0.0 |
 | api-types | passed | 0.3 |
 | licenses | passed | 0.3 |
-| unit-tests | passed | 6.9 |
+| unit-tests | passed | 7.0 |
 | build | passed | 0.5 |
 | bundle-size | passed | 0.0 |
-| e2e | passed | 15.1 |
+| e2e | passed | 16.4 |
 
 **Milestone done when:** every row of section 7 passes; `npm run verify` passes on the last PR;
 `npm run test:integration` passes against a clean local stack (`make reset && make up && make run && make seed`);
