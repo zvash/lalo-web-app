@@ -1,7 +1,7 @@
-import { it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
-import { ApiError, queryKeys } from '@/shared/api';
-import { createConversationExit } from './conversation-exit';
+import { ApiError, queryKeys, type Conversation } from '@/shared/api';
+import { createConversationExit, exitGroup } from './conversation-exit';
 it('TRD 7.9: leave before clearing only the missing conversation', async () => {
   const queryClient = new QueryClient();
   const key = queryKeys.timeline('o', 'c');
@@ -22,4 +22,61 @@ it('TRD 7.9: leave before clearing only the missing conversation', async () => {
   expect(queryClient.getQueryData(key)).toBeUndefined();
   expect(queryClient.getQueryData(queryKeys.timeline('o', 'b'))).toBeDefined();
   queryClient.clear();
+});
+
+describe('GRP-08: leaving a group', () => {
+  const group = (name: string): Conversation => ({
+    id: 'g',
+    kind: 'GROUP',
+    name,
+    createdAt: '2026-12-08T10:00:00Z',
+    creatorId: 's',
+    memberCount: 3,
+    otherUserId: null,
+    otherUser: null,
+    lastSeq: 1,
+    lastMessageAt: null,
+    lastReadSeq: 1,
+    unreadCount: 0,
+    lastMessage: null,
+  });
+  function setup(path: string) {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(queryKeys.conversation('o', 'g'), group('تیم انتشار'));
+    queryClient.setQueryData(queryKeys.timeline('o', 'g'), {});
+    queryClient.setQueryData(queryKeys.groupMembers('o', 'g'), { pages: [], pageParams: [] });
+    const deps = {
+      queryClient,
+      currentPath: () => path,
+      navigate: vi.fn(() => Promise.resolve()),
+      notify: vi.fn(),
+    };
+    return { queryClient, deps };
+  }
+  it.each([
+    ['left', 'conversations.leftGroup'],
+    ['removed', 'conversations.removedFromGroup'],
+    ['leftOrganization', 'conversations.noLongerInGroup'],
+  ] as const)(
+    'GRP-08: reason %s closes the open group with %s and its name',
+    async (reason, key) => {
+      const { queryClient, deps } = setup('/o/o/c/g');
+      await exitGroup(deps, 'o', 'g', reason);
+      expect(deps.navigate).toHaveBeenCalledWith('/o/o');
+      expect(queryClient.getQueryData(queryKeys.groupMembers('o', 'g'))).toBeUndefined();
+      expect(queryClient.getQueryData(queryKeys.timeline('o', 'g'))).toBeUndefined();
+      expect(deps.notify).toHaveBeenCalledWith({
+        kind: 'info',
+        key,
+        values: { name: 'تیم انتشار' },
+      });
+    },
+  );
+  it('GRP-09: the echo of my own leave finds nothing cached and shows no second notice', async () => {
+    const { deps } = setup('/o/o');
+    await exitGroup(deps, 'o', 'g', 'left'); // rtl-check-ignore: a contract value
+    await exitGroup(deps, 'o', 'g', 'left'); // rtl-check-ignore: a contract value
+    expect(deps.notify).toHaveBeenCalledOnce();
+    expect(deps.navigate).not.toHaveBeenCalled();
+  });
 });

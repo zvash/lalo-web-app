@@ -27,5 +27,5 @@ export type {
 } from './transport/ports';
 export { RealtimeClient, type RealtimeClientDeps } from './transport/realtime-client';
 export { createRealtime, type RealtimeControl, type RealtimeDeps } from './api/create-realtime';
-export type { RemovalReason } from './api/dispatch';
+export type { GroupLeftReason, RemovalReason } from './api/dispatch';
 export { ConnectionBanner } from './ui/ConnectionBanner';

@@ -33,6 +33,7 @@ it.each([
   render(
     <AppProviders
       exit={() => Promise.resolve()}
+      exitGroup={() => Promise.resolve()}
       realtime={inertRealtime()}
       config={config}
       api={api}

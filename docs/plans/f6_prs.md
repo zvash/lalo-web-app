@@ -8296,7 +8296,7 @@ normal**.
 - **Options.** Force a split now or verify again with the second planned importer.
 - **Choice and reason.** Keep the planned import. Vite can share the feature when ConversationPage also needs it.
 - **Downstream.** Step 8.1 and the final budget check must confirm a distinct groups chunk. No configuration change.
-- **Accounted for.** Done (WP3 lazy OrgLayout). Separate chunk check pending in WP4.
+- **Accounted for.** Done (WP3 lazy OrgLayout). Separate chunk check done in WP4 (ConversationPage, groups 6.6 KiB, entry 156.7 KiB).
 - **Undo.** No product change to undo. Inspect Vite output after Step 8.1.
 
 <!-- Next decision goes above this line. -->
@@ -8414,6 +8414,37 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 │ 7       │ 'build'       │ 'passed' │ '0.5'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.0'   │
 │ 9       │ 'e2e'         │ 'passed' │ '32.1'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** None.
+
+#### WP4 — Add, remove, leave, rename, details, group events · done · 2026-12-22 · commit "F6 WP4: Add, remove, leave, rename, details, group events"
+
+**What changed.** Steps 6.1, 7.1, 7.2, 8.1, 9.1. Group details show members and actions. Adding needs a history confirmation. The composer works in groups and group events refresh names and membership or close the view. Answers applied — Q3, Q6–Q14, Q17–Q19, Q23=A, Q24=OK.
+
+**How it was done.** Connected the warning and membership dialogs, then passed exit reasons and refreshed members from events. Decisions — D-06.
+
+**Downstream check.** D-06 resolved. ConversationPage now shares the groups module with OrgLayout.
+
+**Verification.** Full verification passed, including the warning request count, creator controls and exit tests. Lazy groups 6.6 KiB, entry 156.7 KiB. Tests  647 passed (647) · 136 passed (31.7s). New tests in `AddPeopleDialog.test.tsx`, `GroupDetails.test.tsx`.
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '2.3'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.4'   │
+│ 2       │ 'lint'        │ 'passed' │ '10.7'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.1'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.5'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '11.8'  │
+│ 7       │ 'build'       │ 'passed' │ '0.6'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e'         │ 'passed' │ '32.2'  │
 └─────────┴───────────────┴──────────┴─────────┘
 
 ✔ verify passed.

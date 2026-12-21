@@ -10,7 +10,11 @@ import {
   conversationLeft,
   conversationJoined,
   conversationRead,
+  conversationUpdated,
   membershipRemoved,
+  PEER,
+  SENDER,
+  systemMessageCreated,
   messageCreated,
   messageUpdated,
   messageDeleted,
@@ -236,7 +240,7 @@ describe('dispatcher (TRD 7.8.6)', () => {
     await s.show();
     s.dispatch(event(conversationLeft('removed')));
     s.dispatch(push(41));
-    expect(s.leaveConversation).toHaveBeenCalledWith(ORG, CONVERSATION);
+    expect(s.leaveConversation).toHaveBeenCalledWith(ORG, CONVERSATION, 'removed'); // F6: the reason names the notice (Q18)
     await vi.waitFor(() => {
       expect(s.client.isFetching()).toBe(0);
     });
@@ -297,5 +301,49 @@ describe('dispatcher (TRD 7.8.6)', () => {
     expect(
       s.fetch.mock.calls.filter(([r]) => new URL(r.url).pathname.endsWith('/conversations')),
     ).toHaveLength(2);
+  });
+});
+
+describe('F6 group events (TRD 7.8.6)', () => {
+  const membersKey = queryKeys.groupMembers(ORG, CONVERSATION);
+  const stale = (s: ReturnType<typeof setup>) => s.client.getQueryState(membersKey)?.isInvalidated;
+
+  it('GRP-13: conversation.updated marks the member list stale and reloads the summary', async () => {
+    const s = setup(40);
+    await s.show();
+    s.client.setQueryData(membersKey, { pages: [], pageParams: [] });
+    s.dispatch(event(conversationUpdated(4)));
+    await vi.waitFor(() => {
+      expect(s.requests.some((u) => u.pathname.endsWith(`/conversations/${CONVERSATION}`))).toBe(
+        true,
+      );
+    });
+    expect(stale(s)).toBe(true);
+  });
+
+  it('GRP-12: a membership SYSTEM message marks members stale and reads its names once', async () => {
+    const s = setup(40);
+    await s.show();
+    s.client.setQueryData(membersKey, { pages: [], pageParams: [] });
+    s.messages.push(msg(41, { kind: 'SYSTEM', senderId: null, text: null }));
+    s.dispatch(
+      event(
+        systemMessageCreated(41, {
+          type: 'membersAdded',
+          actorId: SENDER,
+          userIds: [PEER],
+          name: null,
+        }),
+      ),
+    );
+    await vi.waitFor(() => {
+      expect(s.timeline()?.messages.at(-1)?.seq).toBe(41);
+    });
+    await vi.waitFor(() => {
+      expect(s.client.isFetching() + s.client.isMutating()).toBe(0);
+    });
+    expect(stale(s)).toBe(true);
+    const reads = s.historyRequests().map((u) => u.search);
+    expect(reads).toEqual(['?limit=1&beforeSeq=42&afterSeq=40']); // one message, with its people
   });
 });

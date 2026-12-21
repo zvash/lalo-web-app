@@ -10,11 +10,19 @@ import {
   writeMessageCreated,
   writeRead,
 } from '@/features/conversations';
-import { applyLiveMessage, applyLivePatch, type TimelineWindow } from '@/features/timeline';
+import {
+  applyLiveMessage,
+  applyLivePatch,
+  changesMembers,
+  repairNames,
+  type TimelineWindow,
+} from '@/features/timeline';
 import { deletionOf, editOf, messageOf, type OrgEvent, type ParsedFrame } from '../model/events';
 import { createSerialQueue } from '../model/serial';
 
 export type RemovalReason = 'left' | 'removed' | 'accountDeleted' | null; // rtl-check-ignore: contract values, not CSS classes
+/** F6: why a group left me (conversation.left reasons, contracts/realtime). */
+export type GroupLeftReason = 'left' | 'removed' | 'leftOrganization'; // rtl-check-ignore: contract values
 
 /** The organizations of my cached profile (the generated membership type has optional fields, FQ-03). */
 export const memberOrgIds = (me: Me | undefined): readonly string[] =>
@@ -25,8 +33,12 @@ export interface DispatchDeps {
   readonly client: QueryClient;
   /** TRD 7.9: the one organization exit (app/access-loss.ts). */
   readonly leaveOrganization: (orgId: string, reason: RemovalReason) => void;
-  /** Q1: a group I am no longer in (app/conversation-exit.ts). */
-  readonly leaveConversation: (orgId: string, conversationId: string) => void;
+  /** Q1: a group I am no longer in (app/conversation-exit.ts). F6: with the reason, for the notice (Q18). */
+  readonly leaveConversation: (
+    orgId: string,
+    conversationId: string,
+    reason: GroupLeftReason,
+  ) => void;
   readonly onError: (error: unknown) => void;
 }
 
@@ -46,6 +58,13 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
   const leftConversations = new Set<string>();
 
   const me = () => client.getQueryData<Me>(queryKeys.me());
+  /** F6: the group's member list is stale; refetched now only when a screen shows it (TRD 7.4). */
+  const invalidateMembers = (orgId: string, conversationId: string) => {
+    void client.invalidateQueries(
+      { queryKey: queryKeys.groupMembers(orgId, conversationId), exact: true },
+      { cancelRefetch: false },
+    );
+  };
   /** Q6: only organizations of the cached profile, and not one we left until GET /v1/me has been read again. */
   function isMine(orgId: string): boolean {
     const left = exitedAt.get(orgId);
@@ -90,6 +109,11 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
         const message = cached && cached.version > incoming.version ? cached : incoming;
         writeMessageCreated(client, orgId, conversationId, message, me()?.userId ?? '');
         await applyLiveMessage(api, client, orgId, conversationId, message);
+        // F6: a membership SYSTEM message changes the member list (reloads only if the details are open).
+        if (message.system !== null && changesMembers(message.system))
+          invalidateMembers(orgId, conversationId);
+        // F6 (Q3): names for people the cache does not know yet (a new member, the people of a SYSTEM row).
+        await repairNames(api, client, orgId, conversationId, message).catch(deps.onError);
         return;
       }
       case 'message.updated':
@@ -115,7 +139,8 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
           await refreshConversation(api, client, orgId, conversationId);
         return;
       case 'conversation.updated':
-        // Q1: name, creator and member count from REST, which is never older than the event.
+        // Q1 (F6 Q17): name, creator and member count from REST, which is never older than the event.
+        invalidateMembers(orgId, conversationId);
         if (listHas(client, orgId, conversationId))
           await refreshConversation(api, client, orgId, conversationId);
         return;
@@ -147,7 +172,7 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
       membershipSeq.set(conversationId, event.data.seq);
       if (leftConversations.has(conversationId)) return;
       leftConversations.add(conversationId);
-      deps.leaveConversation(event.orgId, conversationId);
+      deps.leaveConversation(event.orgId, conversationId, event.data.reason);
       return;
     }
     void queue.run(conversationId, () => apply(event));
