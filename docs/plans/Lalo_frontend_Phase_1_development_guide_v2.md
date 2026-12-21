@@ -669,11 +669,16 @@ with its effects in `f4_prs.md` section 9.2, and writes a summary for the owner 
 
 ### F5: Real-time
 
+**Decisions.** [F5 answers](f5_prs.md#8-open-questions) Q1–Q21 A, Q22–23 OK. Load real time on demand, use REST to confirm access and repair gaps, keep the reader’s place and handle group events now. Show status above both panes and announce the sender only. See TRD 7.8 for timing and recovery.
+
+**Agent prompt.** [Six work packages](prompts/milestone_f5.md).
+
+
 **Goal:** messages, edits, deletes and read changes appear without a reload, and the app recovers
 correctly from network loss, sleep, rolling deploys and server-side closes.
 
 **Depends on:** F4. Backend milestone 13 (done locally, 16 December 2026) — build and test against
-`page.routeWebSocket` mocks that follow `contracts/realtime/` exactly, then integrate with the local backend.
+`context.routeWebSocket` mocks that follow `contracts/realtime/` exactly, then integrate with the local backend.
 **BC-02** for the integration test.
 
 **Scope:** TRD 7.8 (all), 7.9, 7.10, 8.6 (live region), 8.7, FE-ADR-004, FE-ADR-015. PRD CHT-05, CHT-09,
@@ -687,8 +692,7 @@ CHT-11, ID-11, ID-12 (client side), NFR-02 (client part, FQA-06/07).
   through the API client, never reused, `Retry-After` on 429 and 503, no request while offline); the close
   policy from F0; `server.shutdown` + 1012; `session.ready` timeout; liveness (offline/online, timer drift
   after sleep, `visibilitychange`, `freeze`/`resume`).
-- Event schemas with `zod/mini` for every type in `contracts/realtime/schemas/` plus `server.shutdown`,
-  `session.revoked`, `membership.removed` from backend TRD 10.2; `toSeq()` checks; contract tests that run
+- Event schemas with `zod/mini` for all twelve types in `contracts/realtime/schemas/`; `toSeq()` checks; contract tests that run
   the same sample frames through Ajv (test-only dependency) against the JSON Schemas and through the
   zod/mini parsers.
 - Intake pipeline: parse, validate, dedupe (`eventId` LRU of 2,000), buffer during reconciliation, dispatch
@@ -705,11 +709,10 @@ CHT-11, ID-11, ID-12 (client side), NFR-02 (client part, FQA-06/07).
 - Contract: every sample frame is valid for Ajv and for zod/mini; invalid frames are rejected by both.
 - E2E mocked (the test is the WebSocket server): `FQA-07` 1012 with `server.shutdown` (TRD 9.5 example);
   duplicate event shows one row; `message.updated` before `message.created` ends with the newest version;
-  gap (`seq` 41 then 44) triggers one gap-fill request and shows 42–44 in order; `conversation.read` from
+  gap (N + 1, then N + 4) triggers one gap-fill request and shows the missing messages in order; `conversation.read` from
   another device clears the badge; `membership.removed` leaves the organization (ID-11); close 4001 shows
   "Your session ended"; 429 on tickets waits `Retry-After` (`page.clock`).
-- `FQA-06`: a pushed message is in the DOM within 100 ms of the frame (measured with `page.clock` and
-  `performance.now()`).
+- `FQA-06`: a pushed message is in the DOM within 100 ms of the frame (measured in the page with `performance.now()`).
 - Re-render test: one event re-renders only the affected row and list item.
 - Integration (after backend 13 and BC-02): two contexts, Mehmet sends, Ines sees it live in under 1 s; the
   integration test restarts nothing on the backend.
@@ -756,7 +759,7 @@ yourself" part of every step are required. In the primer, explain at least: the 
 why JavaScript cannot see ping frames, a state machine with injected time for testing, exponential
 backoff with full jitter, the Page Lifecycle and Network Information events, useSyncExternalStore for
 an external store, why REST stays the source of truth (at-most-once push), how buffering during
-reconciliation prevents lost updates, and how page.routeWebSocket lets a test act as the server. Explain
+reconciliation prevents lost updates, and how context.routeWebSocket lets a test act as the server. Explain
 each in plain words with a backend analogy where one fits and an official documentation link. Show how
 to watch the socket in Chrome DevTools (Network > WS > Messages). Mark every point where the TRD, the
 contracts or the backend milestone 13 plan are unclear or differ, and ask me instead of assuming. Stop

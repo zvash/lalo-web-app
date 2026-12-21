@@ -4,7 +4,7 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.5.0 (draft for review) |
+| Version | 0.6.0 (draft for review) |
 | Date | 21 December 2026 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
@@ -65,7 +65,7 @@ The browser client for everything that the Phase 1 backend offers:
 
 ### 1.3 Backend status that this plan depends on
 
-The web app follows the backend. On 20 December 2026 the backend has:
+The web app follows the backend. On 21 December 2026 the backend has:
 
 | Backend milestone | Content | Status | Web app impact |
 | --- | --- | --- | --- |
@@ -117,7 +117,7 @@ class. Lab numbers come from Playwright performance checks in F10.
 | FQA-03 | Input | Typing in the composer never blocks a frame > 50 ms; INP ≤ 200 ms (p75 in the lab) | F10 lab test |
 | FQA-04 | Timeline | A conversation of 10,000 messages scrolls at 60 fps on a desktop and ≥ 45 fps on a low-end device while the window loads pages (at most 600 messages in memory, 7.4); < 80 rows in the DOM; a prepend keeps the reading position within 2 px | e2e (row count, overlap, position; F4 Q19), F10 lab test |
 | FQA-05 | Memory | JS heap ≤ 150 MB after 1 hour, 20 conversations opened, 2,000 pushed messages | F10 lab test (Chromium) |
-| FQA-06 | Real-time render | A pushed message is on screen ≤ 100 ms after the frame arrives (client part of NFR-02) | F5 test with `page.clock` |
+| FQA-06 | Real-time render | A pushed message is on screen ≤ 100 ms after the frame arrives (client part of NFR-02) | F5 measured in the page with `performance.now()` |
 | FQA-07 | Recovery | After close code 1012: connected again and reconciled ≤ `reconnectAfterMs` + 3 s | F5 e2e |
 | FQA-08 | Correctness | A message is never shown twice, never lost, never out of `seq` order, after retries, reconnects and duplicate events | F4/F5 unit + e2e tests |
 | FQA-09 | Accessibility | WCAG 2.2 AA. Zero axe violations on every covered screen and state, with left-to-right and right-to-left content; keyboard-only flows work | every e2e test, F10 manual audit |
@@ -239,7 +239,7 @@ lalo-web-app/
       conversations/            F4: conversation list model, DM open, read state
       timeline/                 F4: timeline window model, virtualized Timeline UI
       composer/                 F4/F7: Lexical composer, send pipeline
-      realtime/                 F5: transport/, event schemas, dispatcher, close policy
+      realtime/                 F5: transport/, model/, api/, ui/. app/realtime/ loads it on first start
       groups/                   F6: create, members, add/remove/leave/rename, system messages
       search/                   F8
       admin/                    F9: audit log, account deletion, data export
@@ -271,7 +271,7 @@ lalo-web-app/
 | Only `shared/lib/storage.ts` touches Web Storage | Storage inventory stays complete (10.7) | `no-restricted-globals` / `-properties` |
 | Only `shared/content/SafeHtml.tsx` writes HTML | One audited XSS sink (10.6) | `no-restricted-syntax` |
 | Feature imports go one way: `members` and `invitations` may import `organizations` (`can()`, `orgQuery`), never the reverse. Code that several features need for the cache (the people entry, the page helper) lives in `shared/api` (F3 Q8) | No cycles between features | Review; import through `index.ts` only (first row) |
-| Chat features import one way (F4 Q20): `composer → timeline → conversations → members → organizations`. The member list gets the "Message" action as a callback from its page. `prepareMessageText` lives in `shared/lib` | No cycles; each cache writer has one owner | Review; import through `index.ts` only (first row) |
+| Chat features import one way (F4 Q20, F5 Q13): composer and realtime are independent. Both follow `composer or realtime → timeline → conversations → members → organizations`. The member list gets the "Message" action as a callback from its page. `prepareMessageText` lives in `shared/lib` | No cycles; each cache writer has one owner | Review; import through `index.ts` only (first row) |
 
 ### 6.3 Anatomy of a feature
 
@@ -310,7 +310,7 @@ membership changes?
 | Tokens and session | `AuthSession` (F1) | `localStorage` key `lalo.auth.v1` (shared by tabs) + memory | Only the auth feature reads it (7.2) |
 | Server data (profile, orgs, members, conversations, messages, search) | TanStack Query | memory only | **The only copy.** Never copied into `useState` or context |
 | Pending sends (not yet confirmed) | Send pipeline (F4) | TanStack mutation state + timeline `pending` list | Lost on reload in Phase 1; `beforeunload` warns while a timeline holds a pending or failed item (F4 Q11). The LRU never evicts such a timeline (7.4) |
-| Connection state | `RealtimeClient` (F5) | memory; UI reads it with `useSyncExternalStore` | `idle`, `connecting`, `live`, `reconnecting`, `offline`, `stopped` |
+| Connection state | `RealtimeClient` (F5) | nine phases (7.8.2), UI reads six statuses from it with `useSyncExternalStore` | `idle`, `connecting`, `live`, `reconnecting`, `offline`, `stopped` |
 | URL state | React Router | address bar | current org, conversation, `?seq=`, search query, list status filters (`?status=`, F3) |
 | UI state | components | `useState` | open dialogs, input values, scroll position |
 | Drafts | composer (F7) | memory, per conversation | Never persisted except during a forced re-sign-in (7.2.5) |
@@ -674,7 +674,8 @@ opens a conversation by itself (8.1), so nothing is marked read unless the perso
 | Heartbeat | Server WebSocket **ping control frames** every 25 s; the browser answers with pong by itself. JavaScript cannot see pings. Two missed pongs → close `4004` |
 | First event | `session.ready` with `heartbeatIntervalMs` and `organizationIds`; nothing else arrives before it |
 | Event envelope | `{ type, eventId, orgId, occurredAt, data }`; `orgId` is `null` only for connection events |
-| Chat events (13) | `message.created`, `message.updated`, `message.deleted`, `conversation.created` (DIRECT), `conversation.read`, `membership.removed` |
+| Chat events (13) | `message.created`, `message.updated`, `message.deleted`, `conversation.created` (DIRECT), `conversation.read` |
+| Organization event | `membership.removed` |
 | Connection events | `session.ready`, `session.revoked`, `server.shutdown { reconnectAfterMs }` |
 | Group events (15) | `conversation.created` (GROUP), `conversation.joined`, `conversation.left`, `conversation.updated`, SYSTEM `message.created` |
 | Guarantees | Best effort: events can be **lost, repeated or reordered**. REST is the source of truth |
@@ -687,24 +688,41 @@ contract names them `message.created` and `message.updated`. The web app follows
 ```mermaid
 stateDiagram-v2
     [*] --> idle
-    idle --> ticket: start() after GET /v1/me
-    ticket --> connecting: 200 ticket
-    ticket --> waiting: 429 / 503 / network (delay = max(Retry-After, backoff))
-    ticket --> stopped: session ended
+    idle --> ticket: start() after GET /v1/me (online)
+    idle --> offline: start() while offline
+    ticket --> connecting: 200 ticket → new WebSocket(url?ticket=…)
+    ticket --> waiting: 429 / 503 (max(Retry-After, backoff)), network, 5xx (backoff), other 4xx (60 s)
     connecting --> awaitingReady: open
-    connecting --> waiting: close before open (refused upgrade looks like 1006)
-    awaitingReady --> live: session.ready → reconcile (7.8.5)
-    awaitingReady --> waiting: no session.ready within 10 s → close
-    live --> waiting: close (policy 7.8.3) / offline / sleep detected
-    waiting --> ticket: timer fires and browser online
-    live --> stopped: 4001 or sign-out
-    waiting --> stopped: sign-out
-    stopped --> [*]
+    connecting --> waiting: close before open (1006, refused upgrade or no network)
+    awaitingReady --> reconciling: session.ready → hold events
+    awaitingReady --> waiting: no session.ready in 10 s → close(1000), backoff
+    reconciling --> live: REST refresh done → replay held events
+    live --> reconciling: visible after > 60 s hidden (socket stays open)
+    live --> waiting: close (close-policy.ts)
+    reconciling --> waiting: close
+    waiting --> ticket: timer fires, Try now, or visible after > 60 s hidden
+    live --> ticket: timer > 30 s late (sleep), or resume after > 30 s frozen
+    ticket --> offline: offline event / navigator.onLine false
+    connecting --> offline: offline
+    live --> offline: offline → close(1000)
+    waiting --> offline: offline
+    offline --> ticket: online (attempt 0)
+    live --> stopped: 4001, session.revoked → session end
+    waiting --> stopped: stop() (sign-out, session end, unmount)
+    stopped --> ticket: start() again
 ```
 
-- Always a **fresh ticket** per connection attempt. Never reuse a ticket.
-- `attempt` counts failures in a row. It resets to 0 after 60 s in `live`.
-- The UI reads the state through `useSyncExternalStore(realtime.subscribe, realtime.getSnapshot)`.
+UI status (TRD 7.1) from the phase: `idle`, `stopped`, `offline`, `live` map to themselves; `waiting` → `reconnecting`;
+`ticket`/`connecting`/`awaitingReady` → `connecting` before the first `live`, `reconnecting` after it; `reconciling` →
+`live` when the socket was already live (a reconcile after a hidden tab), else like `connecting`. The snapshot also has
+`retryAt` (countdown), `reason` (close-policy or ticket reason) and `downSince` (start of the time without a live
+connection; polling starts 30 s after it).
+
+`attempt` counts failures in a row. It grows on every ticket failure, close before `live`, ready timeout and backoff
+close; it does **not** grow for 1012 (or any close after `server.shutdown`, Q11), 4003, 1003, 1009; it resets after 60 s
+live, on `online`, and on a wake-up.
+
+Always get a fresh ticket, even with no organizations. Close with 1000 and no reason.
 
 #### 7.8.3 Close codes and delays
 
@@ -718,6 +736,8 @@ Implemented in `src/features/realtime/model/close-policy.ts` (F0, unit-tested).
 | 4001 `SESSION_REVOKED` | account disabled, session ended | stop; session end flow (7.2.5) |
 | 4003 `TOO_MANY_SESSIONS` | more than 10 sockets for this user | retry every 60 s; banner "Lalo is open in too many tabs or devices" |
 | 1003, 1009 | the client sent data (a bug) | report; retry every 60 s |
+
+After `server.shutdown`, treat any close except 4001 or 4003 as 1012. Ticket 4xx responses other than 408 and 429 wait 60 s.
 
 **Ticket rate limit.** 10 tickets per minute per user, shared by all tabs and devices. Full-jitter
 backoff keeps one tab far below that. On `429`, wait `Retry-After` (never less). A tab never asks for a
@@ -734,8 +754,10 @@ sleeps or the network changes. The client therefore watches:
 | `online` event | reconnect at once (attempt 0) |
 | Timer drift: a 5 s interval fires more than 30 s late | the device slept: close and reconnect (the server has already closed it) |
 | `visibilitychange` to visible after > 60 s hidden | reconcile (7.8.5) even when the socket looks live |
-| `freeze` / `resume` (Page Lifecycle) | treat `resume` like a wake-up |
+| `freeze` / `resume` (Page Lifecycle) | wake after more than 30 s frozen |
 | No `session.ready` 10 s after `open` | close and reconnect |
+
+When visible after over 60 s hidden while waiting, retry. Ignore heartbeatIntervalMs and network quality changes.
 
 #### 7.8.5 Intake pipeline and reconciliation
 
@@ -755,35 +777,38 @@ flowchart LR
 On every `session.ready` (first connect and every reconnect), before going `live`:
 
 1. Start buffering events.
-2. Compare `organizationIds` with the cached memberships. For an organization that is gone: membership
-   loss (7.9). For a new one: invalidate `['me']` and `['orgs']`.
+2. Compare `organizationIds` with the cached memberships. On differences refresh `GET /v1/me`. Only REST confirms loss (7.9). Refresh the organization list.
 3. For each organization that has an active (rendered) conversation list: fetch page 1 and merge (7.5).
 4. For each mounted timeline at the live end: gap fill with `afterSeq=<last seq>` (at most 5 pages, else
-   reset to the newest page); then refetch the visible range (`afterSeq = first visible − 1`,
+   keep the reader’s place and offer “Jump to latest”). Refresh the rendered range including overscan in one request of up to 100 rows (`afterSeq = first visible − 1`,
    `beforeSeq = last visible + 1`) because edits and deletes keep their `seq` and gap detection does not
    see them (backend TRD 8.4).
 5. Mark inactive cached data stale (`invalidateQueries` without refetch): it reloads when a screen uses it.
 6. Replay the buffered events through the handlers (dedupe and version checks make this safe). Go `live`.
 
+Reconnect if more than 2,000 events wait. Report failed refresh steps safely and continue to live.
+
 **Fallback polling.** When the state is not `live` for more than 30 s (for example the backend returns
 503 for tickets during a Valkey outage), poll the active conversation list and the open timeline's newest
-page every 30 s. Stop when `live`.
+page every 30 s. Skip offline and stop when live. Leave /me to reconciliation.
 
 #### 7.8.6 Event handlers
 
 | Event | Cache effect |
 | --- | --- |
 | `session.ready` | reconcile (7.8.5) |
-| `message.created` | timeline: append / gap fill / ignore (7.6); list: `applyMessageCreated` (7.5); live region announces it when the conversation is not focused |
+| `message.created` | timeline: append / gap fill / ignore (7.6); list: `applyMessageCreated` (7.5); live region announces it at the live end (8.6) |
 | `message.updated` | timeline and list preview: replace when `version` is higher |
 | `message.deleted` | timeline: tombstone when `version` is higher; list preview: deleted label |
-| `conversation.created` (DIRECT) | fetch `GET /conversations/{id}`; `upsert` into the list |
-| `conversation.read` | `applyRead` with maximum (reads from my other devices only) |
-| `membership.removed` | membership loss for `orgId` (7.9) |
-| `session.revoked` | session end (7.2.5) |
+| `conversation.created` (DIRECT or GROUP) | fetch `GET /conversations/{id}`; `upsert` into the list |
+| `conversation.read` | `applyRead` with maximum (all my devices including the reader) |
+| `membership.removed` | left uses LEFT, otherwise NOT_A_MEMBER. Ignore repeats and late frames outside my memberships (7.9) |
+| `session.revoked` | same revoked session end as 4001 (7.2.5) |
 | `server.shutdown` | remember `reconnectAfterMs` for the coming 1012 |
-| `conversation.joined/left/updated`, SYSTEM `message.created` (F6, backend 15) | upsert / remove / update the conversation; system rows in the timeline |
+| `conversation.joined/left/updated`, SYSTEM `message.created` (F5, backend 15) | upsert / remove / update the conversation; system rows in the timeline |
 | Unknown `type` | ignore (log the type name at debug level only) |
+
+For an edit or delete missing within or above an active live window, fill through that sequence via REST. Ignore older changes. Drop invalid events, warn with the type alone and invalidate the affected list and timeline. Accept extra fields and new system types, strip forbidden fields and reject unsafe integers (F5 plan 4.6).
 
 Contract tests (F5) validate sample frames against `contracts/realtime/schemas/*.json` with Ajv in
 Vitest, and parse the same frames with the zod/mini schemas, so both stay in step with the backend.
@@ -795,7 +820,7 @@ Vitest, and parse the same frames with the zod/mini schemas, so both stay in ste
 | `membership.removed` event, `403 NOT_A_MEMBER`, `404 ORGANIZATION_NOT_FOUND`, `organizationIds` without the org | Both cache callbacks (`QueryCache` and `MutationCache` onError) call `app/access-loss.ts`. F5 events use it too. Read the name. If this organization is open, replace the current route with `/orgs`. Cancel and remove `['org', orgId]`, forget its saved ID, invalidate `['me']` and `['orgs']`, then notify (ID-11). Show "You are no longer a member of {org}." for lost membership, "{org} is not available any more." for a missing organization or "We could not find this organization." without a name. |
 | `204` on `POST /v1/orgs/{orgId}/leave` (ORG-10) | The same organization exit, `exit(orgId, 'LEFT')`, with the notice "You left {org}." Features reach it through a small app context; they never repeat the steps (F3 Q16). |
 | `403 FORBIDDEN` on an F3 write | Show the code's text. Reload my role: invalidate the organization detail (`exact`). Member writes also invalidate `['me']` and every member list, because details may appear or go. `can()` hides controls only as a hint; the server decides (F3, D6). |
-| `404 CONVERSATION_NOT_FOUND`, `conversation.left` | `app/conversation-exit.ts` (F4 Q17), called by the same `QueryCache`/`MutationCache` `onError` as access loss, with the request key (conversation keys carry the ID at index 3); F6 calls it for `conversation.left`. If that conversation is open, replace-navigate to `/o/:orgId`; cancel and remove `['org', orgId, 'conversation', id]`; remove it from the list; notify "We could not find this conversation." (GRP-08) |
+| `404 CONVERSATION_NOT_FOUND`, `conversation.left` | `app/conversation-exit.ts` (F4 Q17), called by the same `QueryCache`/`MutationCache` `onError` as access loss, with the request key (conversation keys carry the ID at index 3); F5 calls it for `conversation.left` with “You are no longer in this conversation.”. If that conversation is open, replace-navigate to `/o/:orgId`; cancel and remove `['org', orgId, 'conversation', id]`; remove it from the list; notify "We could not find this conversation." (GRP-08) |
 | `403 EMAIL_NOT_VERIFIED` | "Verify your email address first." screen with a link to the Keycloak account page |
 | `409 PROFILE_EMAIL_CONFLICT` | "We could not set up your profile. Contact support." |
 | Unexpected `404 NOT_FOUND` on `GET /v1/me` | Show the route error with `traceId`. This operation has no documented 404 response (BC-09). |
@@ -860,7 +885,7 @@ URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must ke
   anyway (8.3), so a later right-to-left UI needs no layout rewrite.
 - **< 768 px:** show the sidebar at `/o/:orgId`. Child pages show only the main pane with a Back arrow that always points left. **≥ 768 px:** sidebar + main. **≥ 1280 px:** optional details panel.
 - Use `h-dvh` (dynamic viewport height) so the composer stays above the phone keyboard.
-- Connection status shows as a thin banner above the timeline (`role="status"`).
+- Connection status shows as a thin banner above both organization panes (`role="status"`). Allow 3 s for connection, show offline and 4003 immediately and show polling after 30 s (F5 plan 4.7).
 
 ### 8.3 Tailwind CSS v4 rules (FE-ADR-007)
 
@@ -971,7 +996,7 @@ flowchart LR
 | Row actions | Own, sent, not deleted messages: one "More actions" button (visible on hover and on focus) that expands Edit and Delete inside the row; the row re-measures (F4 Q15) |
 | Overscan | 8 rows |
 | Rows in DOM | < 80 for any conversation size. e2e: the design preview with 2,000 rows, and a conversation of 10,000 messages scrolled up 50 screens: < 80 rows, no overlap, the top visible message within 2 px when older messages are prepended (FQA-04, F4 Q19) |
-| Accessibility | the scroll area is a labelled `section` with `tabIndex=0`; rows are `<li>` with `aria-setsize`/`aria-posinset`; new messages are announced by a separate polite live region, not by the list (a live list would announce every row that scrolls into view) |
+| Accessibility | the scroll area is a labelled `section` with `tabIndex=0`; rows are `<li>` with `aria-setsize`/`aria-posinset`; a new last row by another member at the live end announces “New message from {{name}}” using 8.11 by a separate polite live region, not by the list (a live list would announce every row that scrolls into view) |
 | Later optimization | `directDomUpdates: true` (skip React re-renders on scroll) — measure in F10 first |
 
 ### 8.7 Re-render discipline on low-end devices
@@ -989,7 +1014,7 @@ flowchart LR
 - Read-mostly lists (members, invitations) are not virtualized: they load 50 rows per "Show more" and use `memo` rows.
   Member search (F8) is how people find someone in a large organization. F10 measures a member list with 2,000 rows
   and virtualizes it only if the measurement asks for it (F3 Q10). The timeline is always virtualized (8.6).
-- Connection state is an external store (`useSyncExternalStore`), read only by the status banner.
+- Connection state is an external store (`useSyncExternalStore`), read only by the status banner. Only its hidden-from-screen-readers countdown ticks each second.
 - No global state library in Phase 1. React Compiler (auto-memoization) is evaluated in F10 with
   measurements.
 
@@ -1138,7 +1163,7 @@ Rules that a tool enforces do not depend on an agent's memory.
 | Pure logic | Vitest | reducers, state machines, policies, parsers, sanitizer | `close-policy.test.ts`, `markdown.test.ts` (XSS corpus) |
 | Hooks and components | Vitest + Testing Library + jsdom | rendering by role, user events, cache effects with a real `QueryClient` and a fake API | composer disables Send for blank text |
 | Contract | Vitest + Ajv (test-only) | sample events valid against `contracts/realtime/schemas`; zod/mini parsers accept the same | F5 |
-| E2E mocked | Playwright + `page.route()` + `page.routeWebSocket()` + `page.clock` | full flows against the production build with production CSP, with left-to-right and right-to-left content | reconnect after 1012 without duplicates |
+| E2E mocked | Playwright + `page.route()` + `context.routeWebSocket()` + `page.clock` | full flows against the production build with production CSP, with left-to-right and right-to-left content | reconnect after 1012 without duplicates |
 | E2E integration | Playwright against the local stack | real Keycloak sign-in, real REST and WebSocket, two browser contexts | Mehmet sends, Ines receives (F3 flow) |
 | Accessibility | `@axe-core/playwright` | WCAG 2.2 AA tags on every screen and state | every e2e test |
 | Performance | Playwright + CDP (CPU throttling), `PerformanceObserver` | long tasks, DOM size, heap | F10 |
@@ -1149,7 +1174,7 @@ Rules that a tool enforces do not depend on an agent's memory.
   `el.matches(':dir(rtl)')`, row counts, bounding boxes (no overlap).
 - Network: `page.on('request')` checks that a retry reused the `clientMessageId`, that no request URL
   contains the invitation token, that the ticket was requested once per attempt.
-- WebSocket: the test **is** the server: `page.routeWebSocket('**/v1/realtime**', ws => ...)` sends
+- WebSocket: the test **is** the server: `context.routeWebSocket('**/v1/realtime**', ws => ...)` sends
   `session.ready`, events, `server.shutdown`, and closes with `ws.close({ code: 1012 })`.
 - Time: `page.clock.install()` / `runFor()` for token refresh at 4 minutes, backoff delays, debounce.
 - Visibility and focus (F4): `page.evaluate()` redefines `document.visibilityState` and dispatches
@@ -1158,35 +1183,9 @@ Rules that a tool enforces do not depend on an agent's memory.
 - Storage and cache: `page.evaluate(() => localStorage...)`; route `/config.json` in browser tests to enable
   `features.testHooks`. Only `window.__laloTest__.queryKeys()` is exposed, with keys only. Staging and production reject this flag.
 
-**Example: reconnect after a rolling deploy (F5)**
-
-```ts
-test('FQA-07: reconnects after 1012 with a fresh ticket and no duplicates', async ({ page, t }) => {
-  const tickets: string[] = [];
-  await page.route('**/v1/realtime/tickets', (route) => {
-    const ticket = `t${tickets.length}`.padEnd(43, 'x');
-    tickets.push(ticket);
-    return route.fulfill({ json: { ticket, expiresAt: new Date(Date.now() + 30_000).toISOString() } });
-  });
-  const sockets: WebSocketRoute[] = [];
-  await page.routeWebSocket('**/v1/realtime**', (ws) => {
-    sockets.push(ws);
-    ws.send(JSON.stringify(sessionReady()));
-  });
-  await page.clock.install();
-  await openConversation(page, 'Ines');
-
-  sockets[0]!.send(JSON.stringify(serverShutdown({ reconnectAfterMs: 1_500 })));
-  await sockets[0]!.close({ code: 1012, reason: 'SERVICE_RESTART' });
-  await page.clock.runFor(1_600);
-
-  await expect.poll(() => sockets.length).toBe(2);
-  expect(new Set(tickets).size).toBe(2);                  // never reuse a ticket
-  sockets[1]!.send(JSON.stringify(messageCreated({ seq: 41, text: 'after deploy' })));
-  sockets[1]!.send(JSON.stringify(messageCreated({ seq: 41, text: 'after deploy' }))); // duplicate
-  await expect(page.getByText('after deploy')).toHaveCount(1);
-});
-```
+FakeApi installs FakeRealtime for every mocked flow. See FQA-07 in `e2e/realtime/connection.spec.ts` with
+`signInLive` and `openFromSidebar`. FQA-06 measures from a socket event to DOM insertion with a MutationObserver.
+The integration test uses two signed-in contexts and checks delivery within one second.
 
 ### 9.6 Content direction and accessibility verification recipe
 
@@ -1382,6 +1381,8 @@ No IndexedDB, Cache Storage or service worker in Phase 1. A new key needs a row 
 
 ### 10.9 Dependencies and licenses
 
+Ajv 8.20.0 and ajv-formats 3.0.1 are pinned test dependencies for schema and format checks.
+
 - `config/license-policy.json` + `npm run check:licenses` (part of `verify`). Production packages:
   MIT, MIT-0, Apache-2.0, BSD-2/3-Clause, ISC, 0BSD, BlueOak-1.0.0, CC0-1.0, PostgreSQL, Zlib, MPL-2.0,
   PSF-2.0. Development tools may also use CC-BY-4.0/3.0, Unlicense and EPL-2.0.
@@ -1421,7 +1422,7 @@ backend (development guide v2).
 | ID | Change | Where | Needed by | Why |
 | --- | --- | --- | --- | --- |
 | BC-01 | Done on `web/local-client` (`2c3946f`). Merge before PR 09. Add `"webOrigins": ["http://127.0.0.1:3000"]` and `"attributes": { "post.logout.redirect.uris": "http://127.0.0.1:3000/signed-out" }` to the `lalo-web` client in `dev/keycloak/import/lalo-realm.json`; recreate the Keycloak container | backend repo, local realm | F1 | The browser calls Keycloak's token endpoint cross-origin (CORS needs web origins). Sign-out needs an allowed post-logout redirect. |
-| BC-02 | Done on `web/local-client` (`2c3946f`). Merge before PR 09. Set `lalo.realtime.allowed-origins: [http://127.0.0.1:3000]` in `application-local.yaml` | backend repo | F5 integration | The server rejects a browser WebSocket whose `Origin` is not listed (backend TRD 10.1). |
+| BC-02 | Merged on backend main (`2c3946f`). Set `lalo.realtime.allowed-origins: [http://127.0.0.1:3000]` in `application-local.yaml` | backend repo | F5 integration | The server rejects a browser WebSocket whose `Origin` is not listed (backend TRD 10.1). |
 | BC-03 | Same-origin edge routing: `/v1/*` on the app host to the backend, or CORS with `Access-Control-Max-Age` if not | platform (P3) / ADR | W2 | Avoids a CORS preflight before every bearer request (FE-ADR-009) |
 | BC-04 | Mark always-present response properties `required` in OpenAPI (springdoc customizer) | backend, before milestone 21 | W-phase (must). F4 keeps hand-written strict models (F4 Q25) | Generated types are all-optional today (FQ-03) |
 | BC-05 | Document the message search highlight format (safe text ranges, not HTML) | backend milestone 17 | F8 | Snippets must not need a second HTML sink (FQ-09) |
@@ -1432,6 +1433,8 @@ backend (development guide v2).
 | BC-10 | Done in CO2 PR 1. OpenAPI lists `409 SLUG_TAKEN` on `PATCH /v1/orgs/{orgId}` and alongside `IDEMPOTENCY_KEY_IN_USE` on `POST /v1/orgs`. | Backend contract | F2 | The app can explain when a short name is already in use. |
 | BC-11 | Done in CO2 PR 1. OpenAPI lists `404 MEMBER_NOT_FOUND` and `409 LAST_OWNER` for both `PATCH` and `DELETE` on `/v1/orgs/{orgId}/members/{userId}`. It also lists `409 CANNOT_REMOVE_SELF` for `DELETE` and `409 LAST_OWNER` for `POST /v1/orgs/{orgId}/leave`. | Backend contract | F3 | The app can explain why a role change, removal or leave request failed (F3 Q1). |
 | BC-12 | Done in CO2 PR 3. Every OpenAPI `nickname` description follows backend TRD 0.3.28 §9.2 and PRD 0.4.1. Apps reject nonempty nicknames with fewer than two visible characters and show `@username` when a nickname is missing or too short (§8.11). | Backend docs and contract | F3 | Web and mobile apps must show the same name (F3 Q6). |
+| BC-13 | Allow any string for system.type in message.created.json | Backend contract | F5 Q15 | Match REST |
+| BC-14 | Remove additionalProperties: false for SYSTEM in that schema | Backend contract | F5 Q15 | Allow new fields |
 
 ---
 
@@ -1586,7 +1589,7 @@ accepted it on 16 December 2026; "Proposed" needs the named owner.
 ### FE-ADR-013: Testing with Vitest and Playwright, network-level mocks, axe in every e2e test
 
 - **Decision:** Vitest for logic and components; Playwright for flows with `page.route`,
-  `page.routeWebSocket` and `page.clock`; one English project with right-to-left content checks (9.6); axe
+  `context.routeWebSocket` and `page.clock`; one English project with right-to-left content checks (9.6); axe
   and a CSP guard in the shared fixture.
 - **Alternatives:** MSW (another mocking layer; Playwright routing already tests the real client code),
   Cypress, Vitest browser mode for components (candidate later).

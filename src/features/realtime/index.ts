@@ -6,3 +6,13 @@ export {
   type CloseContext,
   type ReconnectAction,
 } from './model/close-policy';
+export type {
+  Clock,
+  FetchTicket,
+  LifecycleHandlers,
+  LifecycleSignals,
+  OpenSocket,
+  RealtimeSocket,
+  SocketCallbacks,
+  TimerHandle,
+} from './transport/ports';

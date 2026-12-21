@@ -41,17 +41,17 @@ A step is done only when `npm run verify:fast` passes. A pull request is ready o
 These libraries changed a lot. Training data often shows old APIs. Check `package.json` and the
 code that already exists.
 
-| Library          | Version           | Use                                                                                                                    | Do not use                                                                            |
-| ---------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| React            | 19.3              | function components, `use()`, `<Context value>`                                                                        | class components (except error boundaries), `defaultProps`, `forwardRef` for new code |
-| React Router     | 8.5 (data mode)   | `import { ... } from 'react-router'`, `RouterProvider` from `'react-router/dom'`, `createBrowserRouter`, `lazy` routes | `react-router-dom`, v5/v6 APIs such as `<Switch>` or `useHistory`                     |
-| Tailwind CSS     | 4.3, CSS-first    | `@theme` tokens in `src/styles/app.css`, `bg-accent/50`                                                                | `tailwind.config.js`, `@tailwind base`, `bg-opacity-*`, `text-opacity-*`              |
-| TanStack Query   | 5                 | object syntax `useQuery({ queryKey, queryFn })`, `gcTime`, query key factories                                         | v4 `cacheTime`, positional arguments, `onSuccess` on `useQuery`                       |
-| TanStack Virtual | 3.15              | `useVirtualizer` with `measureElement`, `getItemKey`, `anchorTo: 'end'`, `followOnAppend`                              | fixed row heights for messages, index keys                                            |
-| Lexical          | 0.54              | `LexicalExtensionComposer` + `defineExtension` + `PlainTextExtension`                                                  | `LexicalComposer` (deprecated)                                                        |
-| zod              | 4, **`zod/mini`** | `z.string().check(z.minLength(1))`                                                                                     | `import { z } from 'zod'` (too big for the bundle)                                    |
-| TypeScript       | 5.9 strict        | `noUncheckedIndexedAccess`, `erasableSyntaxOnly` (no `enum`, no parameter properties)                                  | `any`, `as` casts to silence errors, `// @ts-ignore`                                  |
-| ESLint           | 9 flat config     | `eslint.config.js`                                                                                                     | `.eslintrc*`                                                                          |
+| Library          | Version           | Use                                                                                                                                   | Do not use                                                                            |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| React            | 19.3              | function components, `use()`, `<Context value>`                                                                                       | class components (except error boundaries), `defaultProps`, `forwardRef` for new code |
+| React Router     | 8.5 (data mode)   | `import { ... } from 'react-router'`, `RouterProvider` from `'react-router/dom'`, `createBrowserRouter`, `lazy` routes                | `react-router-dom`, v5/v6 APIs such as `<Switch>` or `useHistory`                     |
+| Tailwind CSS     | 4.3, CSS-first    | `@theme` tokens in `src/styles/app.css`, `bg-accent/50`                                                                               | `tailwind.config.js`, `@tailwind base`, `bg-opacity-*`, `text-opacity-*`              |
+| TanStack Query   | 5                 | object syntax `useQuery({ queryKey, queryFn })`, `gcTime`, query key factories, `queryClient.query()` (5.108 deprecates `fetchQuery`) | v4 `cacheTime`, positional arguments, `onSuccess` on `useQuery`                       |
+| TanStack Virtual | 3.15              | `useVirtualizer` with `measureElement`, `getItemKey`, `anchorTo: 'end'`, `followOnAppend`                                             | fixed row heights for messages, index keys                                            |
+| Lexical          | 0.54              | `LexicalExtensionComposer` + `defineExtension` + `PlainTextExtension`                                                                 | `LexicalComposer` (deprecated)                                                        |
+| zod              | 4, **`zod/mini`** | `z.string().check(z.minLength(1))`                                                                                                    | `import { z } from 'zod'` (too big for the bundle)                                    |
+| TypeScript       | 5.9 strict        | `noUncheckedIndexedAccess`, `erasableSyntaxOnly` (no `enum`, no parameter properties)                                                 | `any`, `as` casts to silence errors, `// @ts-ignore`                                  |
+| ESLint           | 9 flat config     | `eslint.config.js`                                                                                                                    | `.eslintrc*`                                                                          |
 
 ## Folder structure and module boundaries (TRD §6)
 
@@ -72,7 +72,7 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 
 - Import a feature only through its `index.ts`: `import { Timeline } from '@/features/timeline'`.
 - Feature imports go one way (TRD 6.2): `members` and `invitations` → `organizations`; chat features
-  `composer → timeline → conversations → members → organizations`. Pass a callback instead of importing backwards.
+  `composer → timeline → conversations → members → organizations` and `realtime → timeline → conversations → members → organizations`. Composer and realtime never import each other. Pass a callback instead of importing backwards.
 - `src/shared` never imports `src/features`, `src/app` or `src/mocks`.
 - Use the `@/` alias for anything outside the current folder group (no `../../`).
 - `model/` files are pure TypeScript (no React, no DOM, no fetch). Put logic there and unit-test it. ESLint blocks React imports and browser globals in models and their tests.
@@ -161,7 +161,7 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
   hard-coded English strings. Call `expectNoA11yViolations(page)` on every new screen and state.
 - Render-count tests use `React.Profiler` through `RenderProbe` (`@/shared/ui`) **inside** memo rows (TRD 8.7). To hide
   a page in e2e, redefine `document.visibilityState` in `page.evaluate()` or `addInitScript` (no test hook).
-- Mock HTTP with `page.route()` and WebSockets with `page.routeWebSocket()`. Control time with
+- Mock HTTP with `page.route()` and WebSockets with `context.routeWebSocket()` (FakeRealtime). Control time with
   `page.clock` (Playwright) or `vi.useFakeTimers()` (Vitest). **Never** use `waitForTimeout` or
   `sleep`; wait for a visible result or use `expect.poll`.
 - Screenshots are for humans in reports, never the only assertion. Assert DOM, ARIA, URLs, requests,
