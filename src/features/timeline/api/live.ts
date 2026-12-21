@@ -7,7 +7,11 @@ import {
   mutationKeys,
   isApiError,
   ErrorCodes,
+  NO_PEOPLE,
+  type People,
 } from '@/shared/api';
+import type { Seq } from '@/shared/lib/seq';
+import { personIdsOf } from '../model/system-message';
 import { fillGap, type GapFill } from '../model/gap-fill';
 import {
   type Gap,
@@ -204,4 +208,54 @@ export async function reconcileTimeline(
   client.setQueryData<TimelineWindow>(queryKeys.timeline(orgId, conversationId), (w) =>
     w === undefined ? w : refreshRange(w, page.items),
   );
+}
+
+/**
+ * F6: after my own group change (add, remove, rename) the answer names the new last `seq` (or REST does). Bring a
+ * timeline on screen at the live end up to it now, so "You added احمد." shows even when the push is late or lost.
+ * The push of the same SYSTEM message is deduplicated by id (FQA-08).
+ */
+export async function catchUpTimeline(
+  api: LaloApiClient,
+  client: QueryClient,
+  orgId: string,
+  conversationId: string,
+  seq: Seq,
+): Promise<void> {
+  await afterFirstLoad(api, client, orgId, conversationId);
+  const current = client.getQueryData<TimelineWindow>(queryKeys.timeline(orgId, conversationId));
+  if (current === undefined || current.hasNewer) return; // away from the live end: "Jump to latest" covers it
+  const last = current.messages.at(-1)?.seq ?? 0;
+  if (last >= seq || !onScreen(entry(client, orgId, conversationId))) return;
+  await fillThenInsert(
+    api,
+    client,
+    orgId,
+    conversationId,
+    { afterSeq: last, beforeSeq: seq + 1 },
+    null,
+  );
+}
+
+/**
+ * F6 (Q3): a pushed message carries IDs, not names (AsyncAPI: "Get names over REST"). When a timeline on screen shows
+ * a person the people entry does not know yet — a new member's first message, the people of a SYSTEM message — read
+ * that one message over REST: every history page carries the names of the people it mentions (backend TRD 9.2).
+ * Until then the row says "someone". A failure leaves it so; the next history read brings the names.
+ */
+export async function repairNames(
+  api: LaloApiClient,
+  client: QueryClient,
+  orgId: string,
+  conversationId: string,
+  message: Message,
+): Promise<void> {
+  if (!onScreen(entry(client, orgId, conversationId))) return;
+  const people = client.getQueryData<People>(queryKeys.people(orgId)) ?? NO_PEOPLE;
+  if (personIdsOf(message).every((id) => Object.hasOwn(people, id))) return;
+  await readLiveHistory(api, client, orgId, conversationId, {
+    afterSeq: message.seq - 1,
+    beforeSeq: message.seq + 1,
+    limit: 1,
+  });
 }

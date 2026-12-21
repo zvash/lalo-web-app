@@ -8263,6 +8263,24 @@ normal**.
 - **Accounted for.** Done (send.spec.ts and existing FakeConversations hook).
 - **Undo.** Restore the previous peer setup in the WP1 test.
 
+#### D-03 · WP2 · Step 2.2 · test · review: normal
+
+- **Context.** Two read.spec.ts checks and one events.spec.ts check found the same unread count on the newly visible group.
+- **Options.** Change fixture counts or scope each locator by conversation.
+- **Choice and reason.** Scope all three to the DM link and check the link remains. Preserve the count and network assertions.
+- **Downstream.** The list spec already scopes by link. WP5 can change group data independently.
+- **Accounted for.** Done (conversations/read.spec.ts and realtime/events.spec.ts).
+- **Undo.** Restore page-wide badge checks in WP2 if counts become unique.
+
+#### D-04 · WP2 · Step 2.2 · test · review: normal
+
+- **Context.** FQA-08 reported an already handled history route and an unmocked request while Playwright removed a one-shot handler. Five isolated repeats passed.
+- **Options.** Keep automatic handler removal or keep the route installed and fall back after the first capture.
+- **Choice and reason.** Use a synchronous first-request flag so overlapping requests always have an installed handler. Keep both holds and all assertions.
+- **Downstream.** Only the older first history case in events.spec.ts. WP5 still uses context routing.
+- **Accounted for.** Done (realtime/events.spec.ts).
+- **Undo.** Restore times: 1 in the WP2 history spec.
+
 <!-- Next decision goes above this line. -->
 
 ### 9.3 Work package reports
@@ -8314,6 +8332,37 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 │ 5       │ 'licenses'    │ 'passed' │ '0.5'   │
 │ 6       │ 'unit-tests'  │ 'passed' │ '10.6'  │
 │ 7       │ 'build'       │ 'passed' │ '0.6'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '29.9'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** None.
+
+#### WP2 — Sidebar, group rules and the group API · done · 2026-12-22 · commit "F6 WP2: Sidebar, group rules and the group API"
+
+**What changed.** Steps 2.1, 2.2, 2.3, 3.1, 3.2, 3.3. Groups appear above direct messages in display and keyboard order. Added validation, member pages, retry rules and refresh after group changes. Answers applied — Q3–Q5, Q7, Q10, Q12, Q15–Q16, Q21=A, Q24=OK.
+
+**How it was done.** Applied the sidebar, then pure rules and REST writes with separate leave handling. Decisions — D-03, D-04.
+
+**Downstream check.** No outstanding actions from WP1. The existing send failure hook remains available.
+
+**Verification.** FQA-08 passed five isolated repeats. Full verification passed. Tests  623 passed (623) · 136 passed (29.4s). New tests in `preview.test.ts`, `group-rules.test.ts`, `people-filter.test.ts`.
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '2.1'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.1'   │
+│ 2       │ 'lint'        │ 'passed' │ '9.8'   │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.5'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '10.7'  │
+│ 7       │ 'build'       │ 'passed' │ '0.5'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
 │ 9       │ 'e2e'         │ 'passed' │ '29.9'  │
 └─────────┴───────────────┴──────────┴─────────┘

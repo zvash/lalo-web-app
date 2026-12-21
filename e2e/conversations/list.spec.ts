@@ -21,7 +21,9 @@ test('CHT-10: the sidebar lists direct messages with names, previews and unread 
   await expect(link.locator('bdi:dir(rtl)').last()).toBeVisible();
   await expect(page.locator(`a[href$="${DM_SARA}"]`)).toContainText(t('conversations.edited'));
   await expect(page.locator(`a[href$="${DM_INES}"]`)).toContainText(t('people.removedMember'));
-  await expect(page.locator(`a[href$="${GROUP_RELEASE}"]`)).toHaveCount(0);
+  // F6 (Q15): the group shows in its own section, above the direct messages, with a name-free system preview.
+  const groups = page.getByRole('region', { name: t('conversations.groupsTitle') });
+  await expect(groups.locator(`a[href$="${GROUP_RELEASE}"]`)).toContainText('Release team');
   await expectNoA11yViolations(page);
 });
 test('CHT-10: Show more loads the next page', async ({ page, context, t }) => {
