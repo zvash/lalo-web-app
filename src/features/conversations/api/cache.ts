@@ -7,6 +7,7 @@ import {
   queryKeys,
   writePeople,
 } from '@/shared/api';
+import { predatesDeparture } from './departures';
 import type { Seq } from '@/shared/lib/seq';
 import { conversationQuery, peopleOf, updateConversationList } from './queries';
 import {
@@ -26,6 +27,7 @@ export function writeConversation(
   orgId: string,
   conversation: Conversation,
 ): void {
+  if (predatesDeparture(client, orgId, conversation)) return;
   writePeople(client, orgId, peopleOf([conversation]));
   updateConversationList(client, orgId, (s) => upsert(s, conversation));
   client.setQueryData<Conversation>(queryKeys.conversation(orgId, conversation.id), (old) =>
@@ -105,5 +107,8 @@ export async function refreshConversation(
   orgId: string,
   conversationId: string,
 ): Promise<void> {
-  await client.query({ ...conversationQuery(api, orgId, conversationId), staleTime: 0 });
+  // A read already in flight can predate the change that triggered this refresh.
+  const options = conversationQuery(api, orgId, conversationId);
+  void client.cancelQueries({ queryKey: options.queryKey, exact: true });
+  await client.query({ ...options, staleTime: 0 });
 }

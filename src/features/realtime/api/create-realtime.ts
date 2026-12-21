@@ -28,7 +28,7 @@ export interface RealtimeDeps {
     orgId: string,
     conversationId: string,
     reason: GroupLeftReason,
-  ) => void;
+  ) => void | Promise<void>;
   /** session.revoked or 4001 (TRD 7.2.5): `auth.endSession('revoked')`. */
   readonly endSession: () => void;
   readonly reportError: (error: unknown) => void;

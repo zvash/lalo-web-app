@@ -4,7 +4,7 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.7.0 (draft for review) |
+| Version | 0.7.1 (draft for review) |
 | Date | 22 December 2026 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
@@ -827,7 +827,17 @@ page every 30 s. Skip offline and stop when live. Leave /me to reconciliation.
 
 A newer group join can restore updates after a departure once REST confirms access.
 If the join was missed, a group restored by REST with a last sequence above the departure also
-confirms access. Ignore delayed departures through that sequence. Wait for an in-flight first list load before applying a change. History refreshes use the existing history mutation key so the exits in 7.9 apply.
+confirms access. Ignore delayed departures through that sequence. Wait for an in-flight first list load before applying a change, except for departure.
+Start the exit immediately. Overlapping exits share navigation, cache removal and one notice.
+Queue the next admission behind cleanup for that group and any sidebar refresh already in progress. A change that needs a fresh summary
+cancels the older detail read first. Canceled reads must not write names or list items.
+
+Keep the highest departure sequence per organization and group in memory for the query client.
+Before the event arrives, a local leave or missing group uses the highest cached sequence as a lower bound.
+Reject sidebar rows and mutation summaries at or below that bound, including on refresh and “Show more”.
+Preserve an already restored row when an older copy arrives. Only ordering information lives outside the cache.
+
+History refreshes use the existing history mutation key so the exits in 7.9 apply.
 
 For an edit or delete missing within or above an active live window, fill through that sequence via REST. When an edit or deletion is ahead of the cached list preview, fetch the conversation summary
 before processing the next create. Prefer a newer message already repaired by history over a late create.

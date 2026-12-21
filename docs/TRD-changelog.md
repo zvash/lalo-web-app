@@ -3,6 +3,13 @@
 Add one entry for every change to [`TRD.md`](TRD.md), newest first. Give the version, the date, the
 sections that changed, the reason, and any effect on code that already exists.
 
+## 0.7.1 — 22 December 2026
+
+Section 7.8.6 clarifies how group departures interact with REST responses and later admissions.
+The pre-merge review found that a refresh or a write could restore a removed group.
+All sidebar pages and summary writes now check departure order. Concurrent exits share cleanup,
+a later join waits for it, and summary refreshes replace older reads.
+
 ## 0.7.0 — 22 December 2026
 
 [F6 answers](plans/f6_prs.md#8-open-questions) Q1–Q23 A and Q24–Q25 OK settle group behavior and copy.

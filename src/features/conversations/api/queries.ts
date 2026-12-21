@@ -17,6 +17,8 @@ import {
   upsert,
 } from '../model/conversation-list';
 
+import { currentPage } from './departures';
+
 const PAGE_SIZE = 50;
 
 export async function fetchConversations(
@@ -27,7 +29,7 @@ export async function fetchConversations(
 ): Promise<ConversationPage> {
   const page = await unwrapPage<Conversation>(
     api.GET('/v1/orgs/{orgId}/conversations', {
-      // Q1: no `kind` filter. One list for both kinds; the sidebar shows DIRECT until F6.
+      // Q1: no kind filter. One list for both kinds.
       params: {
         path: { orgId },
         query: { limit: PAGE_SIZE, ...(cursor === null ? {} : { cursor }) },
@@ -47,9 +49,11 @@ export function conversationsQuery(api: LaloApiClient, orgId: string) {
     queryKey: queryKeys.conversations(orgId),
     queryFn: async ({ signal, client, queryKey }) => {
       const page = await fetchConversations(api, orgId, null, signal);
+      signal.throwIfAborted();
       writePeople(client, orgId, peopleOf(page.items));
       // E1: read the cached state AFTER the await, then return synchronously.
-      return reconcile(client.getQueryData<ConversationListState>(queryKey), page, Date.now());
+      const cached = client.getQueryData<ConversationListState>(queryKey);
+      return reconcile(cached, currentPage(client, orgId, page, cached), Date.now());
     },
     staleTime: Infinity,
     // A move to the top must preserve unchanged objects by ID, not array index.
@@ -69,6 +73,7 @@ export function conversationQuery(api: LaloApiClient, orgId: string, conversatio
           }),
         ),
       );
+      signal.throwIfAborted();
       writePeople(client, orgId, peopleOf([conversation]));
       updateConversationList(client, orgId, (s) => upsert(s, conversation));
       const cached = client.getQueryData<Conversation>(queryKey);

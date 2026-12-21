@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import type { ParseKeys } from 'i18next';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ErrorCodes, isApiError, useApiClient, type AddMembersResult } from '@/shared/api';
+import { ErrorCodes, isApiError, useApiClient } from '@/shared/api';
 import { errorKey, fieldErrorKey } from '@/shared/i18n';
 import { nextAttempt, type IdempotentAttempt } from '@/shared/lib/idempotent-attempt';
 import { notify } from '@/shared/lib/notifications';
@@ -22,7 +22,7 @@ export interface AddPeopleDialogProps {
   readonly onClose: () => void;
 }
 
-type Step = 'pick' | 'warn' | { readonly result: AddMembersResult };
+type Step = 'pick' | 'warn';
 
 /**
  * GRP-05, GRP-06, GRP-11 (Q6): choose people → the history warning names them → only "Add and share history" sends
@@ -96,7 +96,7 @@ function AddPeopleSteps({
             values: { count: result.added.length },
           });
           onDone();
-        } else setStep({ result }); // GRP-05: say who was already in the group
+        }
       },
       onError: (failure) => {
         // A person the server refused: back to the list with their chips marked (backend TRD 9.4).
@@ -109,8 +109,9 @@ function AddPeopleSteps({
     });
   }
 
-  if (typeof step === 'object') {
-    const { added, alreadyMembers } = step.result;
+  // GRP-05: derive mixed results from the mutation, the only copy of the response.
+  if (add.isSuccess && add.data.alreadyMembers.length > 0) {
+    const { added, alreadyMembers } = add.data;
     return (
       <div className="flex flex-col gap-3">
         <p>

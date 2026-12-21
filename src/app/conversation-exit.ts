@@ -9,6 +9,8 @@ import {
 } from '@/shared/api';
 import {
   listedConversation,
+  recordDeparture,
+  restoredAfterDeparture,
   updateConversationList,
   removeConversation,
 } from '@/features/conversations';
@@ -20,6 +22,8 @@ export interface ConversationExitDeps {
   readonly navigate: (to: string) => Promise<void>;
   readonly notify: (notice: NoticeInput) => void;
 }
+
+const pendingExits = new WeakMap<QueryClient, Map<string, Promise<void>>>();
 
 const conversationInPath = (path: string) =>
   /^\/o\/[^/]+\/c\/([^/?#]+)/.exec(path)?.[1]?.toLowerCase() ?? null;
@@ -35,11 +39,41 @@ export async function leaveConversation(
   notice: NoticeInput | null,
 ): Promise<void> {
   const { queryClient } = deps;
-  if (conversationInPath(deps.currentPath()) === conversationId) await deps.navigate(`/o/${orgId}`);
-  await queryClient.cancelQueries({ queryKey: queryKeys.conversation(orgId, conversationId) });
-  queryClient.removeQueries({ queryKey: queryKeys.conversation(orgId, conversationId) }); // detail, timeline, members
-  updateConversationList(queryClient, orgId, (s) => removeConversation(s, conversationId));
-  if (notice !== null) deps.notify(notice);
+  const exits = pendingExits.get(queryClient) ?? new Map<string, Promise<void>>();
+  const key = `${orgId}:${conversationId}`;
+  const pending = exits.get(key);
+  if (pending) return pending;
+  pendingExits.set(queryClient, exits);
+  const detail = queryClient.getQueryData<Conversation>(
+    queryKeys.conversation(orgId, conversationId),
+  );
+  const listed = listedConversation(queryClient, orgId, conversationId);
+  // A local leave or 404 can arrive before the socket reports the exact sequence.
+  if (detail?.kind === 'GROUP' || listed?.kind === 'GROUP')
+    recordDeparture(
+      queryClient,
+      orgId,
+      conversationId,
+      Math.max(detail?.lastSeq ?? 0, listed?.lastSeq ?? 0),
+      'cache',
+    );
+
+  async function cleanup() {
+    if (conversationInPath(deps.currentPath()) === conversationId)
+      await deps.navigate(`/o/${orgId}`);
+    await queryClient.cancelQueries({ queryKey: queryKeys.conversation(orgId, conversationId) });
+    queryClient.removeQueries({ queryKey: queryKeys.conversation(orgId, conversationId) }); // detail, timeline, members
+    // A REST page may have confirmed a rejoin while navigation was pending.
+    const current = listedConversation(queryClient, orgId, conversationId);
+    if (!current || !restoredAfterDeparture(queryClient, orgId, current))
+      updateConversationList(queryClient, orgId, (s) => removeConversation(s, conversationId));
+    if (notice !== null) deps.notify(notice);
+  }
+  const exit = cleanup().finally(() => {
+    exits.delete(key);
+  });
+  exits.set(key, exit);
+  return exit;
 }
 
 /** F6: why I am out of a group: `conversation.left` reasons (contracts/realtime) or my own leave on this device. */

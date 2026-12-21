@@ -1,6 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
 import { ApiError, queryKeys, type Conversation } from '@/shared/api';
+import {
+  firstPage,
+  recordDeparture,
+  listedConversation,
+  writeConversation,
+} from '@/features/conversations';
 import { createConversationExit, exitGroup } from './conversation-exit';
 it('TRD 7.9: leave before clearing only the missing conversation', async () => {
   const queryClient = new QueryClient();
@@ -72,6 +78,37 @@ describe('GRP-08: leaving a group', () => {
       });
     },
   );
+  it('GRP-08: a concurrent 404 shares cleanup and an older read receipt cannot restore the group', async () => {
+    const { deps, queryClient } = setup('/o/o/c/g');
+    const missing = createConversationExit(deps);
+    const key = queryKeys.conversation('o', 'g');
+    await Promise.all([
+      missing(new ApiError({ status: 404, code: 'CONVERSATION_NOT_FOUND', title: 'x' }), key),
+      exitGroup(deps, 'o', 'g', 'removed'),
+    ]);
+    writeConversation(queryClient, 'o', group('Old'));
+    expect(queryClient.getQueryData(key)).toBeUndefined();
+    expect(deps.navigate).toHaveBeenCalledOnce();
+    expect(deps.notify).toHaveBeenCalledOnce();
+  });
+  it('GRP-11: a REST admission during navigation survives cleanup', async () => {
+    const { deps, queryClient } = setup('/o/o/c/g');
+    const key = queryKeys.conversations('o');
+    recordDeparture(queryClient, 'o', 'g', 2, 'event');
+    const exiting = exitGroup(deps, 'o', 'g', 'removed');
+    const restored = { ...group('New'), lastSeq: 3 };
+    queryClient.setQueryData(key, firstPage({ items: [restored], nextCursor: null }, 0));
+    await exiting;
+    expect(listedConversation(queryClient, 'o', 'g')).toEqual(restored);
+    expect(queryClient.getQueryData(queryKeys.timeline('o', 'g'))).toBeUndefined();
+  });
+  it('GRP-09: overlapping leave and echo share navigation and one notice', async () => {
+    const { deps } = setup('/o/o/c/g');
+    const leave = () => exitGroup(deps, 'o', 'g', 'left'); // rtl-check-ignore: a contract value
+    await Promise.all([leave(), leave()]);
+    expect(deps.navigate).toHaveBeenCalledOnce();
+    expect(deps.notify).toHaveBeenCalledOnce();
+  });
   it('GRP-09: the echo of my own leave finds nothing cached and shows no second notice', async () => {
     const { deps } = setup('/o/o');
     await exitGroup(deps, 'o', 'g', 'left'); // rtl-check-ignore: a contract value

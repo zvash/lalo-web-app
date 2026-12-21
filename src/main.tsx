@@ -99,9 +99,8 @@ async function start(): Promise<void> {
       leaveOrganization: (orgId, reason) => {
         void exit(orgId, reason === 'left' ? 'LEFT' : 'NOT_A_MEMBER'); // ID-11, Q6. rtl-check-ignore: a contract value
       },
-      leaveConversation: (orgId, conversationId, reason) => {
-        void exitGroup(conversationDeps, orgId, conversationId, reason); // F5 Q1, F6 Q18
-      },
+      leaveConversation: (orgId, conversationId, reason) =>
+        exitGroup(conversationDeps, orgId, conversationId, reason),
       endSession: () => {
         auth.endSession('revoked'); // ID-12 and close 4001 (TRD 7.2.5)
       },

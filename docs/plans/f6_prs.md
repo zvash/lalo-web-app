@@ -8191,7 +8191,7 @@ The exit runs immediately. The client then drops an outdated list item unless ac
 The review also led to fresh member reads (D-10), keyboard scrolling and retry (D-11) and stronger language checks (D-12).
 
 **Answers.** Q1–Q23 A and Q24–Q25 OK, all applied as written. No assumed answers or deviations.
-Fourteen decisions, one marked high.
+Fifteen decisions, two marked high. D-15 extends D-09 after pre-merge review.
 
 **Open items.** No outstanding implementation or test work. BC-15 tracks the existing schema gap separately.
 
@@ -8225,7 +8225,7 @@ Fourteen decisions, one marked high.
 | 24 | Integration: flows F4 and F5, three contexts | Pass |
 | 25 | Accessibility of every new screen and state | Pass |
 
-**Documents.** TRD 0.7.0 and its changelog, AGENTS.md, the development guide and README cover the decisions,
+**Documents.** TRD 0.7.1 and its changelog, AGENTS.md, the development guide and README cover the decisions,
 module boundaries, name direction, retries, group actions and the effects of local integration tests.
 
 **Integration.** Keycloak, Mailpit, PostgreSQL, Valkey and OpenSearch were running. Ports 8080 and 3000 were free.
@@ -8235,14 +8235,14 @@ in 7.9 seconds. All 17 tests passed in 4.2 minutes with `npm run test:integratio
 The two runs left two new groups with Mehmet and Ahmed. The seeded group was unchanged. Stopped the backend
 by its verified process ID. All existing containers stayed up.
 
-**Commits.** The final entry identifies the commit containing this report (D-14).
+**Commits.** The six original work packages are below. The pre-merge review follows WP6.
 
 - `00e06ce` F6 WP1: Foundations: answers, shared pieces, names and system rows
 - `8dcc27d` F6 WP2: Sidebar, group rules and the group API
 - `842df14` F6 WP3: The people picker and creating groups
 - `367b802` F6 WP4: Add, remove, leave, rename, details, group events
 - `60f54a8` F6 WP5: e2e fakes and group specs
-- `mf6/agent (WP6)` F6 WP6: Integration test and milestone close
+- `72001e0` F6 WP6: Integration test and milestone close
 
 **Backend requests.** BC-15 (Q7). Specify ValidationProblem with indexed errors for 422 NOT_ACTIVE_MEMBERS on
 create and add, and 403 REMOVED_BY_CREATOR on add. Backend TRD 9.4 already describes these errors. No new requests.
@@ -8409,6 +8409,15 @@ normal**.
 - **Downstream.** Section 9.1 and the final handoff identify the same sixth commit.
 - **Accounted for.** Done (section 9.1 and handoff).
 - **Undo.** Replace the tip reference with the hash in a future documentation edit.
+
+#### D-15 · Pre-merge review · Step 9.1 · behavior · review: high
+
+- **Context.** D-09 covered a delayed initial load. A refresh, a later page or a write could still restore the group. A delayed departure could erase a newer admission. Two concurrent exits could both notify.
+- **Options.** Cancel all sidebar work or compare each response with the departure sequence at the point where it updates the cache.
+- **Choice and reason.** Compare sequences so other rows and cursors survive. Share overlapping exits. Start departure immediately and queue the next admission behind cleanup. Cancel an obsolete detail read before requesting a fresh summary.
+- **Downstream.** TRD 7.8.6, conversation queries and writes, app exit, realtime dispatch and GRP-08/09/11/13 tests. No new API or browser storage. A local leave has only the last known sequence until the event arrives.
+- **Accounted for.** See the pre-merge report after WP6.
+- **Undo.** Revert the review changes together and restore the initial-page check described in D-09.
 
 <!-- Next decision goes above this line. -->
 
@@ -8624,3 +8633,40 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 ```
 
 **Open points.** None.
+
+#### Pre-merge review against main · 2026-12-22 · commit "F6 review: Keep group exits and admissions in order"
+
+**Findings and fixes.** D-15 extends D-09. Five new regression tests failed on the original branch.
+The review added ten tests in total.
+
+- **High, GRP-08 and GRP-11.** The old first-page fix ran after the cache accepted the response. A sidebar refresh, another page or a delayed write could restore a removed group. The conversation API now checks each response against the departure sequence. The tests cover the cursor, other rows, an older copy of a rejoined group and a late read receipt.
+- **High, GRP-08, GRP-09 and GRP-11.** A newer join could race navigation, a pending sidebar read or an older departure. The dispatcher waits for cleanup and pending list reads on admission. The app preserves a newer REST admission during navigation. Simultaneous leave, 404 and socket exits share one cleanup and one notice.
+- **GRP-13.** A summary read started before an update could leave old details on screen. Refresh now replaces that exact read. Canceled requests check the signal before writing to other cache entries.
+- **TRD 7.1.** The Add People dialog now reads mixed results from the mutation. Its existing GRP-05 component test checks both lists.
+
+**Verification.** Fast checks passed. All 17 integration tests passed in 4.3 minutes during review.
+After the final edits the group flow passed again in 8.8 seconds. These runs created two local test groups.
+The backend started for this review was stopped. Existing containers stayed up.
+The final merge gate passed with 660 unit and component tests and 151 Chromium tests.
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '8.2'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.7'   │
+│ 2       │ 'lint'        │ 'passed' │ '12.0'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.5'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '13.1'  │
+│ 7       │ 'build'       │ 'passed' │ '0.6'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '37.9'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** BC-15 remains a backend documentation request. A local leave returns 204 without a sequence.
+Until the event arrives, the client can only use the last known sequence as a lower bound. REST remains the authority on access.

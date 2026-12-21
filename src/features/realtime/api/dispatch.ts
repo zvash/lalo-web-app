@@ -1,13 +1,11 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { invalidateGroupMembers, queryKeys, type LaloApiClient, type Me } from '@/shared/api';
 import {
-  conversationsQuery,
   listCached,
   listHas,
   listedConversation,
   refreshConversation,
-  removeConversation,
-  updateConversationList,
+  recordDeparture,
   writeMessageChanged,
   writeMessageCreated,
   writeRead,
@@ -40,7 +38,7 @@ export interface DispatchDeps {
     orgId: string,
     conversationId: string,
     reason: GroupLeftReason,
-  ) => void;
+  ) => void | Promise<void>;
   readonly onError: (error: unknown) => void;
 }
 
@@ -72,10 +70,16 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
     const { orgId } = event;
     const conversationId = event.data.conversationId;
     if (!isMine(orgId)) return;
-    const list = client.getQueryState(queryKeys.conversations(orgId));
-    if (list?.data === undefined && list?.fetchStatus === 'fetching') {
-      // Join the initial page so its older snapshot cannot swallow this push.
-      await client.query(conversationsQuery(api, orgId)).catch(() => undefined);
+    const list = client
+      .getQueryCache()
+      .find({ queryKey: queryKeys.conversations(orgId), exact: true });
+    if (
+      list?.state.fetchStatus === 'fetching' &&
+      (list.state.data === undefined || event.type === 'conversation.joined')
+    ) {
+      // A refetch started before admission can omit the group entirely.
+      // Wait for that exact request, even when the cached page still looks fresh.
+      await list.promise?.catch(() => undefined);
       if (!isMine(orgId)) return;
     }
     if (event.type === 'conversation.joined') {
@@ -164,26 +168,18 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
     }
     if (event.type === 'conversation.left') {
       if (event.data.seq <= (membershipSeq.get(conversationId) ?? 0)) return;
+      const listed = listedConversation(client, event.orgId, conversationId);
+      if (listed?.kind === 'GROUP' && listed.lastSeq > event.data.seq) return;
+      recordDeparture(client, event.orgId, conversationId, event.data.seq, 'event');
       membershipSeq.set(conversationId, event.data.seq);
-      if (leftConversations.has(conversationId)) return;
+      // A second, higher departure can interrupt a pending read for a rejoin.
       leftConversations.add(conversationId);
       const { orgId } = event;
-      const list = client.getQueryState(queryKeys.conversations(orgId));
-      deps.leaveConversation(orgId, conversationId, event.data.reason);
-      // Exit now, then remove a stale first-page row without issuing a second notice.
-      if (list?.data === undefined && list?.fetchStatus === 'fetching') {
-        void client
-          .query(conversationsQuery(api, orgId))
-          .then(() => {
-            if (!isMine(orgId) || !leftConversations.has(conversationId)) return;
-            const row = listedConversation(client, orgId, conversationId);
-            if (row && row.lastSeq <= (membershipSeq.get(conversationId) ?? 0))
-              updateConversationList(client, orgId, (state) =>
-                removeConversation(state, conversationId),
-              );
-          })
-          .catch(deps.onError);
-      }
+      const exit = Promise.resolve(
+        deps.leaveConversation(orgId, conversationId, event.data.reason),
+      ).catch(deps.onError);
+      // Start immediately, but do not let the next admission race the old cleanup.
+      void queue.run(conversationId, () => exit);
       return;
     }
     void queue.run(conversationId, () => apply(event));

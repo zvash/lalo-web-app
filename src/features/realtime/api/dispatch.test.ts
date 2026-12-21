@@ -1,7 +1,11 @@
 import { QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { queryKeys, type Conversation } from '@/shared/api';
-import type { ConversationListState } from '@/features/conversations';
+import {
+  conversationQuery,
+  writeConversation,
+  type ConversationListState,
+} from '@/features/conversations';
 import type { TimelineWindow } from '@/features/timeline';
 import { isOrgEvent, parseFrame, type OrgEvent } from '../model/events';
 import {
@@ -255,6 +259,131 @@ describe('dispatcher (TRD 7.8.6)', () => {
     await shown;
     expect(s.list()?.items).toEqual([]);
     expect(s.leaveConversation).toHaveBeenCalledOnce();
+  });
+
+  it('GRP-08: a background page and a delayed write cannot restore a departed group', async () => {
+    const s = setup(8);
+    await s.show();
+    const key = queryKeys.conversations(ORG);
+    const group = conversation(8, { kind: 'GROUP' });
+    const peer = conversation(8, { id: PEER });
+    let release!: (response: Response) => void;
+    s.fetch.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const refresh = s.client.refetchQueries({ queryKey: key });
+    await vi.waitFor(() => {
+      expect(release).toBeDefined();
+    });
+    s.dispatch(event(conversationLeft()));
+    s.client.setQueryData(key, { ...s.list(), items: [] });
+    release(Response.json({ items: [group, peer], nextCursor: null }));
+    await refresh;
+    expect(s.list()?.items.map((c) => c.id)).toEqual([PEER]);
+    writeConversation(s.client, ORG, group);
+    expect(s.client.getQueryData(queryKeys.conversation(ORG, CONVERSATION))).toBeUndefined();
+    expect(s.list()?.items.map((c) => c.id)).toEqual([PEER]);
+  });
+
+  it('GRP-11: a page from before departure preserves a newer admission and its name', async () => {
+    const s = setup(8);
+    await s.show();
+    const key = queryKeys.conversations(ORG);
+    s.dispatch(event(conversationLeft()));
+    s.client.setQueryData(key, { ...s.list(), items: [] });
+    const admitted = conversation(10, { kind: 'GROUP', name: 'New' });
+    writeConversation(s.client, ORG, admitted);
+    s.fetch.mockResolvedValueOnce(
+      Response.json({ items: [conversation(8, { kind: 'GROUP', name: 'Old' })], nextCursor: null }),
+    );
+    await s.client.refetchQueries({ queryKey: key });
+    expect(s.list()?.items).toEqual([admitted]);
+  });
+
+  it('GRP-11: a delayed first departure cannot undo a newer REST admission', async () => {
+    const s = setup(10);
+    await s.show();
+    writeConversation(s.client, ORG, conversation(10, { kind: 'GROUP' }));
+    s.dispatch(event(conversationLeft()));
+    expect(s.leaveConversation).not.toHaveBeenCalled();
+  });
+
+  it('GRP-11: a join survives a pending refresh that omits the group', async () => {
+    const s = setup(8);
+    await s.show();
+    const key = queryKeys.conversations(ORG);
+    s.client.setQueryData(key, { ...s.list(), items: [] });
+    let release!: (response: Response) => void;
+    s.fetch.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const refresh = s.client.refetchQueries({ queryKey: key });
+    await vi.waitFor(() => {
+      expect(release).toBeDefined();
+    });
+    s.dispatch(event(conversationJoined()));
+    await Promise.resolve();
+    expect(s.client.isFetching()).toBe(1);
+    release(Response.json({ items: [], nextCursor: null }));
+    await refresh;
+    await vi.waitFor(() => {
+      expect(s.list()?.items[0]?.lastSeq).toBe(8);
+    });
+  });
+
+  it('GRP-11: a join waits for navigation and cache removal to finish', async () => {
+    const s = setup(8);
+    await s.show();
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    s.leaveConversation.mockReturnValue(pending);
+    s.dispatch(event(conversationLeft()));
+    const join = event(conversationJoined());
+    if (join.type !== 'conversation.joined') throw new Error('fixture');
+    s.messages.push(msg(9), msg(10));
+    s.dispatch({ ...join, data: { ...join.data, seq: 10 } });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(s.client.isFetching()).toBe(0);
+    s.client.setQueryData(queryKeys.conversations(ORG), { ...s.list(), items: [] });
+    finish();
+    await vi.waitFor(() => {
+      expect(s.list()?.items[0]?.lastSeq).toBe(10);
+    });
+  });
+
+  it('GRP-13: an update replaces a detail read that predates the change', async () => {
+    const s = setup(8);
+    await s.show();
+    let release!: (response: Response) => void;
+    s.fetch.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const initial = s.client
+      .query(conversationQuery(s.api, ORG, CONVERSATION))
+      .catch(() => undefined);
+    await vi.waitFor(() => {
+      expect(release).toBeDefined();
+    });
+    s.messages.push(msg(9));
+    s.dispatch(event(conversationUpdated(4)));
+    await vi.waitFor(() => {
+      expect(s.list()?.items[0]?.lastSeq).toBe(9);
+    });
+    release(Response.json(conversation(8, { memberCount: 4 })));
+    await initial;
+    expect(s.list()?.items[0]?.memberCount).toBe(2);
   });
 
   it('Q1: conversation.left removes the group and drops its late frames', async () => {
