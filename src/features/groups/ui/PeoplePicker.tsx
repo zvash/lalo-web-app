@@ -1,5 +1,6 @@
 import {
   memo,
+  useEffect,
   useId,
   useMemo,
   useState,
@@ -91,6 +92,19 @@ export function PeoplePicker({
   const enabled = options.filter((o) => choosable(o.userId)).map((o) => o.userId);
   const activeId = active !== null && enabled.includes(active) ? active : null;
 
+  // Keep the list in place between pointer down and click on a form button. Hiding
+  // it on blur moves the button out from under the pointer in a centred dialog.
+  useEffect(() => {
+    if (!open) return;
+    function closeAfterButtonClick(event: globalThis.MouseEvent) {
+      if (event.target instanceof Element && event.target.closest('button')) setOpen(false);
+    }
+    document.addEventListener('click', closeAfterButtonClick);
+    return () => {
+      document.removeEventListener('click', closeAfterButtonClick);
+    };
+  }, [open]);
+
   function choose(userId: string) {
     if (!choosable(userId)) return;
     onChange(toggleChoice(selected, userId, max));
@@ -107,6 +121,9 @@ export function PeoplePicker({
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (disabled) return;
     switch (event.key) {
+      case 'Tab':
+        setOpen(false);
+        return;
       case 'ArrowDown':
         event.preventDefault();
         move(1);
@@ -200,8 +217,8 @@ export function PeoplePicker({
           if (!disabled) setOpen(true);
         }}
         onKeyDown={onKeyDown}
-        onBlur={() => {
-          setOpen(false);
+        onBlur={(event) => {
+          if (!(event.relatedTarget instanceof HTMLButtonElement)) setOpen(false);
         }}
         className="rounded-md border border-line bg-surface px-3 py-2 text-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none aria-[invalid=true]:border-danger"
       />

@@ -8299,6 +8299,24 @@ normal**.
 - **Accounted for.** Done (WP3 lazy OrgLayout). Separate chunk check done in WP4 (ConversationPage, groups 6.6 KiB, entry 156.7 KiB).
 - **Undo.** No product change to undo. Inspect Vite output after Step 8.1.
 
+#### D-07 · WP5 · Step 10.3 · behavior · review: normal
+
+- **Context.** Six Chromium tests lost the first click after picking people. Blur hid the list on pointer down and moved the button before pointer up.
+- **Options.** Make tests press Esc first or fix the interaction for all users.
+- **Choice and reason.** Keep layout stable through a button press and close on click. Tab and Esc still close the list. Keep the one-click browser assertions.
+- **Downstream.** WP3 PeoplePicker affects create and add in groups.spec.ts and both integration flows. No change to confirmation or request bodies.
+- **Accounted for.** Done (PeoplePicker.tsx and existing Chromium scenarios). Integration check pending in WP6.
+- **Undo.** Restore the original blur handler in the WP5 diff.
+
+#### D-08 · WP5 · Step 10.3 · test · review: normal
+
+- **Context.** The lost response deliberately aborts a request. Also, successful Add returns to Details, which blocks the next header click.
+- **Options.** Change the dialogs or follow the planned return path and recognize the one expected network error.
+- **Choice and reason.** Use the existing connection reset allowance in that test only. Close Details after each round. Also verify Back and Cancel send nothing.
+- **Downstream.** GRP-01 and GRP-06 browser tests keep all assertions. The integration flow must account for the return to Details.
+- **Accounted for.** Done (groups.spec.ts). Check Details in Step 11.1 pending in WP6.
+- **Undo.** Restore the original flow in the WP5 browser spec.
+
 <!-- Next decision goes above this line. -->
 
 ### 9.3 Work package reports
@@ -8445,6 +8463,37 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 │ 7       │ 'build'       │ 'passed' │ '0.6'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.0'   │
 │ 9       │ 'e2e'         │ 'passed' │ '32.2'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** None.
+
+#### WP5 — e2e fakes and group specs · done · 2026-12-22 · commit "F6 WP5: e2e fakes and group specs"
+
+**What changed.** Steps 10.1, 10.2, 10.3. The mock server tracks membership, creator changes and request replay. Browser tests cover group actions, events, text order and accessibility. Answers applied — Q1–Q21, Q23=A, Q24=OK.
+
+**How it was done.** Ran the existing suite after changing the fixtures. Added browser flows and axe checks for validation, refused people, results, leave and rename. Fixed listener cleanup formatting. Decisions — D-07, D-08.
+
+**Downstream check.** D-07 updates the WP3 picker. The fake preserves the send failure hook and follows the WP2 routing setup.
+
+**Verification.** 136 existing browser tests passed with new fixtures. All 15 group specs passed, including Back and Cancel. Tests  647 passed (647) · 151 passed (35.6s). New tests in `group-events.spec.ts`, `groups.spec.ts`.
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '2.2'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.2'   │
+│ 2       │ 'lint'        │ 'passed' │ '11.0'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.5'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '12.3'  │
+│ 7       │ 'build'       │ 'passed' │ '0.6'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '36.1'  │
 └─────────┴───────────────┴──────────┴─────────┘
 
 ✔ verify passed.
