@@ -23,7 +23,9 @@ test('ORG-02: an Admin renames the organization and cannot edit the short name',
 
   await page.getByLabel(t('orgForm.name'), { exact: true }).fill('Acme Studio');
   await page.getByRole('button', { name: t('orgSettings.save') }).click();
-  await expect(page.getByRole('status')).toContainText(t('orgSettings.saved'));
+  await expect(page.getByRole('status').filter({ has: page.locator('[data-kind]') })).toContainText(
+    t('orgSettings.saved'),
+  );
   expect(api.orgPatches.at(-1)).toEqual({ orgId: ACME.id, body: { name: 'Acme Studio' } });
   await expect(page.getByRole('button', { name: /Acme Studio/ })).toBeVisible(); // the switcher, from the cache
   await expectNoA11yViolations(page);
@@ -46,7 +48,9 @@ test('ORG-02: an Owner can change the short name', async ({
   await expect(slug).toBeEditable();
   await slug.fill('acme-studio');
   await page.getByRole('button', { name: t('orgSettings.save') }).click();
-  await expect(page.getByRole('status')).toContainText(t('orgSettings.saved'));
+  await expect(page.getByRole('status').filter({ has: page.locator('[data-kind]') })).toContainText(
+    t('orgSettings.saved'),
+  );
   expect(api.orgPatches.at(-1)).toEqual({ orgId: ACME.id, body: { slug: 'acme-studio' } });
   await expectNoA11yViolations(page);
 });

@@ -12,6 +12,7 @@ import { useHistory } from '../api/history';
 import { Timeline, type ScrollTarget } from './Timeline';
 import { EditMessageDialog } from './EditMessageDialog';
 import { useMessageChange } from '../api/message-changes';
+import { reportVisibleRange, type SeqRange } from '../model/visible-range';
 
 export interface ConversationTimelineProps {
   readonly orgId: string;
@@ -40,6 +41,19 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
     onSendAction,
   } = p;
   const [buildRows] = useState(createRowBuilder); // one builder per mounted timeline (Step 4.1)
+  // F5 (Q4): tell the reconciliation which messages are on screen; forget them when this unmounts.
+  const onRangeChange = useCallback(
+    (range: SeqRange | null) => {
+      reportVisibleRange(conversationId, range);
+    },
+    [conversationId],
+  );
+  useEffect(
+    () => () => {
+      reportVisibleRange(conversationId, null);
+    },
+    [conversationId],
+  );
   const formatTime = useMemo(() => createTimeFormatter(p.timeZone), [p.timeZone]);
   const dayKey = useMemo(() => createDayKey(p.timeZone), [p.timeZone]);
   const dayLabel = useMemo(() => createDayFormatter(p.timeZone), [p.timeZone]);
@@ -162,6 +176,7 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
         onEndChange={setAtEnd}
         onRowAction={onRowAction}
         onJumpToLatest={onJumpToLatest}
+        onRangeChange={onRangeChange}
       />
 
       {dialog?.kind === 'edit' && (

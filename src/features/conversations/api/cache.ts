@@ -1,14 +1,18 @@
 import type { QueryClient } from '@tanstack/react-query';
 import {
   type Conversation,
+  type LaloApiClient,
   type Message,
   type MessageChange,
   queryKeys,
   writePeople,
 } from '@/shared/api';
-import { peopleOf } from './queries';
+import type { Seq } from '@/shared/lib/seq';
+import { conversationQuery, peopleOf, updateConversationList } from './queries';
 import {
   type ConversationListState,
+  applyRead,
+  conversationAfterRead,
   mergeConversation,
   upsert,
   applyMessageCreated,
@@ -23,10 +27,7 @@ export function writeConversation(
   conversation: Conversation,
 ): void {
   writePeople(client, orgId, peopleOf([conversation]));
-  client.setQueryData<ConversationListState>(
-    queryKeys.conversations(orgId),
-    (s) => s && upsert(s, conversation),
-  );
+  updateConversationList(client, orgId, (s) => upsert(s, conversation));
   client.setQueryData<Conversation>(queryKeys.conversation(orgId, conversation.id), (old) =>
     old === undefined ? conversation : mergeConversation(old, conversation),
   );
@@ -41,8 +42,7 @@ export function writeMessageCreated(
   meId: string,
 ): void {
   const detail = client.getQueryData<Conversation>(queryKeys.conversation(orgId, conversationId));
-  client.setQueryData<ConversationListState>(queryKeys.conversations(orgId), (s) => {
-    if (s === undefined) return s;
+  updateConversationList(client, orgId, (s) => {
     // TRD 7.5: an unknown conversation (opened by URL, beyond the loaded pages) is upserted from its detail first.
     const known =
       s.items.some((c) => c.id === conversationId) || detail === undefined ? s : upsert(s, detail);
@@ -60,11 +60,50 @@ export function writeMessageChanged(
   conversationId: string,
   change: MessageChange,
 ): void {
-  client.setQueryData<ConversationListState>(queryKeys.conversations(orgId), (s) =>
-    s === undefined
-      ? s
-      : 'deletedAt' in change
-        ? applyMessageDeleted(s, conversationId, change)
-        : applyMessageUpdated(s, conversationId, change),
+  updateConversationList(client, orgId, (s) =>
+    'deletedAt' in change
+      ? applyMessageDeleted(s, conversationId, change)
+      : applyMessageUpdated(s, conversationId, change),
   );
+}
+
+/** F5 conversation.read: my read position from another device (CHT-11), list and detail, by maximum. */
+export function writeRead(
+  client: QueryClient,
+  orgId: string,
+  conversationId: string,
+  lastReadSeq: Seq,
+): void {
+  updateConversationList(client, orgId, (s) => applyRead(s, conversationId, lastReadSeq));
+  client.setQueryData<Conversation>(queryKeys.conversation(orgId, conversationId), (d) =>
+    d === undefined ? d : conversationAfterRead(d, lastReadSeq),
+  );
+}
+
+/** True when the cached list of the organization has this conversation. */
+export function listHas(client: QueryClient, orgId: string, conversationId: string): boolean {
+  return listedConversation(client, orgId, conversationId) !== undefined;
+}
+
+export function listedConversation(client: QueryClient, orgId: string, conversationId: string) {
+  return client
+    .getQueryData<ConversationListState>(queryKeys.conversations(orgId))
+    ?.items.find((c) => c.id === conversationId);
+}
+/** True when the organization's conversation list is cached (a screen showed it). */
+export function listCached(client: QueryClient, orgId: string): boolean {
+  return client.getQueryData<ConversationListState>(queryKeys.conversations(orgId)) !== undefined;
+}
+
+/**
+ * F5: GET /conversations/{id} and upsert it (its queryFn writes the list, the detail and the names, Step 6.1).
+ * For conversation.created / joined / updated, and a message for a conversation the list does not have (TRD 7.5).
+ */
+export async function refreshConversation(
+  api: LaloApiClient,
+  client: QueryClient,
+  orgId: string,
+  conversationId: string,
+): Promise<void> {
+  await client.query({ ...conversationQuery(api, orgId, conversationId), staleTime: 0 });
 }

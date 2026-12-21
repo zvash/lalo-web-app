@@ -22,6 +22,7 @@ export {
   orgIdOfKey,
   conversationOfKey,
   isTimelineKey,
+  isConversationListKey,
 } from './query-keys';
 
 export * from './people';

@@ -62,7 +62,7 @@ test('ORG-08: change roles without reloading and handle LAST_OWNER', async ({
   await expect(dialog).toBeHidden();
   expect(api.members.requests.at(-1)?.body).toEqual({ role: 'MEMBER' });
   await expect(main.locator('li').filter({ hasText: 'احمد' })).toContainText(t('roles.MEMBER'));
-  await expect(page.getByRole('status')).toContainText(
+  await expect(page.getByRole('status').filter({ has: page.locator('[data-kind]') })).toContainText(
     t('members.roleChanged', { name: 'احمد', role: t('roles.MEMBER') }),
   );
   await change('Sara').click();

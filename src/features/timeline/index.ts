@@ -18,3 +18,7 @@ export * from './api/history';
 export * from './api/sent';
 
 export { timelineQuery } from './api/queries';
+
+// F5: real-time writers and the visible range (TRD 7.6, 7.8.5)
+export { applyLiveMessage, applyLivePatch, reconcileTimeline } from './api/live';
+export { reportVisibleRange, seqRangeOf, type SeqRange } from './model/visible-range';

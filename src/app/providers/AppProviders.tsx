@@ -1,4 +1,5 @@
 import { OrgExitContext, type OrgExit } from '../org-exit';
+import { RealtimeContext, type RealtimeHandle } from '../realtime/realtime-handle';
 import { AuthSessionProvider, type AuthSession } from '@/features/auth';
 import { ApiClientProvider, type LaloApiClient } from '@/shared/api';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
@@ -15,6 +16,7 @@ const ReactQueryDevtools = import.meta.env.DEV
 export function AppProviders({
   auth,
   exit,
+  realtime,
   api,
   config,
   queryClient,
@@ -22,6 +24,7 @@ export function AppProviders({
 }: {
   auth: AuthSession;
   exit: OrgExit;
+  realtime: RealtimeHandle;
   api: LaloApiClient;
   config: RuntimeConfig;
   queryClient: QueryClient;
@@ -32,7 +35,9 @@ export function AppProviders({
       <QueryClientProvider client={queryClient}>
         <AuthSessionProvider session={auth}>
           <ApiClientProvider client={api}>
-            <OrgExitContext value={exit}>{children}</OrgExitContext>
+            <OrgExitContext value={exit}>
+              <RealtimeContext value={realtime}>{children}</RealtimeContext>
+            </OrgExitContext>
           </ApiClientProvider>
         </AuthSessionProvider>
         {ReactQueryDevtools && (

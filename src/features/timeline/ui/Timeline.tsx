@@ -9,9 +9,12 @@ import {
 } from 'react';
 import { estimateRowHeight, type TimelineRow } from '../model/timeline-row';
 import { MessageRow } from './MessageRow';
-import { useTranslation } from 'react-i18next';
+import type { ParseKeys } from 'i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { pillKind, nextUnseen } from '../model/pill';
 import { TimelinePill } from './TimelinePill';
+import { usePerson, useLabelString } from '@/features/members';
+import { seqRangeOf, type SeqRange } from '../model/visible-range';
 
 function Divider({ text, accent }: { text: string; accent?: boolean }) {
   return (
@@ -22,6 +25,31 @@ function Divider({ text, accent }: { text: string; accent?: boolean }) {
       {text}
       <span className="flex-1 border-t border-line" />
     </div>
+  );
+}
+
+/** Q9: the polite announcement of a new message from someone else: "New message from @ines". */
+function Arrival({
+  orgId,
+  senderId,
+}: {
+  readonly orgId: string;
+  readonly senderId: string | null;
+}) {
+  const { t } = useTranslation();
+  const name = useLabelString(usePerson(orgId, senderId ?? ''));
+  return (
+    <span>
+      {senderId === null ? (
+        t('timeline.newMessages')
+      ) : (
+        <Trans<ParseKeys>
+          i18nKey="timeline.newMessageFrom"
+          values={{ name }}
+          components={{ name: <bdi dir="auto" /> }}
+        />
+      )}
+    </span>
   );
 }
 
@@ -49,6 +77,8 @@ export interface TimelineProps {
   readonly onEndChange?: (atEnd: boolean) => void;
   readonly onRowAction?: MouseEventHandler<HTMLButtonElement>;
   readonly onJumpToLatest?: () => void;
+  /** F5 (Q4): the confirmed messages that are rendered now, for the reconciliation after a reconnect. */
+  readonly onRangeChange?: (range: SeqRange | null) => void;
 }
 
 export function Timeline({
@@ -67,6 +97,7 @@ export function Timeline({
   onEndChange = noop,
   onRowAction = noop,
   onJumpToLatest = noop,
+  onRangeChange = noop,
 }: TimelineProps) {
   const { t } = useTranslation();
   const fallback = useRef<HTMLElement>(null);
@@ -123,6 +154,14 @@ export function Timeline({
   useEffect(() => {
     if (settled.current && hasNewer && lastIndex >= rows.length - LOAD_EDGE_ROWS) onNearEnd();
   }, [lastIndex, rows.length, hasNewer, onNearEnd]);
+  const range = seqRangeOf(rows, firstIndex, lastIndex);
+  const rangeFirst = range?.first ?? null;
+  const rangeLast = range?.last ?? null;
+  useEffect(() => {
+    onRangeChange(
+      rangeFirst === null || rangeLast === null ? null : { first: rangeFirst, last: rangeLast },
+    );
+  }, [rangeFirst, rangeLast, onRangeChange]);
 
   // The pill (TRD 8.6): adjust state while rendering when the last row changes.
   const last = rows.at(-1);
@@ -161,7 +200,10 @@ export function Timeline({
   // The user's own new message: always show it.
 
   const [previousTail, setPreviousTail] = useState(lastKey);
-  const [announcement, setAnnouncement] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState<{
+    readonly key: string;
+    readonly senderId: string | null;
+  } | null>(null);
   if (previousTail !== lastKey) {
     setPreviousTail(lastKey);
     if (
@@ -170,7 +212,10 @@ export function Timeline({
       previousTail !== null &&
       rows.some((row) => row.key === previousTail)
     )
-      setAnnouncement(lastKey);
+      setAnnouncement({
+        key: lastKey ?? '',
+        senderId: last?.kind === 'message' ? last.senderId : null,
+      });
   }
   const lastOwnKey = last?.kind === 'message' && last.isOwn ? last.key : null;
   const previousOwnKey = useRef(lastOwnKey);
@@ -237,7 +282,9 @@ export function Timeline({
         </div>
       </section>
       <div aria-live="polite" className="sr-only">
-        {announcement && <span key={announcement}>{t('timeline.newMessages')}</span>}
+        {announcement && (
+          <Arrival key={announcement.key} orgId={orgId} senderId={announcement.senderId} />
+        )}
       </div>
       {pill !== null && (
         <TimelinePill

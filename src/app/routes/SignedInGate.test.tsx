@@ -11,6 +11,7 @@ import { SignedInGate } from './SignedInGate';
 import { AppProviders } from '../providers/AppProviders';
 import { RouteErrorPage } from '../errors/ErrorScreens';
 import en from '@/shared/i18n/locales/en.json';
+import { inertRealtime } from '@/test/realtime';
 it.each([
   [403, 'EMAIL_NOT_VERIFIED', en.auth.emailNotVerified.title],
   [409, 'PROFILE_EMAIL_CONFLICT', en.auth.profileConflict.title],
@@ -32,6 +33,7 @@ it.each([
   render(
     <AppProviders
       exit={() => Promise.resolve()}
+      realtime={inertRealtime()}
       config={config}
       api={api}
       auth={auth}

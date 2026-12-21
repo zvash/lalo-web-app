@@ -3,6 +3,7 @@ import { FakeMembers } from './fake-members';
 import { ME_ID } from './people';
 import type { BrowserContext, Route } from '@playwright/test';
 import { FakeConversations } from './fake-conversations';
+import { FakeRealtime } from './fake-realtime';
 
 export type Role = 'OWNER' | 'ADMIN' | 'MEMBER';
 export interface FakeOrg {
@@ -75,6 +76,8 @@ export class FakeApi {
   readonly members = new FakeMembers(this.removedFrom);
   readonly conversations = new FakeConversations(this.members);
   readonly invitations = new FakeInvitations(this.members, () => this.orgs);
+  /** F5: tickets and the WebSocket; session.ready lists the organizations visible at that moment. */
+  readonly realtime = new FakeRealtime(() => this.#visible().map((org) => org.id));
   setMyRole(id: string, role: Role) {
     const org = this.orgs.find((o) => o.id === id);
     const me = this.members.list.find((m) => m.userId === ME_ID);
@@ -93,6 +96,7 @@ export class FakeApi {
   }
 
   async install(context: BrowserContext): Promise<void> {
+    await this.realtime.install(context);
     await context.route('**/v1/invitations/**', (route) => this.invitations.token(route));
     await context.route('**/v1/me', (route) => this.#me(route));
     await context.route(

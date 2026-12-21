@@ -248,13 +248,16 @@ export function applyMessageDeleted(
   }));
 }
 
+/** CHT-11: one conversation (list item or cached detail) after a read position; it only moves forward. */
+export function conversationAfterRead(item: Conversation, lastReadSeq: Seq): Conversation {
+  if (lastReadSeq <= item.lastReadSeq) return item;
+  return { ...item, lastReadSeq, unreadCount: unreadOf(item.lastSeq, lastReadSeq) };
+}
+
 /** TRD 7.5 / CHT-11: read positions only move forward (maximum). */
 export function applyRead(state: ConversationListState, conversationId: string, lastReadSeq: Seq) {
   const item = state.items.find((c) => c.id === conversationId);
-  if (item === undefined || lastReadSeq <= item.lastReadSeq) return state;
-  return replaceItem(state, item, {
-    ...item,
-    lastReadSeq,
-    unreadCount: unreadOf(item.lastSeq, lastReadSeq),
-  });
+  return item === undefined
+    ? state
+    : replaceItem(state, item, conversationAfterRead(item, lastReadSeq));
 }

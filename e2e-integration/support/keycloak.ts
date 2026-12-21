@@ -1,13 +1,34 @@
 import type { Page } from '@playwright/test';
-import { expect, type Translate } from '../../e2e/support/fixtures';
+import { expect, test, type Translate } from '../../e2e/support/fixtures';
 import { LOCAL_PASSWORD } from './backend';
 export const password = (page: Page) => page.getByLabel('Password', { exact: true });
 export const resetLink = (page: Page) => page.getByRole('link', { name: /forgot password/i });
 export const registration = (page: Page) =>
   page.getByRole('heading', { name: /register|create account/i });
+// The single integration worker shares a ten-ticket/minute quota across repeated sign-ins.
+// Count times only, conservatively sharing one budget across all seeded users. A two-tab
+// refresh test can open six sockets (start, wake and reload in both tabs).
+const attempts: number[] = [];
+async function waitForTicketBudget(page: Page) {
+  const reserve = test.info().file.endsWith('/multi-tab.spec.ts') ? 6 : 3;
+  const hasRoom = () => {
+    while (attempts[0] !== undefined && attempts[0] <= Date.now() - 61_000) attempts.shift();
+    return attempts.length + reserve <= 10;
+  };
+  if (!hasRoom()) {
+    test.setTimeout(test.info().timeout + 65_000);
+    await expect.poll(hasRoom, { timeout: 65_000, intervals: [1000] }).toBe(true);
+  }
+  page.context().on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/v1/realtime/tickets')
+      attempts.push(Date.now());
+  });
+}
+
 // Keycloak uses English. Check the names
 // with `npx playwright codegen http://127.0.0.1:3000` when Keycloak is upgraded.
 export async function signInOnKeycloak(page: Page, t: Translate, email: string): Promise<void> {
+  await waitForTicketBudget(page);
   await page.goto('/');
   await page.getByRole('button', { name: t('home.signIn') }).click();
   await page.waitForURL(/^http:\/\/localhost:8180\/realms\/lalo\//);

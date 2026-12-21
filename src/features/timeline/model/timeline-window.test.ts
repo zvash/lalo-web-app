@@ -1,4 +1,4 @@
-import { it, expect } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   applyMessagePatch,
   refreshNewest,
@@ -8,6 +8,7 @@ import {
   applyLocalDelete,
   applyLocalEdit,
   restoreMessage,
+  refreshRange,
 } from './timeline-window';
 import { message, page } from './fixtures.test-data';
 const w = openWindow(page(3, 2));
@@ -45,4 +46,19 @@ it('TRD 7.6: a refetch keeps an older window in place', () => {
   const fresh = refreshNewest(older, page(90));
   expect(fresh.messages).toBe(older.messages);
   expect(fresh.highestSeq).toBe(90);
+});
+
+describe('refreshRange (F5, TRD 7.8.5 step 4)', () => {
+  it('TRD 7.8.5: a refetched range brings an edit that kept its seq', () => {
+    const w = openWindow(page(3, 2, 1));
+    const edited = { ...message(2), version: 2, text: 'edited', editedAt: '2026-01-01T01:00:00Z' };
+    const next = refreshRange(w, [message(1), edited, message(3)]);
+    expect(next.messages[1]).toBe(edited);
+    expect(next.messages[0]).toBe(w.messages[0]); // unchanged rows keep their object (E1)
+  });
+
+  it('TRD 7.8.5: messages outside the window are not inserted (no holes after a jump)', () => {
+    const w = openWindow(page(3, 2));
+    expect(refreshRange(w, [message(1), message(4)])).toBe(w);
+  });
 });

@@ -100,7 +100,8 @@
     "deleteTitle": "Delete this message?",
     "deleteBody": "Everyone in this conversation will see “This message was deleted.” You cannot undo this.",
     "loadFailed": "We could not load more messages.",
-    "systemChange": "The group changed."
+    "systemChange": "The group changed.",
+    "newMessageFrom": "New message from <name>{{name}}</name>"
   },
   "composer": {
     "label": "Message to {{name}}",
@@ -361,6 +362,16 @@
     "you": "You:",
     "edited": "(edited)",
     "noMessages": "No messages yet",
-    "badgeMore": "99+"
+    "badgeMore": "99+",
+    "left": "You are no longer in this conversation."
+  },
+  "realtime": {
+    "connecting": "Connecting to live updates…",
+    "reconnecting": "Live updates paused. Reconnecting…",
+    "offline": "You are offline. New messages appear when you are back online.",
+    "tooManySessions": "Lalo is open in too many tabs or devices. Close one to get live updates here.",
+    "unavailable": "Live updates are not available right now. Lalo checks for new messages every 30 seconds.",
+    "retryIn": "Next try in {{seconds}} s",
+    "tryNow": "Try now"
   }
 }

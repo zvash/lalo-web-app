@@ -45,6 +45,7 @@ export class FakeConversations {
   holdNextChange: Hold | null = null;
   holdNextSend: Hold | null = null;
   holdNextHistory: Hold | null = null;
+  holdNextOlder: Hold | null = null;
   /** The next PATCH, DELETE or POST /messages answers this problem. */
   problemNext: Problem | null = null;
   readonly members: FakeMembers;
@@ -65,6 +66,19 @@ export class FakeConversations {
   receive(conversationId: string, text: string): FakeMessage {
     const c = this.#find(conversationId);
     return this.#append(c, c.peerId ?? ME_ID, { clientMessageId: this.#uuid(), text });
+  }
+
+  /** F5: another device edits a message (version + 1, backend TRD 8.3). Push it with messageUpdated(). */
+  edit(conversationId: string, seq: number, text: string): FakeMessage {
+    const m = this.#find(conversationId).messages.find((x) => x.seq === seq);
+    if (m === undefined) throw new Error('Missing message fixture');
+    Object.assign(m, { text, version: m.version + 1, editedAt: new Date().toISOString() });
+    return m;
+  }
+
+  /** F5: the stored messages of a conversation (seq ASC), for building pushes. */
+  messagesOf(conversationId: string): readonly FakeMessage[] {
+    return this.#find(conversationId).messages;
   }
 
   async handle(route: Route, org: FakeOrg, rest: string[]): Promise<void> {
@@ -135,6 +149,11 @@ export class FakeConversations {
   async #history(route: Route, c: FakeConversation): Promise<void> {
     const q = new URL(route.request().url()).searchParams;
     this.historyQueries.push(q);
+    if (q.has('beforeSeq') && !q.has('afterSeq') && this.holdNextOlder) {
+      const older = this.holdNextOlder;
+      this.holdNextOlder = null;
+      await older.done;
+    }
     const hold = this.holdNextHistory;
     this.holdNextHistory = null;
     if (hold) await hold.done;
