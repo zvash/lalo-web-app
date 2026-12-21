@@ -1,8 +1,6 @@
 # Milestone F5 — Real-time: PR plan
 
-Status: **planning** — waiting for the owner's answers to Q1–Q23 (section 8). Written 21 December 2026 for frontend
-TRD 0.5.0, backend TRD 0.3.28, backend PRD 0.4.1 and the backend milestone 13 plan (`m13_prs.md`, done 16 December
-2026).
+Status: **Done** on the branch `mf5/agent` (2026-12-21), not merged.
 
 Sources read: `AGENTS.md`, `CLAUDE.md`; `docs/TRD.md` sections 1.3, 3, 4.2, 6, 7.1–7.11 (7.8 all), 8.2, 8.6–8.8, 8.10,
 9.5, 9.7, 9.8, 10.2, 10.4, 10.7–10.9, 11, 12, FE-ADR-004, FE-ADR-010, FE-ADR-015; `docs/TRD-changelog.md` (0.5.0);
@@ -7111,7 +7109,7 @@ Commands: unit and contract `npm test -- <name>`; mocked e2e `npm run build && n
 | An event during the first page load | `timeline/api/live.test.ts` | `FQA-08: a message that arrives while the first page loads…` |
 | Reconciliation on every `session.ready` | `api/reconcile.test.ts`; `timeline/model/timeline-window.test.ts` | `CHT-09: page 1 of the list again…`, `TRD 7.8.5 step 2…`, `Q5: …`, `TRD 7.8.5 step 5…`; `refreshRange …` |
 | Fallback polling after 30 s | `api/polling.test.ts`; `e2e/realtime/connection.spec.ts` | `TRD 7.8.5: after 30 s without a live connection…`, `Q17: …`; `TRD 7.8.5: without a live connection for 30 s…` |
-| RealtimeProvider starts after `/v1/me`, stops on sign-out | `app/realtime/realtime-handle.test.ts`; `connection.spec.ts` | `Q14: …`, `TRD 7.2.5: stop() before the chunk arrives…`; `ID-12: close 4001…` |
+| RealtimeProvider starts after `/v1/me`, stops on sign-out | `app/realtime/realtime-handle.test.ts`; `connection.spec.ts` | `Q14: …`, `TRD 7.2.5: stop() before the chunk arrives…`; `ID-12: close 4001…`, `ID-04: real time waits for the profile…` |
 | E2E FQA-07: 1012 with `server.shutdown` (TRD 9.5) | `e2e/realtime/connection.spec.ts` | `FQA-07: reconnects after 1012 with a fresh ticket, reconciles in time, and shows no duplicate` |
 | E2E duplicate event → one row | `e2e/realtime/events.spec.ts` | `FQA-08: the same event twice, and my own echo, show one row each` |
 | E2E updated before created → newest version | same | `FQA-08: message.updated before message.created ends with the newest version` |
@@ -7546,34 +7544,103 @@ A person who implements PR by PR adds one report per PR to 9.3 instead, and leav
 
 ### 9.1 Milestone summary
 
-The agent writes this last, in the WP6 commit, in place of the marker below.
+**Status.** Done on `mf5/agent` (2026-12-21), not merged. The full gate passed in a copy with the committed editor settings. All 16 integration tests passed on the local stack.
 
-```markdown
-**Status.** Done | Implemented with open items | Partly implemented — one sentence.
+**Read first.** Nine of 22 decisions have high review priority. See [the decision log](#92-decision-log).
 
-**Read first.** Each decision with review: high, one line each: [D-<nn>](#d-<nn>) and what it changed.
+- D-17 routes history access errors through existing cache hooks. A missed removal now clears the conversation on reconnect.
+- D-15 uses group membership sequence numbers and REST to recognize a valid rejoin.
+- D-19 discards browser exceptions that might contain the socket address and retries safely.
+- D-02 keeps the server’s ticket deadline through manual retries and browser wake-ups.
+- D-13 paces integration sign-ins to respect the backend ticket quota. The full run took 3.4 minutes.
+- D-14 requires both the matching push and the DOM row in the two-browser delivery test.
+- D-21 adds a direct check for profile gating and sign-out.
+- D-04 checks exactly one start during a repeated development mount.
+- D-01 leaves the owner’s local editor settings untouched.
 
-**Answers.** Which questions of section 8 had an answer, and which ones the agent took as "A" because they had none.
+**Answers.** Q1–Q21 A and Q22–Q23 OK. No assumptions or answer deviations.
 
-**Open items.** What is not finished or not verified (fixme tests, steps not done, integration not run), each with the
-command or the decision that closes it.
+**Open items.** No missing milestone checks. In the original working tree, the pre-existing edit to `.vscode/settings.json` fails Prettier. To run the gate there, format that file when ready and run `npm run verify`. No settings changes are part of the branch.
 
-**Deliverable → test.** Each row of section 7: pass, fail, fixme or not run (and why).
+**Deliverable → test.** Rows follow section 7 in order. The file names and test titles are in that table. No skipped or fixme cases.
 
-**Documents.** TRD version and changelog entries, guide "At a glance", README, AGENTS.md.
+| Row | Deliverable | Result |
+| --- | --- | --- |
+| 1 | State machine: every close code | Pass |
+| 2 | 1012 is not a failure; `server.shutdown` delay | Pass |
+| 3 | Backoff bounds | Pass |
+| 4 | `attempt` resets after 60 s live | Pass |
+| 5 | Ticket rate limit honored | Pass |
+| 6 | No ticket while offline | Pass |
+| 7 | Never reuse a ticket | Pass |
+| 8 | `session.ready` timeout | Pass |
+| 9 | Sleep detection, visibility, freeze | Pass |
+| 10 | Snapshot identity (useSyncExternalStore) | Pass |
+| 11 | UI status and banner rules | Pass |
+| 12 | Parse, validate, `toSeq` | Pass |
+| 13 | Contract: Ajv and zod/mini agree | Pass |
+| 14 | Dedupe (LRU 2,000), hold and replay | Pass |
+| 15 | One queue per conversation | Pass |
+| 16 | Dispatch to the F4 reducers | Pass |
+| 17 | An event during the first page load | Pass |
+| 18 | Reconciliation on every `session.ready` | Pass |
+| 19 | Fallback polling after 30 s | Pass |
+| 20 | RealtimeProvider starts after `/v1/me`, stops on sign-out | Pass |
+| 21 | E2E FQA-07: 1012 with `server.shutdown` (TRD 9.5) | Pass |
+| 22 | E2E duplicate event → one row | Pass |
+| 23 | E2E updated before created → newest version | Pass |
+| 24 | E2E gap → one fill request, in order | Pass |
+| 25 | E2E `conversation.read` from another device | Pass |
+| 26 | E2E `membership.removed` leaves the org | Pass |
+| 27 | E2E close 4001 → "Your session ended" | Pass |
+| 28 | E2E 429 on tickets waits `Retry-After` (`page.clock`) | Pass |
+| 29 | E2E 4003 banner, offline, sleep | Pass |
+| 30 | FQA-06 within 100 ms | Pass |
+| 31 | Live region (polite) | Pass |
+| 32 | Re-render test | Pass |
+| 33 | Integration: two contexts, live in under 1 s | Pass |
+| 34 | Accessibility of every new state | Pass |
 
-**Integration.** The stack state the agent found, what it started or stopped, the command, the result.
+**Documents.** TRD 0.6.0 and its changelog record all answers. The guide and TRD 1.3 mark F5 done. AGENTS.md covers the import chain, query API and socket mock. README describes live updates, integration pacing and test data.
 
-**Commits.** Short hash and message of the WP1–WP5 commits (WP6 is the commit that holds this summary).
+**Integration.** Keycloak, Mailpit, OpenSearch, Postgres and Valkey were already running. BC-02 was present. Only the backend was missing. Started it with `make run`, checked the expected 401 and ran `make seed`. The first `npm run test:integration` passed the live test but hit the ticket quota in four other cases. After D-13 and D-14 all 16 passed. Both runs added two DM messages each and exercised the existing registration and invitation flows. Stopped only the backend process started here. Verified the port closed and all five original containers stayed up. The later socket exception and lifecycle checks ran against fakes.
 
-**Final verification.** The summary table of the last `npm run verify`.
+**Commits.**
 
-**Backend requests.** Anything the contracts should change (Q15 and any new ones), one line each.
+- `9e770ef` F5 WP1: Foundations: answers, ports, fakes, schemas, contract, intake
+- `5c2c85c` F5 WP2: Connection state machine, tickets, liveness, browser ports
+- `c02a00c` F5 WP3: Cache writers, dispatcher, reconciliation, polling
+- `74e8d59` F5 WP4: App wiring, banner, announcements
+- `d92968c` F5 WP5: e2e fake server, specs, render isolation
+- WP6 contains this summary, integration coverage and fixes from independent review.
 
-**Follow-ups.** Items for F6, F7, F10.
+**Final verification.** 564 Vitest cases and 134 Chromium tests passed. The full gate used the D-01 copy.
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '3.0'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.2'   │
+│ 2       │ 'lint'        │ 'passed' │ '10.0'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '12.3'  │
+│ 7       │ 'build'       │ 'passed' │ '0.9'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e'         │ 'passed' │ '28.9'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
 ```
 
-<!-- Milestone summary goes here. -->
+**Backend requests.** Both are schema changes for `message.created.json` (TRD 11, Q15).
+
+- BC-13 — accept any string as `system.type`.
+- BC-14 — remove `additionalProperties: false` on SYSTEM messages.
+
+**Follow-ups.** F6 can use the group events for its screens. F7 should keep version checks and sender-only announcements for new message types. F10 can use the requirement IDs in section 7 for traceability and repeat latency and render checks on target hardware.
 
 ### 9.2 Decision log
 
@@ -7617,7 +7684,7 @@ Otherwise **review: normal**.
 - **Options.** Change settings or verify a copy with the committed settings.
 - **Choice and reason.** Use a separate copy for all six gates. The owner’s edit must stay untouched.
 - **Downstream.** No source or test depends on the settings. Direct verification in the working tree still stops at formatting.
-- **Accounted for.** Open locally until the owner formats their file. All WP tables use the copy.
+- **Accounted for.** Done for branch verification using the copy. The local settings file still needs formatting for a direct run.
 - **Undo.** After saving the editor change in Prettier format, run npm run verify directly.
 
 #### D-02 · WP2 · Step 4.2 · behavior · review: high
@@ -7718,6 +7785,96 @@ Otherwise **review: normal**.
 - **Downstream.** Only the two ticket failure scenarios. No change to global fixtures or application logging.
 - **Accounted for.** Done in connection.spec.ts.
 - **Undo.** Remove the two local allowances.
+
+#### D-13 · WP6 · Step 13.1 · test · review: high
+
+- **Context.** The first full integration run hit the backend limit of ten tickets per user per minute. Four older tests failed the console guard.
+- **Options.** Ignore 429 errors or pace sign-ins before tests exhaust the shared quota.
+- **Choice and reason.** Track only request times in the single worker and poll for room before signing in. Keep real requests and strict console assertions.
+- **Downstream.** e2e-integration/support/keycloak.ts and README.md. The mocked tests are unchanged.
+- **Accounted for.** Done in e2e-integration/support/keycloak.ts and README.md. The mocked tests are unchanged.
+- **Undo.** Remove the integration pacing helper.
+
+#### D-14 · WP6 · Step 13.1 · test · review: high
+
+- **Context.** Waiting for ready after navigation could miss the frame. Overlapping REST could also satisfy the DOM check alone.
+- **Options.** Use only DOM delivery or require the matching push too.
+- **Choice and reason.** Register before navigation, count ticket requests without collecting URLs and check the matching create within the same second.
+- **Downstream.** e2e-integration/realtime.spec.ts and section 7 integration row.
+- **Accounted for.** Done in e2e-integration/realtime.spec.ts and section 7 integration row.
+- **Undo.** Restore the step 13.1 waits.
+
+#### D-15 · WP6 · Step 7.1 · behavior · review: high
+
+- **Context.** Review found a permanent group block after a departure, even after re-addition (GRP-11).
+- **Options.** Block forever or order membership events by sequence and verify newer joins over REST.
+- **Choice and reason.** Honor a newer join after REST confirmation and ignore stale departures and joins.
+- **Downstream.** WP3 dispatch.ts and dispatch.test.ts. F6 can use the same group flow.
+- **Accounted for.** Done in WP3 dispatch.ts and dispatch.test.ts. F6 can use the same group flow.
+- **Undo.** Restore the WP3 departure set.
+
+#### D-16 · WP6 · Step 7.1 · behavior · review: normal
+
+- **Context.** Review found that a first list response could omit a concurrent push.
+- **Options.** Drop the event or join the in-flight GET as for the timeline.
+- **Choice and reason.** Wait for the first list result before applying the event so the sidebar catches up.
+- **Downstream.** WP3 dispatch.ts and dispatch.test.ts. No new query key or extra HTTP read.
+- **Accounted for.** Done in WP3 dispatch.ts and dispatch.test.ts. No new query key or extra HTTP read.
+- **Undo.** Remove the first list wait and test.
+
+#### D-17 · WP6 · Step 8.1 · behavior · review: high
+
+- **Context.** Review found that direct history reads could hide access loss as a large gap.
+- **Options.** Keep the stale view or send keyed errors through the app exit handlers.
+- **Choice and reason.** Follow TRD 7.9 for access loss on live history reads including reconciliation.
+- **Downstream.** WP3 timeline/api/live.ts, realtime/api, WP4 main.tsx and recovery tests including the GRP-08 navigation and cache check.
+- **Accounted for.** Done in WP3 timeline/api/live.ts, realtime/api, WP4 main.tsx and recovery tests including the GRP-08 navigation and cache check.
+- **Undo.** Remove keyed error forwarding and the associated tests.
+
+#### D-18 · WP6 · Step 8.1 · behavior · review: normal
+
+- **Context.** A failed range refresh could skip inactive invalidation.
+- **Options.** Stop at the first rejection or finish independent refreshes and mark stale.
+- **Choice and reason.** Finish independent work before reporting failures as Q22 requires.
+- **Downstream.** WP3 reconcile.ts and reconcile.test.ts.
+- **Accounted for.** Done in WP3 reconcile.ts and reconcile.test.ts.
+- **Undo.** Restore the original Promise.all and test coverage.
+
+#### D-19 · WP6 · Step 4.2 · behavior · review: high
+
+- **Context.** A synchronous browser socket construction failure could reject a promise with the attempted URL in the exception.
+- **Options.** Propagate the exception or drop it and retry with a fresh ticket.
+- **Choice and reason.** Discard the exception and follow ordinary backoff to protect the single-use credential (TRD 10.8).
+- **Downstream.** WP2 client and fake socket harness. No changes to the URL format or UI.
+- **Accounted for.** Done in realtime-client.ts and realtime-client.test.ts.
+- **Undo.** Restore the direct call in the ticket success callback.
+
+#### D-20 · WP6 · Step 13.2 · environment · review: normal
+
+- **Context.** A concurrent targeted Chromium run could not start a second Vite preview in the integration directory.
+- **Options.** Stop integration or run browser checks in the separate verification copy.
+- **Choice and reason.** Keep the live test running. Use the independent preview for mocked checks.
+- **Downstream.** Only the targeted GRP-08 run and WP6 verification.
+- **Accounted for.** Done using the D-01 copy.
+- **Undo.** Run the single spec after integration ends.
+
+#### D-21 · WP6 · Step 13.2 · test · review: high
+
+- **Context.** Section 7 row 20 cites the handle and session revocation but does not directly exercise sign-out with a live socket.
+- **Options.** Rely on related tests or assert the full lifecycle.
+- **Choice and reason.** Keep the planned tests and add an explicit check for a delayed profile, a single socket, and close 1000 on sign-out.
+- **Downstream.** Section 7 provider row and WP5 connection spec.
+- **Accounted for.** Done in connection.spec.ts and section 7.
+- **Undo.** Remove the additional ID-04 case and its section 7 reference.
+
+#### D-22 · WP6 · Step 11.1 · test · review: normal
+
+- **Context.** FQA-04 sometimes captured a reconciliation read instead of the older page. One of five isolated repeats failed.
+- **Options.** Count every request or hold only the older-page GET.
+- **Choice and reason.** Wait for the newest row before scrolling and for a beforeSeq-only request before measuring. Keep the 2 px limit and list growth assertion.
+- **Downstream.** Only the older-page case in e2e/timeline/history.spec.ts. The generic hold stays available to send tests.
+- **Accounted for.** Done in history.spec.ts and fake-conversations.ts. A page route conflicted with the existing context route, so the fake holds this request directly.
+- **Undo.** Restore the unfiltered hold and request count.
 
 <!-- Next decision goes above this line. -->
 
@@ -7902,3 +8059,34 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 ```
 
 **Open points.** None.
+
+#### WP6 — Integration test and milestone close · done with open items · 2026-12-21 · commit "F5 WP6: Integration test and milestone close"
+
+**What changed.** Steps 13.1, 13.2. Added the two-browser delivery test, documented the seeded data changes and checked all 34 deliverables. Closed the review findings on rejoining, access loss, first-load races, inactive lists and frame confirmation.
+
+**How it was done.** All 16 integration tests passed. Targeted Vitest passed 149 real-time tests. The sign-out check passed three repeats and FQA-04 passed five after isolating its older-page request. The entry is 155.8 KiB and real time loads separately at 5.9 KiB. Decisions — D-13, D-14, D-15, D-16, D-17, D-18, D-19, D-20, D-21, D-22.
+
+**Downstream check.** WP2 transport D-19, WP3 cache logic D-15–D-18, WP4 exit reporting D-17 and fake D-22, WP5 browser coverage D-17 and D-21. The independent reviewer found five issues, all addressed.
+
+**Verification.** Test Files  125 passed (125) · Tests  564 passed (564) · 134 passed (28.1s). Full npm run verify in the clean copy (D-01).
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '3.0'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.2'   │
+│ 2       │ 'lint'        │ 'passed' │ '10.0'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '12.3'  │
+│ 7       │ 'build'       │ 'passed' │ '0.9'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e'         │ 'passed' │ '28.9'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** No milestone items. D-01 applies to direct checks with the local editor change.

@@ -39,12 +39,14 @@ export function createReconciler(deps: ReconcileDeps) {
 
   return async function reconcile(ready: SessionReady | null, signal: AbortSignal): Promise<void> {
     if (ready !== null) await checkOrganizations(ready.organizationIds);
+    const cancelled = () => signal.aborted;
+    if (cancelled()) return;
     const timelines = client
       .getQueryCache()
       .findAll({ predicate: (q) => isTimelineKey(q.queryKey) && q.getObserversCount() > 0 })
       .map((q) => conversationOfKey(q.queryKey))
       .filter((target) => target !== null);
-    await Promise.all([
+    const results = await Promise.allSettled([
       // Step 3: page 1 of every conversation list on screen; its queryFn merges (TRD 7.5 reconcile).
       client.refetchQueries({
         type: 'active',
@@ -56,5 +58,7 @@ export function createReconciler(deps: ReconcileDeps) {
     if (signal.aborted) return;
     // Step 5: everything not on screen is stale and reloads when a screen uses it.
     await client.invalidateQueries({ type: 'inactive', refetchType: 'none' });
+    const failure = results.find((result) => result.status === 'rejected');
+    if (failure) throw failure.reason;
   };
 }

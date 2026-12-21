@@ -16,7 +16,7 @@ import {
 } from '../model/frames.test-data';
 import { READY_TIMEOUT_MS, RealtimeClient, TICKET_REFUSED_RETRY_MS } from './realtime-client';
 
-function harness(options: { random?: number; online?: boolean } = {}) {
+function harness(options: { random?: number; online?: boolean; rejectOpen?: boolean } = {}) {
   const clock = new FakeClock();
   const sockets = new FakeSockets();
   const signals = new FakeSignals();
@@ -27,7 +27,11 @@ function harness(options: { random?: number; online?: boolean } = {}) {
   const onSessionEnded = vi.fn();
   const client = new RealtimeClient({
     fetchTicket: tickets.fetch,
-    openSocket: sockets.open,
+    openSocket: options.rejectOpen
+      ? () => {
+          throw new Error('Socket refused');
+        }
+      : sockets.open,
     socketUrl: (ticket) => `ws://127.0.0.1:3000/v1/realtime?ticket=${ticket}`,
     clock,
     random: () => options.random ?? 0.5,
@@ -267,6 +271,17 @@ describe('RealtimeClient: tickets (TRD 7.8.3)', () => {
     expect(h.tickets.signals).toHaveLength(1);
     h.clock.advance(1);
     expect(h.tickets.signals).toHaveLength(2);
+  });
+
+  it('TRD 10.8: a synchronous socket failure retries without propagating browser details', async () => {
+    const h = harness({ rejectOpen: true });
+    h.client.start();
+    await settle();
+    expect(h.client.getSnapshot().phase).toBe('waiting');
+    h.clock.advance(1000);
+    await settle();
+    expect(h.tickets.issued).toHaveLength(2);
+    h.client.stop();
   });
 
   it('TRD 7.8.3: 429 waits Retry-After, never less', async () => {

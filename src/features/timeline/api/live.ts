@@ -1,5 +1,13 @@
 import type { Query, QueryClient } from '@tanstack/react-query';
-import { type LaloApiClient, type Message, type MessageChange, queryKeys } from '@/shared/api';
+import {
+  type LaloApiClient,
+  type Message,
+  type MessageChange,
+  queryKeys,
+  mutationKeys,
+  isApiError,
+  ErrorCodes,
+} from '@/shared/api';
 import { fillGap, type GapFill } from '../model/gap-fill';
 import {
   type Gap,
@@ -11,7 +19,7 @@ import {
   refreshRange,
 } from '../model/timeline-window';
 import { visibleRangeOf } from '../model/visible-range';
-import { fetchHistory } from './history-api';
+import { fetchHistory, type Bounds } from './history-api';
 import { timelineQuery } from './queries';
 
 /** "No upper bound" for a gap fill to the live end (the API takes up to 2^63 − 1). */
@@ -45,6 +53,28 @@ async function afterFirstLoad(
     await client.query(timelineQuery(api, orgId, conversationId)).catch(() => undefined);
 }
 
+// Use the existing history mutation key so the global access-loss hooks see failed
+// reads even when they originate outside React (a live gap or a reconnect).
+function readLiveHistory(
+  api: LaloApiClient,
+  client: QueryClient,
+  orgId: string,
+  conversationId: string,
+  bounds: Bounds,
+  signal?: AbortSignal,
+) {
+  return client
+    .getMutationCache()
+    .build(client, {
+      mutationKey: mutationKeys.history(orgId, conversationId),
+      mutationFn: () => fetchHistory(api, client, orgId, conversationId, bounds, signal),
+      retry: false,
+      gcTime: 0,
+      networkMode: 'always',
+    })
+    .execute(undefined);
+}
+
 /**
  * Fill (afterSeq, beforeSeq) and insert the result, plus `message` when one revealed the gap (TRD 7.6, F4 Q4, Q5).
  * A failed or too long fill keeps the reader's place and offers "Jump to latest". Shared with the send pipeline.
@@ -56,16 +86,27 @@ export async function fillThenInsert(
   conversationId: string,
   gap: Gap,
   message: Message | null,
+  signal?: AbortSignal,
 ): Promise<void> {
   let fill: GapFill;
   try {
     fill = await fillGap(
       (afterSeq, beforeSeq) =>
-        fetchHistory(api, client, orgId, conversationId, { afterSeq, beforeSeq }),
+        readLiveHistory(api, client, orgId, conversationId, { afterSeq, beforeSeq }, signal),
       gap.afterSeq,
       gap.beforeSeq,
     );
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) return;
+    if (
+      isApiError(error) &&
+      (error.is(ErrorCodes.CONVERSATION_NOT_FOUND) ||
+        error.is(ErrorCodes.NOT_A_MEMBER) ||
+        error.is(ErrorCodes.ORGANIZATION_NOT_FOUND))
+    ) {
+      if (signal) throw error; // stop the range refresh after an access exit
+      return; // the cache hook handled the exit, a confirmed send still succeeded
+    }
     fill = { kind: 'tooLarge', afterSeq: gap.afterSeq };
   }
   // Read after the last await (E1): the updater gets the window as it is now.
@@ -144,11 +185,12 @@ export async function reconcileTimeline(
       conversationId,
       { afterSeq: last, beforeSeq: NO_BOUND },
       null,
+      signal,
     );
   }
   const range = visibleRangeOf(conversationId);
   if (range === null || signal?.aborted === true) return;
-  const page = await fetchHistory(
+  const page = await readLiveHistory(
     api,
     client,
     orgId,

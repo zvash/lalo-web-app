@@ -8,13 +8,14 @@ import {
   ORG,
   conversationCreatedDirect,
   conversationLeft,
+  conversationJoined,
   conversationRead,
   membershipRemoved,
   messageCreated,
   messageUpdated,
 } from '../model/frames.test-data';
 import { createDispatcher } from './dispatch';
-import { fakeBackend, meWith, msg } from './fake-backend.test-data';
+import { conversation, fakeBackend, meWith, msg } from './fake-backend.test-data';
 
 const event = (frame: Record<string, unknown>): OrgEvent => {
   const parsed = parseFrame(JSON.stringify(frame));
@@ -151,6 +152,46 @@ describe('dispatcher (TRD 7.8.6)', () => {
     await vi.waitFor(() => {
       expect(s.requests.map((u) => u.pathname)).toEqual([`/v1/orgs/${ORG}/conversations/${other}`]);
     });
+  });
+
+  it('FQA-08: a push waits for the initial conversation list response', async () => {
+    const s = setup(40);
+    let release!: (response: Response) => void;
+    s.fetch.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const shown = s.show();
+    await vi.waitFor(() => {
+      expect(s.fetch).toHaveBeenCalledTimes(2);
+    });
+    s.dispatch(push(41));
+    await Promise.resolve();
+    release(Response.json({ items: [conversation(40)], nextCursor: null }));
+    await shown;
+    await vi.waitFor(() => {
+      expect(s.list()?.items[0]?.lastSeq).toBe(41);
+    });
+    expect(s.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('GRP-11: a newer join restores live updates after REST confirms access', async () => {
+    const s = setup(40);
+    await s.show();
+    s.dispatch(event(conversationLeft()));
+    s.dispatch(event(conversationJoined())); // seq 7 predates departure at 9
+    const join = event(conversationJoined());
+    if (join.type !== 'conversation.joined') throw new Error('fixture');
+    s.dispatch({ ...join, data: { ...join.data, seq: 10 } });
+    s.dispatch(push(41));
+    await vi.waitFor(() => {
+      expect(s.list()?.items[0]?.lastSeq).toBe(41);
+    });
+    expect(s.requests).toHaveLength(1);
+    s.dispatch(event(conversationLeft()));
+    expect(s.leaveConversation).toHaveBeenCalledOnce();
   });
 
   it('Q1: conversation.left removes the group and drops its late frames', async () => {

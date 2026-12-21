@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { queryKeys, type LaloApiClient, type Me } from '@/shared/api';
 import {
+  conversationsQuery,
   listCached,
   listHas,
   refreshConversation,
@@ -39,7 +40,9 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
   const { api, client } = deps;
   const queue = createSerialQueue(deps.onError);
   const exitedAt = new Map<string, number>(); // organization → when we left it (Q6)
-  const leftConversations = new Set<string>(); // backend TRD 10.2: late frames can follow conversation.left
+  // A later join can restore access. A delayed departure must never undo a newer join.
+  const membershipSeq = new Map<string, number>();
+  const leftConversations = new Set<string>();
 
   const me = () => client.getQueryData<Me>(queryKeys.me());
   /** Q6: only organizations of the cached profile, and not one we left until GET /v1/me has been read again. */
@@ -53,7 +56,25 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
   async function apply(event: ConversationEvent): Promise<void> {
     const { orgId } = event;
     const conversationId = event.data.conversationId;
-    if (!isMine(orgId) || leftConversations.has(conversationId)) return; // queued before conversation.left arrived
+    if (!isMine(orgId)) return;
+    const list = client.getQueryState(queryKeys.conversations(orgId));
+    if (list?.data === undefined && list?.fetchStatus === 'fetching') {
+      // Join the initial page so its older snapshot cannot swallow this push.
+      await client.query(conversationsQuery(api, orgId)).catch(() => undefined);
+      if (!isMine(orgId)) return;
+    }
+    if (event.type === 'conversation.joined') {
+      const { seq } = event.data;
+      if (seq <= (membershipSeq.get(conversationId) ?? 0)) return;
+      if (leftConversations.has(conversationId) || listCached(client, orgId))
+        await refreshConversation(api, client, orgId, conversationId);
+      if (seq > (membershipSeq.get(conversationId) ?? 0)) {
+        membershipSeq.set(conversationId, seq);
+        leftConversations.delete(conversationId);
+      }
+      return;
+    }
+    if (leftConversations.has(conversationId)) return;
     switch (event.type) {
       case 'message.created': {
         const message = messageOf(event);
@@ -76,7 +97,6 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
         writeRead(client, orgId, conversationId, event.data.lastReadSeq);
         return;
       case 'conversation.created':
-      case 'conversation.joined':
         // Both kinds go into the one list (F4 Q1); the summary is personal, so it comes from REST.
         if (listCached(client, orgId) && !listHas(client, orgId, conversationId))
           await refreshConversation(api, client, orgId, conversationId);
@@ -97,8 +117,10 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
       return;
     }
     const conversationId = event.data.conversationId;
-    if (leftConversations.has(conversationId)) return; // backend TRD 10.2: ignore later frames for it
     if (event.type === 'conversation.left') {
+      if (event.data.seq <= (membershipSeq.get(conversationId) ?? 0)) return;
+      membershipSeq.set(conversationId, event.data.seq);
+      if (leftConversations.has(conversationId)) return;
       leftConversations.add(conversationId);
       deps.leaveConversation(event.orgId, conversationId);
       return;

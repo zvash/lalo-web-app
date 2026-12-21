@@ -45,6 +45,7 @@ export class FakeConversations {
   holdNextChange: Hold | null = null;
   holdNextSend: Hold | null = null;
   holdNextHistory: Hold | null = null;
+  holdNextOlder: Hold | null = null;
   /** The next PATCH, DELETE or POST /messages answers this problem. */
   problemNext: Problem | null = null;
   readonly members: FakeMembers;
@@ -148,6 +149,11 @@ export class FakeConversations {
   async #history(route: Route, c: FakeConversation): Promise<void> {
     const q = new URL(route.request().url()).searchParams;
     this.historyQueries.push(q);
+    if (q.has('beforeSeq') && !q.has('afterSeq') && this.holdNextOlder) {
+      const older = this.holdNextOlder;
+      this.holdNextOlder = null;
+      await older.done;
+    }
     const hold = this.holdNextHistory;
     this.holdNextHistory = null;
     if (hold) await hold.done;

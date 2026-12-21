@@ -46,10 +46,13 @@ test('FQA-04: older messages on top keep the reading position within 2 px', asyn
   await openConversation(page, api, t, DM_SARA);
   const timeline = page.getByTestId('timeline');
   const hold = new Hold();
-  api.conversations.holdNextHistory = hold; // the next older page waits
+  await expect(timeline.locator('[data-seq="10000"]')).toBeInViewport();
+  // Reconciliation can also read history. Only hold the first older page.
+  api.conversations.holdNextOlder = hold;
   await timeline.evaluate((el) => {
     el.scrollTop = 0;
   });
+  await expect.poll(() => api.conversations.holdNextOlder).toBeNull();
   await expect.poll(() => api.conversations.historyQueries.length).toBeGreaterThan(1);
   const anchor = await topVisibleRow(timeline);
   expect(anchor).not.toBeNull();

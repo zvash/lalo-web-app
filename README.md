@@ -49,7 +49,9 @@ address. The account and accepted invitation record remain until the local stack
 Open Members and choose Message next to an active member. You can also open a conversation
 from the sidebar. Use Alt+Up or Alt+Down to move between conversations. Scroll up to load older
 messages. You can edit or delete your own messages. Failed sends stay in this tab until you retry,
-discard them or leave the app. Reload to see messages sent from another browser until F5 adds live updates.
+discard them or leave the app. Messages and changes from other browsers appear live. If the connection drops, the app reconnects and checks for missed changes.
 
-Each run of `npm run test:integration` adds one message to the seeded Mehmet–Ines conversation.
-Run only this flow with `npm run test:integration -- messages.spec.ts`.
+Each of the direct message and live delivery tests adds one message to the seeded Mehmet–Ines conversation per run (two for the full suite).
+Run either flow with `npm run test:integration -- messages.spec.ts` or `npm run test:integration -- realtime.spec.ts`.
+
+The integration suite may pause between sign-ins to stay within the backend limit of ten live connection tickets per minute.

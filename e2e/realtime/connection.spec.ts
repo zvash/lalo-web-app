@@ -1,5 +1,8 @@
 import { test, expect } from '../support/fixtures';
 import { ACME, FakeApi } from '../support/fake-api';
+import { Hold } from '../support/fake-conversations';
+import { problem } from '../support/fake-members';
+import { cachedKeys, enableTestHooks } from '../support/test-hooks';
 import { FakeKeycloak } from '../support/fake-keycloak';
 import { signIn } from '../support/auth-flow';
 import { DM_AHMED } from '../support/chat-data';
@@ -179,4 +182,62 @@ test('TRD 7.8.5: without a live connection for 30 s, the list and the open timel
   await expectNoA11yViolations(page);
   await page.clock.runFor(30_000);
   await expect.poll(() => lists.length).toBe(3);
+});
+
+test('GRP-08: reconnect leaves a conversation lost while disconnected', async ({
+  page,
+  context,
+  t,
+  allowConsoleErrors,
+  expectNoA11yViolations,
+}) => {
+  allowConsoleErrors(/status of 404/);
+  const api = new FakeApi();
+  await api.install(context);
+  await enableTestHooks(context);
+  await signInLive(page, api, t);
+  await openFromSidebar(page, AHMED_LINK);
+  await page.route(
+    (url) =>
+      url.pathname.endsWith('/' + DM_AHMED + '/messages') && url.searchParams.has('afterSeq'),
+    (route) => problem(route, 404, 'CONVERSATION_NOT_FOUND'),
+  );
+  await api.realtime.last.close({ code: 1001 });
+  await expect.poll(() => api.realtime.sockets.length).toBe(2);
+  await expect(page).toHaveURL(new RegExp('/o/' + ACME.id + '$'));
+  await expect(page.getByText(t('errors.CONVERSATION_NOT_FOUND'))).toBeVisible();
+  await expect
+    .poll(async () => (await cachedKeys(page)).some((key) => key.includes(DM_AHMED)))
+    .toBe(false);
+  await expectNoA11yViolations(page);
+});
+
+test('ID-04: real time waits for the profile and closes on sign-out', async ({
+  page,
+  context,
+  t,
+  expectNoA11yViolations,
+}) => {
+  const api = new FakeApi();
+  await api.install(context);
+  const profile = new Hold();
+  await page.route('**/v1/me', async (route) => {
+    await profile.done;
+    await route.fallback();
+  });
+  try {
+    await page.goto('/');
+    await page.getByRole('button', { name: t('home.signIn') }).click();
+    await expect(page.getByRole('heading', { name: t('auth.loading') })).toBeVisible();
+    await expectNoA11yViolations(page);
+    expect(api.realtime.ticketRequests).toBe(0);
+  } finally {
+    profile.release();
+  }
+  await expect.poll(() => api.realtime.sockets.length).toBe(1);
+  await page.getByRole('button', { name: t('auth.signOut') }).click();
+  await expect(page.getByRole('heading', { name: t('auth.signedOut.title') })).toBeVisible();
+  await expect.poll(() => api.realtime.closedByPage).toEqual([1000]);
+  expect(api.realtime.ticketRequests).toBe(1);
+  await expectNoA11yViolations(page);
 });

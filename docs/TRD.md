@@ -71,7 +71,7 @@ The web app follows the backend. On 21 December 2026 the backend has:
 | --- | --- | --- | --- |
 | 6–10 | Profile, authorization, organizations, invitations, isolation | Done locally | F1–F3 can use the real API now |
 | 11–12 | DMs over REST, list, read state, edit, delete | Done locally | F4 can use the real API now |
-| 13 | Real-time delivery | Done locally (16 December 2026) | F5 starts against mocked WebSockets, then integrates with the local backend |
+| 13 | Real-time delivery | Done locally (16 December 2026) | F5 **Done** (branch `mf5/agent`, 2026-12-21) |
 | 14–15 | Groups and group events | Done locally (19 December 2026) | F6 can use the real API after a contract sync |
 | CO1 | English-only interface and membership names: `username` and `nickname` per membership, organization responses without profile names (backend TRD 0.3.26) | Done locally (19 December 2026) | F3 PR 00 synced this contract. The app shows usernames and nicknames (8.11) |
 | CO2 | Contract updates for BC-09 through BC-12 (backend TRD 0.3.28) | Done locally (20 December 2026) | Synced OpenAPI from `co2/pr03` and regenerated the web app’s API types. |
@@ -540,7 +540,7 @@ interface ConversationListState {
 | `applyMessageCreated(convId, message, meId)` | `lastSeq = max`, `lastMessageAt = message.createdAt`, `lastMessage` = preview; if sender is me: `lastReadSeq = max(lastReadSeq, seq)`; `unreadCount = lastSeq − lastReadSeq`; move to top. Unknown conversation → fetch its detail, then upsert |
 | `applyMessageUpdated/Deleted` | Update `lastMessage` only when its `id` matches and the version is newer |
 | `applyRead(convId, lastReadSeq)` | `lastReadSeq = max`; recompute `unreadCount` |
-| `remove(convId)` | On `CONVERSATION_NOT_FOUND`, `conversation.left` (F6), membership loss |
+| `remove(convId)` | On `CONVERSATION_NOT_FOUND`, `conversation.left` (F5), membership loss |
 | Reconcile | Fetch page 1, merge by id; drop items that page 1 says are gone only if they would be in page 1's range (anywhere when page 1 has no `nextCursor`); keep `nextCursor` when more than one page is loaded, else take page 1's. The list `queryFn` is this reconcile, so a refetch keeps loaded pages |
 
 Pages are live (backend TRD 9.2): a new message can move a conversation above the cursor. That is why
@@ -722,7 +722,7 @@ connection; polling starts 30 s after it).
 close; it does **not** grow for 1012 (or any close after `server.shutdown`, Q11), 4003, 1003, 1009; it resets after 60 s
 live, on `online`, and on a wake-up.
 
-Always get a fresh ticket, even with no organizations. Close with 1000 and no reason.
+Always get a fresh ticket, even with no organizations. A manual retry or wake-up respects an outstanding Retry-After deadline. Close with 1000 and no reason.
 
 #### 7.8.3 Close codes and delays
 
@@ -808,6 +808,8 @@ page every 30 s. Skip offline and stop when live. Leave /me to reconciliation.
 | `conversation.joined/left/updated`, SYSTEM `message.created` (F5, backend 15) | upsert / remove / update the conversation; system rows in the timeline |
 | Unknown `type` | ignore (log the type name at debug level only) |
 
+A newer group join can restore updates after a departure once REST confirms access. Wait for an in-flight first list load before applying a change. History refreshes use the existing history mutation key so the exits in 7.9 apply.
+
 For an edit or delete missing within or above an active live window, fill through that sequence via REST. Ignore older changes. Drop invalid events, warn with the type alone and invalidate the affected list and timeline. Accept extra fields and new system types, strip forbidden fields and reject unsafe integers (F5 plan 4.6).
 
 Contract tests (F5) validate sample frames against `contracts/realtime/schemas/*.json` with Ajv in
@@ -820,7 +822,7 @@ Vitest, and parse the same frames with the zod/mini schemas, so both stay in ste
 | `membership.removed` event, `403 NOT_A_MEMBER`, `404 ORGANIZATION_NOT_FOUND`, `organizationIds` without the org | Both cache callbacks (`QueryCache` and `MutationCache` onError) call `app/access-loss.ts`. F5 events use it too. Read the name. If this organization is open, replace the current route with `/orgs`. Cancel and remove `['org', orgId]`, forget its saved ID, invalidate `['me']` and `['orgs']`, then notify (ID-11). Show "You are no longer a member of {org}." for lost membership, "{org} is not available any more." for a missing organization or "We could not find this organization." without a name. |
 | `204` on `POST /v1/orgs/{orgId}/leave` (ORG-10) | The same organization exit, `exit(orgId, 'LEFT')`, with the notice "You left {org}." Features reach it through a small app context; they never repeat the steps (F3 Q16). |
 | `403 FORBIDDEN` on an F3 write | Show the code's text. Reload my role: invalidate the organization detail (`exact`). Member writes also invalidate `['me']` and every member list, because details may appear or go. `can()` hides controls only as a hint; the server decides (F3, D6). |
-| `404 CONVERSATION_NOT_FOUND`, `conversation.left` | `app/conversation-exit.ts` (F4 Q17), called by the same `QueryCache`/`MutationCache` `onError` as access loss, with the request key (conversation keys carry the ID at index 3); F5 calls it for `conversation.left` with “You are no longer in this conversation.”. If that conversation is open, replace-navigate to `/o/:orgId`; cancel and remove `['org', orgId, 'conversation', id]`; remove it from the list; notify "We could not find this conversation." (GRP-08) |
+| `404 CONVERSATION_NOT_FOUND`, `conversation.left` | `app/conversation-exit.ts` (F4 Q17), called by the same `QueryCache`/`MutationCache` `onError` as access loss, with the request key (conversation keys carry the ID at index 3); F5 calls it for `conversation.left` with “You are no longer in this conversation.” If that conversation is open, replace-navigate to `/o/:orgId`; cancel and remove `['org', orgId, 'conversation', id]`; remove it from the list; notify "We could not find this conversation." (GRP-08) |
 | `403 EMAIL_NOT_VERIFIED` | "Verify your email address first." screen with a link to the Keycloak account page |
 | `409 PROFILE_EMAIL_CONFLICT` | "We could not set up your profile. Contact support." |
 | Unexpected `404 NOT_FOUND` on `GET /v1/me` | Show the route error with `traceId`. This operation has no documented 404 response (BC-09). |
@@ -996,7 +998,7 @@ flowchart LR
 | Row actions | Own, sent, not deleted messages: one "More actions" button (visible on hover and on focus) that expands Edit and Delete inside the row; the row re-measures (F4 Q15) |
 | Overscan | 8 rows |
 | Rows in DOM | < 80 for any conversation size. e2e: the design preview with 2,000 rows, and a conversation of 10,000 messages scrolled up 50 screens: < 80 rows, no overlap, the top visible message within 2 px when older messages are prepended (FQA-04, F4 Q19) |
-| Accessibility | the scroll area is a labelled `section` with `tabIndex=0`; rows are `<li>` with `aria-setsize`/`aria-posinset`; a new last row by another member at the live end announces “New message from {{name}}” using 8.11 by a separate polite live region, not by the list (a live list would announce every row that scrolls into view) |
+| Accessibility | the scroll area is a labelled `section` with `tabIndex=0`; rows are `<li>` with `aria-setsize`/`aria-posinset`; a separate polite live region announces “New message from {{name}}” using 8.11 for a new last row by another member at the live end (a live list would announce every row that scrolls into view) |
 | Later optimization | `directDomUpdates: true` (skip React re-renders on scroll) — measure in F10 first |
 
 ### 8.7 Re-render discipline on low-end devices
@@ -1014,7 +1016,7 @@ flowchart LR
 - Read-mostly lists (members, invitations) are not virtualized: they load 50 rows per "Show more" and use `memo` rows.
   Member search (F8) is how people find someone in a large organization. F10 measures a member list with 2,000 rows
   and virtualizes it only if the measurement asks for it (F3 Q10). The timeline is always virtualized (8.6).
-- Connection state is an external store (`useSyncExternalStore`), read only by the status banner. Only its hidden-from-screen-readers countdown ticks each second.
+- Connection state is an external store (`useSyncExternalStore`), read only by the status banner. Its countdown ticks each second and is hidden from screen readers.
 - No global state library in Phase 1. React Compiler (auto-memoization) is evaluated in F10 with
   measurements.
 

@@ -181,7 +181,13 @@ export class RealtimeClient {
     this.#set('ticket');
     this.#deps.fetchTicket(abort.signal).then(
       ({ ticket }) => {
-        if (generation === this.#generation) this.#open(generation, ticket);
+        if (generation !== this.#generation) return;
+        try {
+          this.#open(generation, ticket);
+        } catch {
+          // A browser exception may contain the full URL. Never pass it to the reporter.
+          if (generation === this.#generation) this.#fail('socket-open-failed');
+        }
       },
       (error: unknown) => {
         if (generation === this.#generation) this.#ticketFailed(error);
@@ -266,6 +272,7 @@ export class RealtimeClient {
     try {
       await this.#deps.reconcile(ready, abort.signal); // steps 2–5
     } catch (error) {
+      if (generation !== this.#generation || abort.signal.aborted) return;
       this.#deps.onReconcileError?.(error); // Q22: go live anyway; the failed queries are stale
     }
     if (generation !== this.#generation || abort.signal.aborted) return; // closed meanwhile

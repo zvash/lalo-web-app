@@ -4,7 +4,7 @@ import '@/app/boot/invite-fragment-guard';
 import { initialOidcCallback } from '@/app/boot/oidc-callback-guard';
 import '@/styles/app.css';
 import { forgetLastOrg } from '@/features/organizations';
-import { createApiClient } from '@/shared/api';
+import { createApiClient, ErrorCodes, isApiError } from '@/shared/api';
 import { createBrowserAuthSession } from '@/features/auth';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -109,6 +109,14 @@ async function start(): Promise<void> {
         auth.endSession('revoked'); // ID-12 and close 4001 (TRD 7.2.5)
       },
       reportError: (error) => {
+        // The global cache hooks already handled these exits and displayed their notices.
+        if (
+          isApiError(error) &&
+          (error.is(ErrorCodes.CONVERSATION_NOT_FOUND) ||
+            error.is(ErrorCodes.NOT_A_MEMBER) ||
+            error.is(ErrorCodes.ORGANIZATION_NOT_FOUND))
+        )
+          return;
         reportError(error, 'realtime');
       },
     });

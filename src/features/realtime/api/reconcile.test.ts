@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { queryKeys } from '@/shared/api';
+import { mutationKeys, queryKeys } from '@/shared/api';
 import { reportVisibleRange, type TimelineWindow } from '@/features/timeline';
 import { CONVERSATION, ORG } from '../model/frames.test-data';
 import { createReconciler } from './reconcile';
@@ -66,6 +66,33 @@ describe('reconciliation on session.ready (TRD 7.8.5)', () => {
     s.setMe(meWith(ORG));
     await s.reconcile(ready(ORG));
     expect(s.leaveOrganization).toHaveBeenCalledWith(OTHER, null);
+  });
+
+  it('GRP-08: a missed removal reaches the history access-loss hook and inactive lists still expire', async () => {
+    const s = setup(40);
+    await s.show();
+    const other = queryKeys.conversations(OTHER);
+    s.client.setQueryData(other, { items: [] });
+    const failed: unknown[] = [];
+    const unsubscribe = s.client.getMutationCache().subscribe(({ mutation }) => {
+      if (mutation?.state.status === 'error') failed.push(mutation.options.mutationKey);
+    });
+    const normal = s.fetch.getMockImplementation();
+    if (!normal) throw new Error('fixture');
+    s.fetch.mockImplementation((req) =>
+      new URL(req.url).pathname.endsWith('/messages')
+        ? Promise.resolve(
+            Response.json(
+              { status: 404, code: 'CONVERSATION_NOT_FOUND', title: 'Missing' },
+              { status: 404, headers: { 'Content-Type': 'application/problem+json' } },
+            ),
+          )
+        : normal(req),
+    );
+    await expect(s.reconcile()).rejects.toMatchObject({ code: 'CONVERSATION_NOT_FOUND' });
+    expect(failed).toContainEqual(mutationKeys.history(ORG, CONVERSATION));
+    expect(s.client.getQueryState(other)?.isInvalidated).toBe(true);
+    unsubscribe();
   });
 
   it('TRD 7.8.5 step 5: data that no screen shows becomes stale without a request', async () => {

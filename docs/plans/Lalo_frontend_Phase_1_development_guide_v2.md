@@ -53,7 +53,7 @@ When the plan and the TRD disagree, the TRD wins, unless you agree on a change a
 | F2 | App shell, organizations and profile | F1 | 6–8 (done) | **Done** (20 Dec 2026) |
 | F3 | Members and invitations | F2 | 8–10 (done) + change order 1 (done). Change order 2 only documents codes that F3 already handles; F3 does not wait for it | **Done** (20 Dec 2026) |
 | F4 | Direct messages over REST | F3 | 11–12 (done) | **Done** (branch `mf4/agent`, 2026-12-21) |
-| F5 | Real-time | F4 | 13 (done) + BC-02 — start with mocks | |
+| F5 | Real-time | F4 | 13 (done) + BC-02 (merged) | **Done** (branch `mf5/agent`, 2026-12-21) |
 | F6 | Groups | F5 | 14, 15 (done; F3 syncs their contract) | |
 | F7 | Rich composer and message polish | F4 | — | |
 | F8 | Search | F4, F6 | 16–17 + BC-05 | |
