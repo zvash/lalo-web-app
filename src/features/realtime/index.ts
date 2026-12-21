@@ -16,3 +16,14 @@ export type {
   SocketCallbacks,
   TimerHandle,
 } from './transport/ports';
+export {
+  bannerOf,
+  BANNER_GRACE_MS,
+  POLL_AFTER_MS,
+  type Banner,
+  type BannerKind,
+  type ConnectionPhase,
+  type ConnectionSnapshot,
+  type ConnectionStatus,
+} from './model/connection-state';
+export { RealtimeClient, type RealtimeClientDeps } from './transport/realtime-client';

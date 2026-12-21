@@ -7620,6 +7620,15 @@ Otherwise **review: normal**.
 - **Accounted for.** Open locally until the owner formats their file. All WP tables use the copy.
 - **Undo.** After saving the editor change in Prettier format, run npm run verify directly.
 
+#### D-02 · WP2 · Step 4.2 · behavior · review: high
+
+- **Context.** Manual retry, visibility and network events bypassed the server’s Retry-After timer.
+- **Options.** Keep the timer alone or check the deadline before every request.
+- **Choice and reason.** TRD 7.8.3 requires waiting at least that long. Keep a deadline in the client, including across offline transitions.
+- **Downstream.** All reconnect paths share #connect. The banner retry action can skip only local backoff. The section 7 rate limit test still applies.
+- **Accounted for.** Done in realtime-client.ts and realtime-client.test.ts. No change to the handle or the 429 browser spec.
+- **Undo.** Remove the deadline and its regression test from WP2.
+
 <!-- Next decision goes above this line. -->
 
 ### 9.3 Work package reports
@@ -7679,3 +7688,34 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 ```
 
 **Open points.** See D-01 for the local formatting issue.
+
+#### WP2 — Connection state machine, tickets, liveness, browser ports · done · 2026-12-21 · commit "F5 WP2: Connection state machine, tickets, liveness, browser ports"
+
+**What changed.** Steps 4.1, 4.2, 4.3, 5.1, 5.2. Added the connection state machine, browser adapters, ticket fetcher, and status model.
+
+**How it was done.** Injected time, sockets and browser signals. Targeted Vitest passed 124 tests across nine files including the new state, transport and browser tests. Decisions — D-02.
+
+**Downstream check.** Uses WP1 ports and fake clock. No earlier behavior changed.
+
+**Verification.** Test Files  117 passed (117) · Tests  531 passed (531) · 117 passed (25.5s). Full npm run verify in the clean copy (D-01).
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '3.0'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.5'   │
+│ 2       │ 'lint'        │ 'passed' │ '9.8'   │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.1'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '13.8'  │
+│ 7       │ 'build'       │ 'passed' │ '1.3'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '26.3'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** None.
