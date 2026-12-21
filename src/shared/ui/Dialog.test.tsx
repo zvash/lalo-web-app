@@ -44,3 +44,26 @@ it.each([true, false])('TRD 8.8: returns focus when opener was removed = %s', (r
   rerender(view(false, !removed));
   expect(removed ? fallback.current : opener).toHaveFocus();
 });
+
+it('TRD 8.8: Esc that a control inside already handled (a combobox list) does not close the dialog', () => {
+  vi.useFakeTimers();
+  const onClose = vi.fn();
+  render(
+    <Dialog open onClose={onClose} title="Pick">
+      <input
+        aria-label="Search"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') event.preventDefault();
+        }}
+      />
+    </Dialog>,
+  );
+  const dialog = screen.getByRole('dialog', { name: 'Pick' });
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search' }), { key: 'Escape' });
+  fireEvent(dialog, new Event('cancel', { cancelable: true }));
+  expect(onClose).not.toHaveBeenCalled();
+  vi.runAllTimers(); // the next Esc is the dialog's again
+  fireEvent(dialog, new Event('cancel', { cancelable: true }));
+  expect(onClose).toHaveBeenCalledOnce();
+  vi.useRealTimers();
+});

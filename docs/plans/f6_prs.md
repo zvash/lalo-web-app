@@ -8281,6 +8281,24 @@ normal**.
 - **Accounted for.** Done (realtime/events.spec.ts).
 - **Undo.** Restore times: 1 in the WP2 history spec.
 
+#### D-05 · WP3 · Step 4.2 · behavior · review: normal
+
+- **Context.** A read-only input still receives Backspace, arrows and mouse actions. PeoplePicker could change a selection while creation was pending.
+- **Options.** Leave the read-only input alone or lock selection handlers while disabled.
+- **Choice and reason.** Guard keyboard and mouse selection and block opening while disabled. Keep focus and the submitted IDs stable.
+- **Downstream.** CreateGroupDialog sets disabled while sending. AddPeopleDialog uses a separate confirmation screen. No API or copy changes.
+- **Accounted for.** Done (PeoplePicker.tsx and PeoplePicker.test.tsx).
+- **Undo.** Remove the disabled guards and regression test in WP3.
+
+#### D-06 · WP3 · Step 5.2 · environment · review: normal
+
+- **Context.** Vite put the only groups import in the lazy OrgLayout chunk (5.5 KiB). Entry is 156.4 KiB. Step 5.2 expects the final shared chunk early.
+- **Options.** Force a split now or verify again with the second planned importer.
+- **Choice and reason.** Keep the planned import. Vite can share the feature when ConversationPage also needs it.
+- **Downstream.** Step 8.1 and the final budget check must confirm a distinct groups chunk. No configuration change.
+- **Accounted for.** Done (WP3 lazy OrgLayout). Separate chunk check pending in WP4.
+- **Undo.** No product change to undo. Inspect Vite output after Step 8.1.
+
 <!-- Next decision goes above this line. -->
 
 ### 9.3 Work package reports
@@ -8365,6 +8383,37 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 │ 7       │ 'build'       │ 'passed' │ '0.5'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
 │ 9       │ 'e2e'         │ 'passed' │ '29.9'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** None.
+
+#### WP3 — The people picker and creating groups · done · 2026-12-22 · commit "F6 WP3: The people picker and creating groups"
+
+**What changed.** Steps 4.1, 4.2, 5.1, 5.2. The sidebar opens a creation dialog. The picker filters loaded members and keeps focus while the keyboard changes selections. Answers applied — Q4–Q6, Q8, Q20=A, Q24=OK.
+
+**How it was done.** Updated Esc handling first, then the picker and its create dialog. Decisions — D-05, D-06.
+
+**Downstream check.** WP2 supplies the sidebar slot. WP4 will check the shared bundle.
+
+**Verification.** The targeted shared UI and feature run passed 459 tests. Full verification includes browser Esc checks. Tests  634 passed (634) · 136 passed (31.6s). New tests in `CreateGroupDialog.test.tsx`, `PeoplePicker.test.tsx`.
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '2.2'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.3'   │
+│ 2       │ 'lint'        │ 'passed' │ '10.6'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '11.5'  │
+│ 7       │ 'build'       │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e'         │ 'passed' │ '32.1'  │
 └─────────┴───────────────┴──────────┴─────────┘
 
 ✔ verify passed.

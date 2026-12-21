@@ -13,6 +13,7 @@ import { FeatureErrorBoundary, InlineError } from '@/shared/ui';
 import { LoadingScreen } from './LoadingScreen';
 import { NotFoundPage } from './NotFoundPage';
 import { ConversationList } from '@/features/conversations';
+import { NewGroupButton } from '@/features/groups';
 import { usePendingSendsGuard } from '../shell/use-pending-sends-guard';
 import { useConversationKeys } from '../shell/use-conversation-keys';
 import { RealtimeBanner } from '../realtime/RealtimeBanner';
@@ -59,7 +60,13 @@ function OrgArea({ orgId }: { orgId: string }) {
         sidebar={
           <FeatureErrorBoundary area="sidebar" resetKey={location.pathname}>
             <OrgSwitcher orgId={orgId} />
-            {userId && <ConversationList orgId={orgId} meId={userId} />}
+            {userId && (
+              <ConversationList
+                orgId={orgId}
+                meId={userId}
+                groupAction={<NewGroupButton orgId={orgId} meId={userId} />}
+              />
+            )}
             <OrgNav orgId={orgId} role={org.data.role} />
             <UserMenu org={org.data} />
           </FeatureErrorBoundary>
