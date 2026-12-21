@@ -7662,7 +7662,7 @@ Otherwise **review: normal**.
 - **Options.** Plain interpolation or Trans with bdi.
 - **Choice and reason.** Follow the direction rule in AGENTS.md. Isolate the sender and keep the sentence unchanged.
 - **Downstream.** The translation fixture strips tags. The Q9 browser test can also check RTL isolation.
-- **Accounted for.** Done in Timeline.tsx and en.json. Direction assertion pending in WP5.
+- **Accounted for.** Done in Timeline.tsx and en.json. Direction assertion done in WP5 (e2e/realtime/events.spec.ts).
 - **Undo.** Restore the step 10.2 interpolation and catalog value.
 
 #### D-07 · WP4 · Step 11.1 · interface · review: normal
@@ -7700,6 +7700,24 @@ Otherwise **review: normal**.
 - **Downstream.** Only the query test in access-loss.spec.ts. WP5 tests push removal separately.
 - **Accounted for.** Done in e2e/orgs/access-loss.spec.ts.
 - **Undo.** Restore the original removal timing.
+
+#### D-11 · WP5 · Step 12.1 · test · review: normal
+
+- **Context.** FQA-06 returned NaN with a page script installed before socket routing.
+- **Options.** Use the page wrapper first or install a context wrapper after FakeApi.
+- **Choice and reason.** Wrap the routed socket in the same context after routing. This preserves Q19’s real frame-to-DOM measurement and 100 ms limit.
+- **Downstream.** Only the FQA-06 setup in events.spec.ts. No application hooks or clock changes.
+- **Accounted for.** Done in events.spec.ts. Five repeated runs passed.
+- **Undo.** Restore the earlier init script order.
+
+#### D-12 · WP5 · Step 11.2 · test · review: normal
+
+- **Context.** Chromium reports intentional 429 and 503 responses through the console guard.
+- **Options.** Let expected errors fail those cases or allow the specific status in each case.
+- **Choice and reason.** Use the existing allowConsoleErrors fixture for the one simulated HTTP status per case. Keep all timing and request checks.
+- **Downstream.** Only the two ticket failure scenarios. No change to global fixtures or application logging.
+- **Accounted for.** Done in connection.spec.ts.
+- **Undo.** Remove the two local allowances.
 
 <!-- Next decision goes above this line. -->
 
@@ -7847,6 +7865,37 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 │ 7       │ 'build'       │ 'passed' │ '0.9'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.0'   │
 │ 9       │ 'e2e'         │ 'passed' │ '28.7'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** None.
+
+#### WP5 — e2e fake server, specs, render isolation · done · 2026-12-21 · commit "F5 WP5: e2e fake server, specs, render isolation"
+
+**What changed.** Steps 11.2, 12.1, 12.2. Added 15 browser scenarios for connection recovery, cache updates, latency and accessibility. Added three render-isolation cases.
+
+**How it was done.** The three render tests passed. The browser run found a missing timing mark. Five repeated FQA-06 runs passed after correcting the setup order. Decisions — D-11, D-12.
+
+**Downstream check.** D-06 adds an RTL check for the speaker. D-07 put step 11.1 in WP4 so all 117 older browser tests already used the fake.
+
+**Verification.** Test Files  125 passed (125) · Tests  560 passed (560) · 132 passed (29.3s). Full npm run verify in the clean copy (D-01).
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '3.1'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.3'   │
+│ 2       │ 'lint'        │ 'passed' │ '10.7'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.4'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.5'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '13.0'  │
+│ 7       │ 'build'       │ 'passed' │ '1.0'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e'         │ 'passed' │ '30.1'  │
 └─────────┴───────────────┴──────────┴─────────┘
 
 ✔ verify passed.
