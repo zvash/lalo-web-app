@@ -12,6 +12,9 @@ import { isUuid } from '@/shared/lib/ids';
 import { FeatureErrorBoundary, InlineError } from '@/shared/ui';
 import { LoadingScreen } from './LoadingScreen';
 import { NotFoundPage } from './NotFoundPage';
+import { ConversationList } from '@/features/conversations';
+import { usePendingSendsGuard } from '../shell/use-pending-sends-guard';
+import { useConversationKeys } from '../shell/use-conversation-keys';
 
 export function OrgLayout() {
   const { orgId = '' } = useParams();
@@ -21,6 +24,8 @@ export function OrgLayout() {
 }
 
 function OrgArea({ orgId }: { orgId: string }) {
+  usePendingSendsGuard();
+  useConversationKeys(orgId);
   const location = useLocation();
   const shellRef = useRef<HTMLDivElement>(null);
   useRouteFocus(shellRef, location.pathname);
@@ -53,6 +58,7 @@ function OrgArea({ orgId }: { orgId: string }) {
         sidebar={
           <FeatureErrorBoundary area="sidebar" resetKey={location.pathname}>
             <OrgSwitcher orgId={orgId} />
+            {userId && <ConversationList orgId={orgId} meId={userId} />}
             <OrgNav orgId={orgId} role={org.data.role} />
             <UserMenu org={org.data} />
           </FeatureErrorBoundary>

@@ -3,6 +3,43 @@
 Add one entry for every change to [`TRD.md`](TRD.md), newest first. Give the version, the date, the
 sections that changed, the reason, and any effect on code that already exists.
 
+## 0.5.0 — 21 December 2026
+
+**Direct messages over REST: the F4 answers** ([F4 plan](plans/f4_prs.md#8-open-questions), Q1–Q25, the recommended
+option for each, recorded during planning)
+
+- List and timeline cache (Q1, Q3, Q8, Q16): the conversation list holds both kinds and the sidebar shows direct
+  messages until F6; the list state gains `pages`, and its `queryFn` reconciles page 1 into the cached state. Timelines
+  use `gcTime: Infinity` with the 20-entry LRU as the only eviction, which skips timelines in use or with unsent
+  messages, and `refetchOnMount: 'always'` so a cached timeline catches up when it opens. Load older, load newer, jump
+  and "Show more" run as mutations with scopes. New F4 mutation keys and the "read after the last await" rule
+  ([§7.1](TRD.md#71-who-owns-which-state), [§7.3](TRD.md#73-api-client),
+  [§7.4](TRD.md#74-query-keys-and-cache-rules), [§7.5](TRD.md#75-conversation-list-model)).
+- Window rules (Q4–Q6, Q12, FQA-08): a confirmed send follows the `message.created` rules, so a gap before it is filled
+  first; a gap of more than five pages, or a failed fill, keeps the reader's window and shows "Jump to latest"; a send
+  away from the live end loads the newest page first; any confirmed REST message removes the pending item with the
+  same `clientMessageId`; pending rows hide while `hasNewer`; the "New messages" marker is frozen when the conversation
+  opens ([§7.6](TRD.md#76-timeline-window-model)).
+- Sending, editing, reading (Q7, Q9–Q11, Q14, Q15, Q24): sends retry `429` too; Retry shows only when a repeat can
+  help; the composer is disabled as soon as the DM peer is not active; `beforeunload` also covers failed rows; editing
+  uses a dialog, and row actions are a disclosure inside the row; exact mark-as-read conditions (48 px from the end,
+  the newest confirmed `seq`) ([§7.3](TRD.md#73-api-client), [§7.7](TRD.md#77-sending-a-message-cht-03-cht-07-cht-13),
+  [§8.5](TRD.md#85-rich-text-lexical-in-markdown-on-the-wire-dompurify-out-fe-adr-005-fe-adr-006)).
+- Screens and errors (Q2, Q13, Q17, Q21): `/o/:orgId` never opens a conversation by itself; the `?seq=` lifecycle;
+  `CONVERSATION_NOT_FOUND` goes through a global conversation exit next to access loss; `Alt+↑/↓`
+  ([§7.9](TRD.md#79-access-loss-and-error-codes), [§8.1](TRD.md#81-screens-and-routes),
+  [§8.8](TRD.md#88-accessibility-wcag-22-aa)).
+- Structure and tests (Q18–Q20, Q22, Q25): chat features import one way and `prepareMessageText` moves to
+  `shared/lib` ([§6.1, §6.2](TRD.md#61-folders)); the `React.Profiler` test moves from F5 to F4 with a test-only
+  `RenderProbe`; FQA-04 is measured on a 10,000-message conversation with at most 600 messages in memory; the small UI
+  defaults; strict models stay hand-written until BC-04 ([§3](TRD.md#3-quality-attribute-targets),
+  [§8.6](TRD.md#86-timeline-virtualization-fe-adr-003),
+  [§8.7](TRD.md#87-re-render-discipline-on-low-end-devices), [§9.5](TRD.md#95-test-strategy-verify-behavior-not-pixels),
+  [§11](TRD.md#11-backend-and-platform-changes-needed-bc), [§12.2](TRD.md#122-open-questions)).
+
+Effect on existing code: none yet. F0–F3 have no chat code except the timeline and composer components and the
+`/dev/preview` page, which F4 extends; `prepareMessageText` keeps its composer export.
+
 ## 0.4.2 — 20 December 2026
 
 Sections 1.3 and 11 record completion of BC-09 through BC-12 and the CO2 contract sync.

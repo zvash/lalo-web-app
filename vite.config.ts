@@ -40,6 +40,19 @@ export default defineConfig({
     headers: securityHeaders(localCspOrigins),
   },
   build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              includeDependenciesRecursively: false,
+              name: 'organization-forms',
+              test: /features\/organizations\/ui\/.*Form/,
+            },
+          ],
+        },
+      },
+    },
     target: 'baseline-widely-available',
     sourcemap: true,
     // No inline scripts or styles: the CSP has no 'unsafe-inline'.

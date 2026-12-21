@@ -5,11 +5,7 @@ import { SignedOutPage } from '@/features/auth';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import type { RuntimeConfig } from '@/shared/config';
 import { RouteErrorPage } from './errors/ErrorScreens';
-import { RootRedirect } from './routes/RootRedirect';
-
-import { OrgHomePage } from './routes/OrgHomePage';
 import { ORG_HOME_ROUTE_ID } from './shell/panes';
-import { NotFoundPage } from './routes/NotFoundPage';
 import { RootLayout } from './routes/RootLayout';
 
 /**
@@ -45,7 +41,10 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
       element: <RootLayout />,
       errorElement: <RouteErrorPage />,
       children: [
-        { index: true, element: <RootRedirect /> },
+        {
+          index: true,
+          lazy: async () => ({ Component: (await import('./routes/RootRedirect')).RootRedirect }),
+        },
         {
           path: 'orgs/new',
           lazy: async () => ({
@@ -64,11 +63,21 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
           path: 'o/:orgId',
           lazy: async () => ({ Component: (await import('./routes/OrgLayout')).OrgLayout }),
           children: [
-            { index: true, id: ORG_HOME_ROUTE_ID, element: <OrgHomePage /> },
+            {
+              index: true,
+              id: ORG_HOME_ROUTE_ID,
+              lazy: async () => ({ Component: (await import('./routes/OrgHomePage')).OrgHomePage }),
+            },
             {
               path: 'invitations',
               lazy: async () => ({
                 Component: (await import('./routes/InvitationsPage')).InvitationsPage,
+              }),
+            },
+            {
+              path: 'c/:conversationId',
+              lazy: async () => ({
+                Component: (await import('./routes/ConversationPage')).ConversationPage,
               }),
             },
             {
@@ -99,7 +108,11 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
           lazy: async () => ({ Component: (await import('./routes/InvitePage')).InvitePage }),
         },
         ...devRoutes, // each with handle: publicRoute
-        { path: '*', handle: publicRoute, element: <NotFoundPage /> },
+        {
+          path: '*',
+          handle: publicRoute,
+          lazy: async () => ({ Component: (await import('./routes/NotFoundPage')).NotFoundPage }),
+        },
       ],
     },
   ]);

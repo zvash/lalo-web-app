@@ -11,3 +11,8 @@ export { useFieldErrors } from './use-field-errors';
 export { Dialog, type DialogProps } from './Dialog';
 
 export { ConfirmDialog } from './ConfirmDialog';
+
+export * from './RenderProbe';
+export * from './use-page-attention';
+
+export { renderProbe } from './render-counter';

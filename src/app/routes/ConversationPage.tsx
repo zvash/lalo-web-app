@@ -1,0 +1,124 @@
+import { useRef, useState, useCallback } from 'react';
+import { useParams, useSearchParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { InlineError } from '@/shared/ui';
+import { useApiClient, isApiError, ErrorCodes, personName } from '@/shared/api';
+import { isUuid } from '@/shared/lib/ids';
+import { NotFoundPage } from './NotFoundPage';
+import { ConversationHeader, conversationQuery, useMarkRead } from '@/features/conversations';
+import { useTranslation } from 'react-i18next';
+import { meQuery } from '@/features/profile';
+import { usePerson, useLabelString } from '@/features/members';
+import { ConversationTimeline, parseSeqParam, timelineQuery } from '@/features/timeline';
+import type { Seq } from '@/shared/lib/seq';
+import { Composer, ComposerNote, useSendMessage } from '@/features/composer';
+
+export function ConversationPage() {
+  const { orgId = '', conversationId = '' } = useParams();
+  if (!isUuid(conversationId)) return <NotFoundPage />; // no request for /c/not-an-id
+  const id = conversationId.toLowerCase(); // TRD 7.10: IDs compare as lowercase strings
+  // key: another conversation starts with fresh UI state (marker, dialogs, scroll target)
+  return <ConversationView key={id} orgId={orgId} conversationId={id} />;
+}
+
+function ConversationView({
+  orgId,
+  conversationId,
+}: {
+  readonly orgId: string;
+  readonly conversationId: string;
+}) {
+  const { t } = useTranslation();
+  const api = useApiClient();
+  const me = useQuery(meQuery(api)).data; // loaded by SignedInGate
+  const detail = useQuery(conversationQuery(api, orgId, conversationId));
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [params, setParams] = useSearchParams();
+  const jumpSeq = parseSeqParam(params.get('seq'));
+  const onLatest = useCallback(() => {
+    setParams({}, { replace: true }); // Q13: "Jump to latest" removes ?seq=
+  }, [setParams]);
+
+  // Q12: freeze my read position of the moment the conversation opened (adjust state while rendering).
+  const [unreadAfterSeq, setUnreadAfterSeq] = useState<Seq | null | undefined>(undefined);
+  if (unreadAfterSeq === undefined && detail.data !== undefined)
+    setUnreadAfterSeq(detail.data.unreadCount > 0 ? detail.data.lastReadSeq : null);
+
+  const peer = usePerson(
+    orgId,
+    detail.data?.otherUserId ?? '',
+    detail.data?.otherUser ? personName(detail.data.otherUser) : undefined,
+  );
+  const name = useLabelString(peer);
+  const [readable, setReadable] = useState<Seq | null>(null);
+  useMarkRead(orgId, conversationId, readable);
+
+  // Observe readiness only. ConversationTimeline owns the history request.
+  const ready = useQuery({
+    ...timelineQuery(api, orgId, conversationId),
+    enabled: false,
+    select: hasWindow,
+  }).data;
+  const isDirect = detail.data?.kind === 'DIRECT';
+  const peerLeft = isDirect && peer !== undefined && peer.status !== 'ACTIVE'; // Q10
+  const { send, retry, discard } = useSendMessage(
+    orgId,
+    conversationId,
+    me?.userId ?? '',
+    detail.data?.otherUserId ?? null,
+  );
+  const onSend = useCallback(
+    (text: string) => {
+      if (jumpSeq !== null) onLatest();
+      setUnreadAfterSeq(null); // Q12: my reply ends the "New messages" marker
+      send(text);
+    },
+    [jumpSeq, onLatest, send],
+  );
+  const onSendAction = useCallback(
+    (action: 'retry' | 'discard', key: string) => {
+      if (action === 'retry') retry(key);
+      else discard(key);
+    },
+    [retry, discard],
+  );
+
+  if (me === undefined) return null;
+  return (
+    <>
+      <ConversationHeader orgId={orgId} conversation={detail.data} headingRef={heading} />
+      {detail.isError && !isConversationGone(detail.error) && (
+        <InlineError
+          error={detail.error}
+          onRetry={() => {
+            void detail.refetch();
+          }}
+        />
+      )}
+      <ConversationTimeline
+        orgId={orgId}
+        conversationId={conversationId}
+        meId={me.userId}
+        timeZone={me.timeZone}
+        label={t('timeline.label', { name })}
+        jumpSeq={jumpSeq}
+        unreadAfterSeq={unreadAfterSeq ?? null}
+        onLatest={onLatest}
+        onReadableChange={setReadable}
+        onSendAction={onSendAction}
+      />
+      {ready && isDirect && (
+        <div className="border-t border-line bg-surface p-3">
+          <ComposerNote peerLeft={peerLeft} />
+          <Composer label={t('composer.label', { name })} onSend={onSend} disabled={peerLeft} />
+        </div>
+      )}
+    </>
+  );
+}
+
+function isConversationGone(error: unknown) {
+  return isApiError(error) && error.is(ErrorCodes.CONVERSATION_NOT_FOUND);
+}
+
+const hasWindow = () => true;

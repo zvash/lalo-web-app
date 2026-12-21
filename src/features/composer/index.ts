@@ -4,5 +4,8 @@ export {
   MAX_MESSAGE_CODE_POINTS,
   prepareMessageText,
   type PreparedText,
-} from './model/message-text';
+} from '@/shared/lib/message-text';
 export { Composer, type ComposerProps } from './ui/Composer';
+
+export * from './api/send';
+export * from './ui/ComposerNote';

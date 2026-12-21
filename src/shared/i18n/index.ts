@@ -9,3 +9,5 @@ export {
   type ErrorTextKey,
   type ErrorCodeKey,
 } from './error-text';
+
+export { errorKeyOfCode } from './error-text';

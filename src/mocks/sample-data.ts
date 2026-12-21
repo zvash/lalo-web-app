@@ -72,7 +72,10 @@ export function sampleTimelineRows(
       kind: 'message',
       key: `m-${String(i).padStart(5, '0')}`,
       senderId: person.id,
-      senderName: person.name,
+      messageId: null,
+      seq: null,
+      system: false,
+      errorCode: null,
       text: deleted ? null : text,
       createdAt,
       edited: !deleted && i % 41 === 0,
@@ -103,3 +106,10 @@ export const SAMPLE_CONVERSATIONS: readonly SampleConversation[] = [
   { id: 'c-sara', kind: 'DIRECT', name: 'Sara', unreadCount: 0 },
   { id: 'c-nasrin', kind: 'DIRECT', name: 'نسرین', unreadCount: 0 },
 ];
+
+export const SAMPLE_PEOPLE = PEOPLE.map((p) => ({
+  userId: p.id,
+  username: p.id.slice(2),
+  nickname: p === SAMPLE_ME ? null : p.name,
+  status: 'ACTIVE',
+}));

@@ -4,7 +4,14 @@ import { Dialog } from '@/shared/ui';
 import { Composer } from '@/features/composer';
 import { Timeline, type TimelineMessageRow, type TimelineRow } from '@/features/timeline';
 import { createDayFormatter, createTimeFormatter } from '@/shared/lib/datetime';
-import { SAMPLE_CONVERSATIONS, SAMPLE_ME, sampleTimelineRows } from '@/mocks/sample-data';
+import {
+  SAMPLE_CONVERSATIONS,
+  SAMPLE_ME,
+  sampleTimelineRows,
+  SAMPLE_PEOPLE,
+} from '@/mocks/sample-data';
+import { useQueryClient } from '@tanstack/react-query';
+import { writePeople } from '@/shared/api';
 
 /**
  * Design preview with sample data (/dev/preview). It proves that the layout, RTL/LTR,
@@ -21,6 +28,13 @@ export function ShellPreviewPage() {
   const formatDay = useMemo(() => createDayFormatter('UTC'), []);
 
   const [open, setOpen] = useState(false);
+
+  const PREVIEW_ORG = 'preview';
+  const queryClient = useQueryClient();
+  useState(() => {
+    writePeople(queryClient, PREVIEW_ORG, SAMPLE_PEOPLE); // a lazy initializer runs once, before the first render
+    return null;
+  });
   const [sent, setSent] = useState<TimelineMessageRow[]>([]);
   const rows = useMemo<TimelineRow[]>(
     () => [...sampleTimelineRows(SAMPLE_SIZE, formatDay), ...sent],
@@ -37,7 +51,10 @@ export function ShellPreviewPage() {
         kind: 'message',
         key: `local-${String(previous.length + 1)}`,
         senderId: SAMPLE_ME.id,
-        senderName: SAMPLE_ME.name,
+        messageId: null,
+        seq: null,
+        system: false,
+        errorCode: null,
         text,
         createdAt: new Date().toISOString(),
         edited: false,
@@ -126,6 +143,7 @@ export function ShellPreviewPage() {
           </Dialog>
         </header>
         <Timeline
+          orgId={PREVIEW_ORG}
           rows={rows}
           label={t('shell.messages', { name: activeName })}
           formatTime={formatTime}

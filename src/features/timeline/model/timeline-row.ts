@@ -1,45 +1,42 @@
-/**
- * What one row of the timeline shows (TRD section 8.6).
- *
- * The timeline UI never reads API objects directly. A selector turns the cached
- * conversation window (milestone F4) into these rows. This keeps rendering cheap and
- * lets tests and the design preview build rows without a backend.
- */
-export type TimelineRowStatus = 'sent' | 'pending' | 'failed';
+// src/features/timeline/model/timeline-row.ts — new row types (senderName goes: names come from the people entry)
+import type { Seq } from '@/shared/lib/seq';
 
+export type TimelineRowStatus = 'sent' | 'sending' | 'retrying' | 'failed';
 export interface TimelineMessageRow {
   readonly kind: 'message';
-  /** Stable React and virtualizer key: the message ID, or the clientMessageId while pending. */
+  /** Virtualizer and React key (TRD 8.6): the message id, or the clientMessageId while pending. */
   readonly key: string;
-  readonly senderId: string | null;
-  /** Display name, or null for a removed or deleted user (the UI shows a label). */
-  readonly senderName: string | null;
-  /** null when the message was deleted. */
-  readonly text: string | null;
-  /** RFC 3339 UTC time from the server. */
+  readonly messageId: string | null; // null while pending
+  readonly seq: Seq | null;
+  readonly senderId: string | null; // null for SYSTEM
+  readonly system: boolean;
+  readonly text: string | null; // null when deleted
   readonly createdAt: string;
   readonly edited: boolean;
   readonly deleted: boolean;
   readonly isOwn: boolean;
   readonly status: TimelineRowStatus;
-  /** True when the previous row has the same sender within a few minutes: hide the header. */
+  readonly errorCode: string | null;
   readonly continuesGroup: boolean;
 }
-
 export interface TimelineDayRow {
   readonly kind: 'day';
-  readonly key: string;
-  /** Local calendar day, already formatted for the UI language and time zone. */
+  readonly key: string; // `day-YYYY-MM-DD`
   readonly label: string;
 }
+export interface TimelineUnreadRow {
+  readonly kind: 'unread';
+  readonly key: 'unread';
+}
+export type TimelineRow = TimelineMessageRow | TimelineDayRow | TimelineUnreadRow;
 
-export type TimelineRow = TimelineMessageRow | TimelineDayRow;
-
-/** First guess of a row's height in pixels. The virtualizer measures the real height. */
+/** First guess of a row's height in pixels. The virtualizer measures the real height (E4). */
 export function estimateRowHeight(row: TimelineRow): number {
-  if (row.kind === 'day') return 40;
+  if (row.kind !== 'message') return 40;
+  if (row.system) return 32;
   const header = row.continuesGroup ? 0 : 24;
+  const status = row.status === 'sent' ? 0 : 20;
   const length = row.text?.length ?? 30;
   const lines = Math.max(1, Math.ceil(length / 80)) + (row.text?.split('\n').length ?? 1) - 1;
-  return 12 + header + lines * 24;
+  return 12 + header + status + lines * 24;
 }

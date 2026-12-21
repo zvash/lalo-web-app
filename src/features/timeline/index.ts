@@ -7,3 +7,14 @@ export {
   type TimelineRowStatus,
 } from './model/timeline-row';
 export { Timeline, type TimelineProps } from './ui/Timeline';
+
+export * from './api/lru';
+export * from './model/seq-param';
+export * from './ui/ConversationTimeline';
+
+export * from './model/pending';
+export type { TimelineWindow } from './model/timeline-window';
+export * from './api/history';
+export * from './api/sent';
+
+export { timelineQuery } from './api/queries';

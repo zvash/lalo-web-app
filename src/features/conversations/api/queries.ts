@@ -1,0 +1,82 @@
+import { queryOptions } from '@tanstack/react-query';
+import {
+  type LaloApiClient,
+  type Conversation,
+  unwrapPage,
+  unwrapModel,
+  checkConversation,
+  personName,
+  queryKeys,
+  writePeople,
+} from '@/shared/api';
+import {
+  type ConversationPage,
+  type ConversationListState,
+  reconcile,
+  mergeConversation,
+  upsert,
+} from '../model/conversation-list';
+
+const PAGE_SIZE = 50;
+
+export async function fetchConversations(
+  api: LaloApiClient,
+  orgId: string,
+  cursor: string | null,
+  signal?: AbortSignal,
+): Promise<ConversationPage> {
+  const page = await unwrapPage<Conversation>(
+    api.GET('/v1/orgs/{orgId}/conversations', {
+      // Q1: no `kind` filter. One list for both kinds; the sidebar shows DIRECT until F6.
+      params: {
+        path: { orgId },
+        query: { limit: PAGE_SIZE, ...(cursor === null ? {} : { cursor }) },
+      },
+      signal,
+    }),
+  );
+  return { items: page.items.map(checkConversation), nextCursor: page.nextCursor };
+}
+
+export const peopleOf = (items: readonly Conversation[]) =>
+  items.flatMap((c) => (c.otherUser === null ? [] : [personName(c.otherUser)]));
+
+/** TRD 7.4: ['org', orgId, 'conversations'], kept fresh by writes; a refetch reconciles (TRD 7.5). */
+export function conversationsQuery(api: LaloApiClient, orgId: string) {
+  return queryOptions({
+    queryKey: queryKeys.conversations(orgId),
+    queryFn: async ({ signal, client, queryKey }) => {
+      const page = await fetchConversations(api, orgId, null, signal);
+      writePeople(client, orgId, peopleOf(page.items));
+      // E1: read the cached state AFTER the await, then return synchronously.
+      return reconcile(client.getQueryData<ConversationListState>(queryKey), page, Date.now());
+    },
+    staleTime: Infinity,
+    // A move to the top must preserve unchanged objects by ID, not array index.
+    structuralSharing: false,
+  });
+}
+
+export function conversationQuery(api: LaloApiClient, orgId: string, conversationId: string) {
+  return queryOptions({
+    queryKey: queryKeys.conversation(orgId, conversationId),
+    queryFn: async ({ signal, client, queryKey }) => {
+      const conversation = checkConversation(
+        await unwrapModel<Conversation>(
+          api.GET('/v1/orgs/{orgId}/conversations/{id}', {
+            params: { path: { orgId, id: conversationId } },
+            signal,
+          }),
+        ),
+      );
+      writePeople(client, orgId, peopleOf([conversation]));
+      client.setQueryData<ConversationListState>(
+        queryKeys.conversations(orgId),
+        (s) => s && upsert(s, conversation),
+      );
+      const cached = client.getQueryData<Conversation>(queryKey);
+      return cached === undefined ? conversation : mergeConversation(cached, conversation);
+    },
+    staleTime: 30_000,
+  });
+}

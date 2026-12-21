@@ -4,6 +4,10 @@ export type * from './models';
 export { ApiError, ErrorCodes, isApiError } from './problem';
 export type { FieldViolation, KnownErrorCode } from './problem';
 export {
+  MAX_SEND_ATTEMPTS,
+  isTransientSendError,
+  sendRetryDelay,
+  shouldRetrySend,
   queryRetryDelay,
   shouldRetryQuery,
   writeRetryDelay,
@@ -12,7 +16,15 @@ export {
 } from './retry-policy';
 export { ApiClientProvider, useApiClient } from './ApiClientContext';
 export { unwrapModel, unwrapPage } from './client';
-export { queryKeys, mutationKeys, orgIdOfKey } from './query-keys';
+export {
+  queryKeys,
+  mutationKeys,
+  orgIdOfKey,
+  conversationOfKey,
+  isTimelineKey,
+} from './query-keys';
 
 export * from './people';
 export { replaceInPages } from './pages';
+
+export * from './chat';

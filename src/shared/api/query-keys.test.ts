@@ -1,6 +1,12 @@
 import { QueryClient } from '@tanstack/react-query';
 import { expect, it } from 'vitest';
-import { queryKeys as keys, mutationKeys, orgIdOfKey } from './query-keys';
+import {
+  queryKeys as keys,
+  mutationKeys,
+  orgIdOfKey,
+  conversationOfKey,
+  isTimelineKey,
+} from './query-keys';
 
 const detail = keys.org('a');
 const members = keys.members('a');
@@ -66,4 +72,19 @@ it('TRD 7.4: F3 keys group all filters and writes by organization except public 
     expect(orgIdOfKey(key('a'))).toBe('a');
   expect(mutationKeys.acceptInvitation()).toEqual(['invitation', 'accept']);
   expect(keys.invitationPreview()).toEqual(['invitation-preview']);
+});
+
+it('TRD 7.9: every chat mutation carries its owner and conversation', () => {
+  for (const key of [
+    mutationKeys.history,
+    mutationKeys.send,
+    mutationKeys.editMessage,
+    mutationKeys.deleteMessage,
+    mutationKeys.markRead,
+  ]) {
+    expect(conversationOfKey(key('a', 'c'))).toEqual({ orgId: 'a', conversationId: 'c' });
+    expect(isTimelineKey(key('a', 'c'))).toBe(false);
+  }
+  expect(isTimelineKey(keys.timeline('a', 'c'))).toBe(true);
+  expect(conversationOfKey(keys.conversations('a'))).toBeNull();
 });

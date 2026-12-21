@@ -4,8 +4,8 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.4.2 (draft for review) |
-| Date | 20 December 2026 |
+| Version | 0.5.0 (draft for review) |
+| Date | 21 December 2026 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
 | Owner | Tech lead (Siavash) until a front-end lead is hired |
@@ -115,7 +115,7 @@ class. Lab numbers come from Playwright performance checks in F10.
 | FQA-01 | Load size | Entry JavaScript ≤ 170 KiB gzip; each lazy chunk ≤ 170 KiB; all JavaScript ≤ 450 KiB; CSS ≤ 30 KiB | `npm run check:bundle` (every verify) |
 | FQA-02 | Start time | Signed-in user sees the conversation list ≤ 2.5 s (LCP) on a low-end device, warm Keycloak session | F10 lab test |
 | FQA-03 | Input | Typing in the composer never blocks a frame > 50 ms; INP ≤ 200 ms (p75 in the lab) | F10 lab test |
-| FQA-04 | Timeline | 10,000 loaded messages scroll at 60 fps on a desktop and ≥ 45 fps on a low-end device; ≤ 80 rows in the DOM | e2e (row count), F10 lab test |
+| FQA-04 | Timeline | A conversation of 10,000 messages scrolls at 60 fps on a desktop and ≥ 45 fps on a low-end device while the window loads pages (at most 600 messages in memory, 7.4); < 80 rows in the DOM; a prepend keeps the reading position within 2 px | e2e (row count, overlap, position; F4 Q19), F10 lab test |
 | FQA-05 | Memory | JS heap ≤ 150 MB after 1 hour, 20 conversations opened, 2,000 pushed messages | F10 lab test (Chromium) |
 | FQA-06 | Real-time render | A pushed message is on screen ≤ 100 ms after the frame arrives (client part of NFR-02) | F5 test with `page.clock` |
 | FQA-07 | Recovery | After close code 1012: connected again and reconciled ≤ `reconnectAfterMs` + 3 s | F5 e2e |
@@ -249,8 +249,10 @@ lalo-web-app/
       config/                   runtime config schema, loader, provider
       content/                  Markdown → SafeHtml (the only HTML sink)
       i18n/                     i18next setup, locales/en.json (the only catalog)
-      lib/                      ids, seq, backoff, storage, datetime, text, username rule (F3)
-      ui/                       design-system primitives (Button, Dialog, Avatar, ...)
+      lib/                      ids, seq, backoff, storage, datetime, text, username rule (F3),
+                                message text rule, instants, page attention (F4)
+      ui/                       design-system primitives (Button, Dialog, Avatar, ...), RenderProbe
+                                (test-only render counter, F4)
     mocks/                      sample data for /dev/preview and tests
     styles/app.css              Tailwind v4 entry and tokens
     test/setup.ts               Vitest setup
@@ -269,6 +271,7 @@ lalo-web-app/
 | Only `shared/lib/storage.ts` touches Web Storage | Storage inventory stays complete (10.7) | `no-restricted-globals` / `-properties` |
 | Only `shared/content/SafeHtml.tsx` writes HTML | One audited XSS sink (10.6) | `no-restricted-syntax` |
 | Feature imports go one way: `members` and `invitations` may import `organizations` (`can()`, `orgQuery`), never the reverse. Code that several features need for the cache (the people entry, the page helper) lives in `shared/api` (F3 Q8) | No cycles between features | Review; import through `index.ts` only (first row) |
+| Chat features import one way (F4 Q20): `composer → timeline → conversations → members → organizations`. The member list gets the "Message" action as a callback from its page. `prepareMessageText` lives in `shared/lib` | No cycles; each cache writer has one owner | Review; import through `index.ts` only (first row) |
 
 ### 6.3 Anatomy of a feature
 
@@ -306,7 +309,7 @@ membership changes?
 | --- | --- | --- | --- |
 | Tokens and session | `AuthSession` (F1) | `localStorage` key `lalo.auth.v1` (shared by tabs) + memory | Only the auth feature reads it (7.2) |
 | Server data (profile, orgs, members, conversations, messages, search) | TanStack Query | memory only | **The only copy.** Never copied into `useState` or context |
-| Pending sends (not yet confirmed) | Send pipeline (F4) | TanStack mutation state + timeline `pending` list | Lost on reload in Phase 1; `beforeunload` warns |
+| Pending sends (not yet confirmed) | Send pipeline (F4) | TanStack mutation state + timeline `pending` list | Lost on reload in Phase 1; `beforeunload` warns while a timeline holds a pending or failed item (F4 Q11). The LRU never evicts such a timeline (7.4) |
 | Connection state | `RealtimeClient` (F5) | memory; UI reads it with `useSyncExternalStore` | `idle`, `connecting`, `live`, `reconnecting`, `offline`, `stopped` |
 | URL state | React Router | address bar | current org, conversation, `?seq=`, search query, list status filters (`?status=`, F3) |
 | UI state | components | `useState` | open dialogs, input values, scroll position |
@@ -445,7 +448,8 @@ this decision (FQ-06)**.
 | Request | Automatic retry | Notes |
 | --- | --- | --- |
 | GET | Network error, 408, 429, 5xx: up to 3 times, jittered backoff, at least `Retry-After` | `shouldRetryQuery` / `queryRetryDelay` |
-| POST message (`/messages`) | Network error, timeout, 5xx, 503: up to 5 attempts over about 60 s, **same `clientMessageId`** | the database deduplicates (CHT-07) |
+| POST message (`/messages`) | Network error, timeout, 408, 429, 5xx: up to 5 attempts (backoff 1, 2, 4, 8 s plus up to 0.5 s jitter, at least `Retry-After`), **same `clientMessageId`** | the database deduplicates (CHT-07). Sends are the only user action that retries 429 automatically (F4 Q7): the person meant to send, and a repeat is safe |
+| F4: load older, load newer, jump, "Jump to latest", the list's "Show more" (mutations that read, 7.4) | Same as GET | They write into an existing entry through a reducer (F4 Q16) |
 | PATCH /v1/me or /v1/orgs/{orgId} | Retry network errors, timeouts, 408 and 5xx up to three times | Setting the same fields again has the same effect |
 | F3: PATCH `…/members/me`, PATCH and DELETE `…/members/{userId}`, DELETE `…/invitations/{id}`, POST `/v1/invitations/{token}/accept` | Same as PATCH (`shouldRetryIdempotentWrite`) | A repeat has the same effect: an unchanged name or role is a no-op, a repeated revoke is a 204, a repeated accept by the same account returns the same 200. After a lost 204, `404 MEMBER_NOT_FOUND` on a removal counts as "already removed" (F3 Q2). |
 | F3: POST `…/invitations`, POST `…/invitations/{id}/resend` | Same as the `Idempotency-Key` row below | One key per action. A resend after a success gets a new key, or the server would replay the old answer without a new email. |
@@ -455,7 +459,7 @@ this decision (FQ-06)**.
 | POST DM open (`/direct`) | Network error, 5xx: up to 3 | get-or-create, safe to repeat |
 | POST realtime ticket | Never by the API layer | the RealtimeClient decides (7.8) |
 | Any 4xx except 408/409-in-use/429 | Never | show the error |
-| 429 on any request | Reads wait for `Retry-After` | Show the error for user actions |
+| 429 on any request | Reads wait for `Retry-After` | Show the error for user actions, except message sends (row above) |
 
 ### 7.4 Query keys and cache rules
 
@@ -471,9 +475,9 @@ an organization in one call (membership loss, 7.9).
 | `['org', orgId, 'members', filter]` | member pages | 30 s | REST; a role change writes the returned member into every loaded page; every filter is invalidated after a removal and after `403 FORBIDDEN` |
 | `['org', orgId, 'people']` | names by user ID: `username`, `nickname`, status (F3, 8.11) | ∞ (kept fresh by responses; never fetched) | every response that names people: member pages, own names, a role change, organization detail (my names), history `people`, group members, DM `otherUser` |
 | `['org', orgId, 'invitations', filter]` | invitation pages (Owner/Admin) | 30 s | REST; a resend writes the returned invitation into every loaded page; every filter is invalidated after invite and revoke |
-| `['org', orgId, 'conversations']` | **conversation list state** (7.5) | ∞ (kept fresh by events) | REST page 1 on load and reconcile; reducers |
+| `['org', orgId, 'conversations']` | **conversation list state** (7.5), both kinds (F4 Q1) | ∞ (kept fresh by events) | REST page 1 (the `queryFn` reconciles into the cached state); "Show more"; every conversation response (DM open, detail, `PUT /read`); send, edit and delete answers; reducers |
 | `['org', orgId, 'conversation', id]` | conversation detail | 30 s | REST; reducers |
-| `['org', orgId, 'conversation', id, 'timeline']` | **timeline window** (7.6) | ∞ (kept fresh by events) | REST pages; reducers; gap fill |
+| `['org', orgId, 'conversation', id, 'timeline']` | **timeline window** (7.6) | ∞; `gcTime` ∞, at most 20 entries (LRU, below); `refetchOnMount: 'always'` (F4 Q3, Q8) | REST newest page (the `queryFn` merges it into a cached window); history operations; send pipeline; edit and delete; gap fill |
 | `['org', orgId, 'conversation', id, 'members']` | group members (F6) | 30 s | REST; group events |
 | `['org', orgId, 'search', 'members', q]` | member search (F8) | 30 s | REST |
 | `['org', orgId, 'search', 'messages', params]` | message search (F8) | 0 | REST |
@@ -491,9 +495,22 @@ an organization in one call (membership loss, 7.9).
   `queryClient.setQueryData`. Infinite-query pages are hard to re-sort, gap-fill and trim; an explicit
   window is easier to test (FE-ADR-003).
 - Components read with `select` so they re-render only when their slice changes.
-- **Memory bounds:** `gcTime` 5 minutes; at most 600 messages per timeline window (trim the side far
-  from the reader); at most 20 timeline entries (a query-cache subscriber removes the least recently used);
-  no persistence to disk in Phase 1 (privacy, simplicity).
+- **Memory bounds:** `gcTime` 5 minutes, except timelines: they use `gcTime: Infinity`, and a query-cache
+  subscriber keeps at most 20 timeline entries. It removes the least recently used one that no screen uses and that
+  holds no pending or failed send (F4 Q8). At most 600 messages per timeline window (trim the side far from the
+  reader). No persistence to disk in Phase 1 (privacy, simplicity).
+- **F4 mutation keys and scopes.** `['org', orgId, 'conversations', 'more' | 'direct']`;
+  `['org', orgId, 'conversation', id, 'history' | 'send' | 'edit' | 'delete' | 'read']`. Every conversation key has
+  the conversation ID at index 3, so the conversation exit (7.9) finds it. Scopes: `conversations:<orgId>` ("Show
+  more"), `history:<id>`, `send:<id>`, `change:<id>` (edit and delete), `read:<id>`.
+- **Reads that write into an entry run as mutations (F4 Q16).** Load older, load newer, jump to `seq`, "Jump to
+  latest" and the list's "Show more" read REST and write the window or the list through a reducer. As mutations they
+  get the GET retry rule (7.3), the global error handlers (7.9) and, through the scope, one operation at a time per
+  conversation. An effect may start them (the jump when `?seq=` changes, the edge loads when the rendered range nears
+  an edge); no server data goes into component state.
+- **Read after the last `await`.** A `queryFn` or `mutationFn` that merges into a cached entry reads that entry with
+  `getQueryData` after its last `await` and returns or writes synchronously, or it uses the updater form of
+  `setQueryData`. Reducers return their input when nothing changed and copy only the path to a change.
 - Use `mutationKeys` for organization changes. Their keys start with `['org', orgId]`.
   `queryKeys.org(orgId)` identifies both the detail and the prefix. Use `exact: true` for the detail alone.
   F3 adds `['org', orgId, 'names' | 'role' | 'member' | 'leave' | 'invitations', …]` keys. Accept is
@@ -511,22 +528,29 @@ an organization in one call (membership loss, 7.9).
 interface ConversationListState {
   readonly items: readonly Conversation[]; // sorted: lastMessageAt DESC NULLS LAST, id DESC
   readonly nextCursor: string | null;
+  readonly pages: number; // pages loaded; a reconcile keeps the cursor of page 2 and later (F4)
   readonly loadedAt: number;
 }
 ```
 
 | Operation | Rule |
 | --- | --- |
-| Load page 1 / load more | `GET /conversations?limit=50&cursor=`; merge by `id`; sort; keep `nextCursor` of the last page |
+| Load page 1 / load more | `GET /conversations?limit=50&cursor=` without `kind` (F4 Q1); merge by `id`; sort; keep `nextCursor` of the last page; `pages + 1`. "Show more" is a button (F4 Q22) |
 | `upsert(conversation)` | Replace by `id` when the incoming data is newer (`lastSeq`, `lastReadSeq` by maximum); re-sort |
 | `applyMessageCreated(convId, message, meId)` | `lastSeq = max`, `lastMessageAt = message.createdAt`, `lastMessage` = preview; if sender is me: `lastReadSeq = max(lastReadSeq, seq)`; `unreadCount = lastSeq − lastReadSeq`; move to top. Unknown conversation → fetch its detail, then upsert |
 | `applyMessageUpdated/Deleted` | Update `lastMessage` only when its `id` matches and the version is newer |
 | `applyRead(convId, lastReadSeq)` | `lastReadSeq = max`; recompute `unreadCount` |
 | `remove(convId)` | On `CONVERSATION_NOT_FOUND`, `conversation.left` (F6), membership loss |
-| Reconcile | Fetch page 1, merge by id; drop items that page 1 says are gone only if they would be in page 1's range |
+| Reconcile | Fetch page 1, merge by id; drop items that page 1 says are gone only if they would be in page 1's range (anywhere when page 1 has no `nextCursor`); keep `nextCursor` when more than one page is loaded, else take page 1's. The list `queryFn` is this reconcile, so a refetch keeps loaded pages |
 
 Pages are live (backend TRD 9.2): a new message can move a conversation above the cursor. That is why
 merge is by `id` and reconcile always starts from page 1.
+
+The sort compares `lastMessageAt` as text with the fraction padded to nine digits, because the backend sends
+microseconds and `Date.parse` keeps only milliseconds; equal times fall back to `id DESC`. The entry holds both kinds;
+in F4 the sidebar shows only `DIRECT` items, and F6 adds the groups section (F4 Q1). The sidebar item shows the peer by
+TRD 8.11, a one-line plain-text preview ("You:" before my own message, "(edited)", "This message was deleted.", "No
+messages yet") and an unread badge ("99+" above 99) (F4 Q22).
 
 ### 7.6 Timeline window model
 
@@ -545,24 +569,32 @@ interface PendingMessage {
   readonly text: string;
   readonly createdAt: string;                 // local time, for display only
   readonly state: 'sending' | 'retrying' | 'failed';
-  readonly error?: string;                    // ApiError code
+  readonly error: string | null;              // ApiError code of a failed send
 }
 ```
 
 | Operation | API call | Rule |
 | --- | --- | --- |
 | Open | `GET /messages?limit=50` (newest first) | Reverse to ASC. `hasOlder = hasMore`. `hasNewer = false`. |
+| Open again, a window is cached (F4 Q3: `refetchOnMount: 'always'`) | `GET /messages?limit=50` | Merge when the page reaches back to the window's last message or holds the whole conversation; otherwise start over from the newest page (pending kept). A window with `hasNewer` stays where the reader is; only `highestSeq` moves. |
 | Load older (scroll near top) | `GET /messages?beforeSeq=<first seq>&limit=50` | Prepend. Trim the newest side over 600 → `hasNewer = true`. |
 | Load newer (when `hasNewer`) | `GET /messages?afterSeq=<last seq>&limit=50` | Append. Trim the oldest side over 600 → `hasOlder = true`. |
 | Jump to `seq` (search result, `?seq=`) | `GET ?beforeSeq=seq+1&limit=25` and `GET ?afterSeq=seq&limit=25` | Replace the window; scroll to the row; highlight it. |
 | `message.created` with `seq == last + 1` and `!hasNewer` | — | Append. |
-| `message.created` with `seq > last + 1` and `!hasNewer` | `GET ?afterSeq=<last>&beforeSeq=<seq>` (page forward, fixed `beforeSeq`) | Gap fill (backend TRD 8.4), then append. More than 5 pages → reset to the newest page and show "Jump to latest". |
+| `message.created` with `seq > last + 1` and `!hasNewer` | `GET ?afterSeq=<last>&beforeSeq=<seq>` (page forward, fixed `beforeSeq`) | Gap fill (backend TRD 8.4), then append. More than 5 pages, or a failed fill → keep the reader's window, set `hasNewer = true` and show "Jump to latest" (F4 Q5). |
 | `message.created` while `hasNewer` | — | Do not insert. Only `highestSeq = max`; the conversation list shows the unread count. |
 | `message.updated` / `message.deleted` | — | Replace by `id` only when `version` is higher. A deleted message keeps its row ("This message was deleted"); text becomes `null` and never comes back with a lower version. |
-| Send confirmed (`201`/`200`) | — | Remove the pending item by `clientMessageId`; insert the returned message by `seq` (dedupe by `id`). |
+| Send confirmed (`201`/`200`) | — (gap fill when needed) | The rules of `message.created` (F4 Q4): `seq == last + 1` appends; a gap is filled first, and the pending row stays until both are inserted; while `hasNewer` only `highestSeq` moves. Dedupe by `id`; the pending item goes when its message is inserted. |
+| Any confirmed message from REST (FQA-08) | — | Removes my pending item with the same `clientMessageId` (history pages carry it; the WebSocket echo does not, 7.7 rule 7). |
+| Send while `hasNewer` (F4 Q6) | the newest page | Load the newest page first ("Jump to latest", removes `?seq=`); then the pending row shows at the end. |
 
 The UI turns the window into rows (`TimelineRow`: day dividers, grouped messages, "new messages"
-marker, pending rows) with a memoized selector. Pending rows are always last.
+marker, pending rows) with a memoized selector. Pending rows are always last, and hidden while `hasNewer`. The row
+builder keeps the previous row object when its fields are equal, by key (structural sharing compares by index, which a
+prepend shifts). Day dividers use the profile time zone; a sender header shows unless the previous row is from the
+same sender, on the same day, less than 5 minutes earlier (F4 Q22). The "New messages" divider sits before the first
+message after the read position **frozen when the conversation opened**; it stays until the person leaves the
+conversation or sends a message (F4 Q12).
 
 ### 7.7 Sending a message (CHT-03, CHT-07, CHT-13)
 
@@ -594,24 +626,41 @@ Rules:
    when one needs retries.
 3. `networkMode: 'online'`: while the browser is offline the mutation pauses and resumes when it is
    back.
-4. Automatic retries (7.3): up to 5 attempts, backoff 1, 2, 4, 8 s (+ jitter), at least `Retry-After`.
-   Then the row shows "Not sent. Retry · Delete". Retry reuses the ID; Delete removes the pending item
-   only.
+4. Automatic retries (7.3): up to 5 attempts, backoff 1, 2, 4, 8 s (+ jitter), at least `Retry-After`;
+   `429` is retried too (F4 Q7). Then the row shows "Not sent." with the code's text, and "Retry · Delete".
+   Retry reuses the ID; Delete removes the pending item only. Retry shows only when a repeat can help: not after
+   `PARTICIPANT_NOT_ACTIVE`, `VALIDATION_FAILED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` or `FORBIDDEN`
+   (F4 Q9). A send that a history page confirms meanwhile shows no failed row.
 5. `409 PARTICIPANT_NOT_ACTIVE`: mark the row failed, disable the composer, show "This person is no longer
-   a member of this organization. You can still read your messages." (CHT-12).
+   a member of this organization. You can still read your messages." (CHT-12), and mark the peer removed in the
+   people entry. The composer is also disabled as soon as the DM peer's status (people entry or `otherUser`) is not
+   `ACTIVE`, before any send (F4 Q10); it works again when a later response says `ACTIVE`.
 6. `404 CONVERSATION_NOT_FOUND`: remove the conversation (7.9).
 7. The WebSocket echo for my own message (`message.created`) has no `clientMessageId` (backend TRD 10.2).
    It is inserted by `seq` like any message; when the HTTP response arrives, the pending item is removed
    and the insert is deduplicated by `id`. A short overlap (echo before response) is accepted; the e2e
    test checks that the final state has exactly one row.
-8. `beforeunload` warns when pending sends exist. Pending sends are not persisted across reloads in
-   Phase 1 (documented limitation).
+8. `beforeunload` warns while any timeline holds a pending item in any state, failed ones included (F4 Q11); the
+   listener exists only while that is true. Pending sends are not persisted across reloads in Phase 1 (documented
+   limitation).
+9. The cache writes of a send live in the `useMutation` options (`onMutate`, `onSuccess`, `onError`), so they run
+   after the person left the conversation. A confirmed send moves the conversation to the top of the list and sets
+   my read position to its `seq` (7.5), and goes into the timeline by 7.6 "send confirmed".
 
-**Edit and delete** (CHT-14, CHT-15): optimistic update with rollback on error; `MESSAGE_DELETED` (409)
-on edit refreshes the row. **Mark as read** (CHT-11): when the conversation is visible
-(`document.visibilityState === 'visible'`, window focused), the window touches the live end and the
-newest row is on screen, send `PUT /read { lastReadSeq: newest seq }`, debounced 1 s, only when it is
-higher than the cached value. The response summary is merged by maximum.
+**Edit and delete** (CHT-14, CHT-15): optimistic update with rollback on error. F4 edits in a `Dialog` with a
+multi-line field and the send rules (F4 Q14); each own, sent, not deleted message has one "More actions" button that
+expands Edit and Delete inside the row (disclosure, F4 Q15); Delete asks first (`ConfirmDialog`). The optimistic change
+keeps the `version`, so the answer (`version + 1`) passes the version gate; the rollback restores the snapshot only
+while the cached `version` is still the snapshot's. Edit and delete share the scope `change:<conversationId>`. The
+sidebar preview changes when the answer arrives. `MESSAGE_DELETED` (409) on an edit rolls back, then reloads that one
+message (`afterSeq = seq − 1`, `beforeSeq = seq + 1`) to show the tombstone.
+
+**Mark as read** (CHT-11, F4 Q24): send `PUT /read { lastReadSeq }` when the page is visible
+(`document.visibilityState === 'visible'`) and focused (`document.hasFocus()`), the window touches the live end
+(`!hasNewer`) and the newest row is on screen (the virtualizer is within 48 px of the end). The value is the `seq` of
+the newest **confirmed** message; send it only when it is higher than the highest cached `lastReadSeq` (list and
+detail); debounce 1 s (any change restarts the second). The response summary is merged by maximum. The app never
+opens a conversation by itself (8.1), so nothing is marked read unless the person chose to look.
 
 ### 7.8 Real-time client (backend TRD 10, AsyncAPI in `contracts/realtime`)
 
@@ -746,7 +795,7 @@ Vitest, and parse the same frames with the zod/mini schemas, so both stay in ste
 | `membership.removed` event, `403 NOT_A_MEMBER`, `404 ORGANIZATION_NOT_FOUND`, `organizationIds` without the org | Both cache callbacks (`QueryCache` and `MutationCache` onError) call `app/access-loss.ts`. F5 events use it too. Read the name. If this organization is open, replace the current route with `/orgs`. Cancel and remove `['org', orgId]`, forget its saved ID, invalidate `['me']` and `['orgs']`, then notify (ID-11). Show "You are no longer a member of {org}." for lost membership, "{org} is not available any more." for a missing organization or "We could not find this organization." without a name. |
 | `204` on `POST /v1/orgs/{orgId}/leave` (ORG-10) | The same organization exit, `exit(orgId, 'LEFT')`, with the notice "You left {org}." Features reach it through a small app context; they never repeat the steps (F3 Q16). |
 | `403 FORBIDDEN` on an F3 write | Show the code's text. Reload my role: invalidate the organization detail (`exact`). Member writes also invalidate `['me']` and every member list, because details may appear or go. `can()` hides controls only as a hint; the server decides (F3, D6). |
-| `404 CONVERSATION_NOT_FOUND`, `conversation.left` | remove from the list and cache; if open: go to the org home with a notice (GRP-08) |
+| `404 CONVERSATION_NOT_FOUND`, `conversation.left` | `app/conversation-exit.ts` (F4 Q17), called by the same `QueryCache`/`MutationCache` `onError` as access loss, with the request key (conversation keys carry the ID at index 3); F6 calls it for `conversation.left`. If that conversation is open, replace-navigate to `/o/:orgId`; cancel and remove `['org', orgId, 'conversation', id]`; remove it from the list; notify "We could not find this conversation." (GRP-08) |
 | `403 EMAIL_NOT_VERIFIED` | "Verify your email address first." screen with a link to the Keycloak account page |
 | `409 PROFILE_EMAIL_CONFLICT` | "We could not set up your profile. Contact support." |
 | Unexpected `404 NOT_FOUND` on `GET /v1/me` | Show the route error with `traceId`. This operation has no documented 404 response (BC-09). |
@@ -783,8 +832,8 @@ URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must ke
 | `/invite` (fragment `#<token>`) | Invitation preview → sign in or sign up → a Join button with an optional username (10.5) | F0 (capture), F3 |
 | `/orgs` | Picker and Create. Both picker and switcher page through `GET /v1/orgs`. | F2 |
 | `/orgs/new` | Create an organization. Suggest a short name using Latin letters without accents and digits. Leave it empty if none remain. | F2 |
-| `/o/:orgId` | App shell; empty state or last conversation | F2 |
-| `/o/:orgId/c/:conversationId` | Conversation; `?seq=<n>` opens near a message | F4, F8 |
+| `/o/:orgId` | App shell; the empty state ("No conversation is open."); on a phone, the list. It never opens a conversation by itself, because opening one marks it read (F4 Q2) | F2, F4 |
+| `/o/:orgId/c/:conversationId` | Conversation; `?seq=<n>` opens near a message and highlights it. The parameter stays in the URL (a link or a reload jumps again) and every change jumps; "Jump to latest" and a send away from the live end remove it (replace). A value that is not a positive safe integer is ignored; one above `lastSeq` shows the newest messages without a highlight (F4 Q13). An invalid conversation ID shows the not-found page without a request | F4, F8 |
 | `/o/:orgId/members` | Member list for everyone, Show more by 50 (8.7). Owners and Admins also see email, role, status and dates, and a status filter that starts on Active. An Owner changes the role of other members, never their own (F3 Q11). Owners and Admins remove members (PRD section 8). My own row has "Edit your names". | F3 |
 | `/o/:orgId/invitations` | Owners and Admins: invitation list with a status filter that starts on Pending, invite, resend, revoke. No "Invited by" column (F3 Q17). Members see a note and the page sends no request. | F3 |
 | `/o/:orgId/settings` | Members see read-only fields and a note without Save. Owners and Admins can edit name and description. Only Owners can edit the short name. From F3 everyone also sees "Leave this organization" (F3 Q12). | F2, F3 |
@@ -877,6 +926,8 @@ flowchart LR
 - **Level 1 (F0/F4, done):** `LexicalExtensionComposer` with `PlainTextExtension`, `HistoryExtension`,
   `ClearEditorExtension`. Enter sends; Shift+Enter inserts a line break; `event.isComposing` (IME)
   never sends. The extension object is defined at module scope (stable), or the editor resets.
+- **Editing (F4):** a `Dialog` with a multi-line field (`dir="auto"`) and the rules of `prepareMessageText`, which
+  moves to `shared/lib` so the timeline can use it (F4 Q14, Q20). F7 may move editing into the row with Lexical.
 - **Level 2 (F7):** `RichTextExtension` + Markdown shortcuts with a **restricted transformer list**
   (bold, italic, strikethrough, inline code, code block, link). Serialize with
   `$convertToMarkdownString(TRANSFORMERS)` on send. Edit = load the Markdown back with
@@ -913,10 +964,13 @@ flowchart LR
 | Stay at the end | `followOnAppend: true` follows new rows when the reader is at the end. A `ResizeObserver` keeps the end pinned when the scroll area gets smaller (composer grows, phone keyboard). |
 | Older messages on top | `anchorTo: 'end'` keeps the row under the reader's eyes still when rows are prepended or measured |
 | Own sends | always scroll to the new own row |
-| Loading | `loadOlder()` when the first visible index < 10 and `hasOlder`; `loadNewer()` symmetric when `hasNewer` |
-| "New messages" | a pill when a message arrives and the reader is not at the end; click → `scrollToEnd()` |
+| Loading | `loadOlder()` when the first rendered index < 10 and `hasOlder`; `loadNewer()` symmetric when `hasNewer`. Only after the first scroll (end or jump target) settled, so the index 0 of the first render loads nothing |
+| Pill | "Jump to latest" while `hasNewer` (click → the newest page, `?seq=` removed); "New messages" when a new last row that is not my own arrives while the reader is not at the end (click → `scrollToEnd()`) |
+| Reader at the end | `isAtEnd(48)`: the newest row is on screen (mark as read, 7.7; F4 Q24) |
+| Jump (CHT-09) | `scrollToIndex(index, { align: 'center' })` on the target row; the row has `aria-current="true"` and an accent background until the next jump or leaving |
+| Row actions | Own, sent, not deleted messages: one "More actions" button (visible on hover and on focus) that expands Edit and Delete inside the row; the row re-measures (F4 Q15) |
 | Overscan | 8 rows |
-| Rows in DOM | ≤ 80 for any conversation size (e2e checks < 80 with 2,000 messages) |
+| Rows in DOM | < 80 for any conversation size. e2e: the design preview with 2,000 rows, and a conversation of 10,000 messages scrolled up 50 screens: < 80 rows, no overlap, the top visible message within 2 px when older messages are prepended (FQA-04, F4 Q19) |
 | Accessibility | the scroll area is a labelled `section` with `tabIndex=0`; rows are `<li>` with `aria-setsize`/`aria-posinset`; new messages are announced by a separate polite live region, not by the list (a live list would announce every row that scrolls into view) |
 | Later optimization | `directDomUpdates: true` (skip React re-renders on scroll) — measure in F10 first |
 
@@ -927,8 +981,11 @@ flowchart LR
 - Rows (`MessageRow`, `ConversationListItem`) are `memo` components. Their props are primitive values or
   stable objects from the cache. No inline callbacks to rows: use one handler with `data-*` attributes or
   a context.
-- One real-time event changes **one** cache entry; it must re-render only the affected rows. F5 adds a
-  Vitest test with `React.Profiler` that counts renders.
+- One real-time event changes **one** cache entry; it must re-render only the affected rows. F4 adds the Vitest test
+  with `React.Profiler`: a new message in conversation A re-renders A's list item and, when A is open, only the new
+  row; nothing of B. The counter is `RenderProbe` (`shared/ui`), a `<Profiler>` placed **inside** each memo row that
+  exists only when `import.meta.env.MODE === 'test'` (F4 Q18). F5 reuses it for events. jsdom has no layout, so the
+  test gives the timeline and its rows sizes.
 - Read-mostly lists (members, invitations) are not virtualized: they load 50 rows per "Show more" and use `memo` rows.
   Member search (F8) is how people find someone in a large organization. F10 measures a member list with 2,000 rows
   and virtualizes it only if the measurement asks for it (F3 Q10). The timeline is always virtualized (8.6).
@@ -949,8 +1006,9 @@ flowchart LR
 - Focus: visible ring (`ring-focus`), logical order, dialogs trap focus and return it. After navigation inside the shell,
   focus the visible pane's `h1` (`data-route-focus`) or the phone list's organization switcher. Skip initial load.
   Focus the first invalid field on a form error.
-- Keyboard: `Alt+↑/↓` next/previous conversation (F4), `Esc` closes dialogs, `↑` in an empty composer
-  edits the last own message (F7).
+- Keyboard: `Alt+↑/↓` previous/next conversation in the sidebar order; on the organization home `Alt+↓` opens the
+  first (F4 Q21). `Esc` closes dialogs and the row actions disclosure (focus returns to its button). `↑` in an empty
+  composer edits the last own message (F7).
 - Contrast: tokens meet 4.5:1 for text, 3:1 for UI parts. axe checks it in every e2e test, with left-to-right and right-to-left content.
 - Motion: respect `prefers-reduced-motion` (no smooth scrolling then).
 - Manual checks in F10: VoiceOver (macOS, iOS) and NVDA (Windows) smoke tests of send, receive, and
@@ -1094,6 +1152,9 @@ Rules that a tool enforces do not depend on an agent's memory.
 - WebSocket: the test **is** the server: `page.routeWebSocket('**/v1/realtime**', ws => ...)` sends
   `session.ready`, events, `server.shutdown`, and closes with `ws.close({ code: 1012 })`.
 - Time: `page.clock.install()` / `runFor()` for token refresh at 4 minutes, backoff delays, debounce.
+- Visibility and focus (F4): `page.evaluate()` redefines `document.visibilityState` and dispatches
+  `visibilitychange`; `addInitScript` does it before the app loads. No test hook is needed.
+- Render counts (F4): Vitest with `React.Profiler` through `RenderProbe` (8.7); production builds do not profile.
 - Storage and cache: `page.evaluate(() => localStorage...)`; route `/config.json` in browser tests to enable
   `features.testHooks`. Only `window.__laloTest__.queryKeys()` is exposed, with keys only. Staging and production reject this flag.
 
@@ -1362,7 +1423,7 @@ backend (development guide v2).
 | BC-01 | Done on `web/local-client` (`2c3946f`). Merge before PR 09. Add `"webOrigins": ["http://127.0.0.1:3000"]` and `"attributes": { "post.logout.redirect.uris": "http://127.0.0.1:3000/signed-out" }` to the `lalo-web` client in `dev/keycloak/import/lalo-realm.json`; recreate the Keycloak container | backend repo, local realm | F1 | The browser calls Keycloak's token endpoint cross-origin (CORS needs web origins). Sign-out needs an allowed post-logout redirect. |
 | BC-02 | Done on `web/local-client` (`2c3946f`). Merge before PR 09. Set `lalo.realtime.allowed-origins: [http://127.0.0.1:3000]` in `application-local.yaml` | backend repo | F5 integration | The server rejects a browser WebSocket whose `Origin` is not listed (backend TRD 10.1). |
 | BC-03 | Same-origin edge routing: `/v1/*` on the app host to the backend, or CORS with `Access-Control-Max-Age` if not | platform (P3) / ADR | W2 | Avoids a CORS preflight before every bearer request (FE-ADR-009) |
-| BC-04 | Mark always-present response properties `required` in OpenAPI (springdoc customizer) | backend, before milestone 21 | F4 (nice), W-phase (must) | Generated types are all-optional today (FQ-03) |
+| BC-04 | Mark always-present response properties `required` in OpenAPI (springdoc customizer) | backend, before milestone 21 | W-phase (must). F4 keeps hand-written strict models (F4 Q25) | Generated types are all-optional today (FQ-03) |
 | BC-05 | Document the message search highlight format (safe text ranges, not HTML) | backend milestone 17 | F8 | Snippets must not need a second HTML sink (FQ-09) |
 | BC-06 | Done in 0.3.19. Update backend TRD 12.1 "Web clients (later)" to point to FE-ADR-002 | backend docs | F1 | The decision moves from "BFF later" to "public client now, BFF option kept" |
 | BC-07 | Per-environment `lalo-web` redirect URIs and web origins in the realm code | platform (P3) | W2 | Exact redirect URIs per environment (backend TRD 12.1) |
@@ -1395,7 +1456,7 @@ backend (development guide v2).
 | --- | --- | --- | --- |
 | FQ-01 | Same-origin routing for `/v1` on the app host (FE-ADR-009), or a separate API host with CORS? | Platform, tech lead | W2 |
 | FQ-02 | Answered on `web/local-client` (F1 Q10) | Tech lead | F1, F5 |
-| FQ-03 | When does the backend mark required response properties (BC-04)? | Backend | F4 / W-phase |
+| FQ-03 | When does the backend mark required response properties (BC-04)? F4 keeps strict models by hand until then (F4 Q25) | Backend | W-phase |
 | FQ-04 | Answered 19 December 2026 (backend PRD Q12): English only, left to right; user content keeps both directions | Product | F2 |
 | FQ-05 | May the web app bundle the Vazirmatn font (OFL-1.1) for Persian content? Proposal: allow OFL-1.1 for fonts only | Legal | F7 |
 | FQ-06 Review F1 §4 and Q2–Q4, Q8 before PR 09 (package sent by owner). | Security sign-off for FE-ADR-002 (public client, tokens in `localStorage`, rotation, Web Locks) Review F1 §4 and Q2–Q4, Q8 before PR 09 (package sent by owner). | Security | F1 |
