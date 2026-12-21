@@ -54,7 +54,7 @@ When the plan and the TRD disagree, the TRD wins, unless you agree on a change a
 | F3 | Members and invitations | F2 | 8–10 (done) + change order 1 (done). Change order 2 only documents codes that F3 already handles; F3 does not wait for it | **Done** (20 Dec 2026) |
 | F4 | Direct messages over REST | F3 | 11–12 (done) | **Done** (branch `mf4/agent`, 2026-12-21) |
 | F5 | Real-time | F4 | 13 (done) + BC-02 (merged) | **Done** (branch `mf5/agent`, 2026-12-21) |
-| F6 | Groups | F5 | 14, 15 (done; F3 syncs their contract) | |
+| F6 | Groups | F5 | 14, 15 (done, contract synced in F3) | **Done** (branch `mf6/agent`, 2026-12-22) |
 | F7 | Rich composer and message polish | F4 | — | |
 | F8 | Search | F4, F6 | 16–17 + BC-05 | |
 | F9 | Account lifecycle and admin screens; the username on "Create organization" (F3 Q18) | F3 | 7 (done), 20; CO1 (done) for the username | |
@@ -767,6 +767,13 @@ after the plan and wait for my answers.
 ```
 
 ### F6: Groups
+
+**Decisions.** [F6 answers](f6_prs.md#8-open-questions) Q1–Q23 A, Q24–Q25 OK. Show groups above direct messages.
+Use one details dialog at every width. Anyone in the group can add people after confirming that they can read
+the full history. Only the creator can remove people, add someone back after removal or rename the group.
+Read names from the organization and isolate each one in system sentences. See TRD 7.3–7.5, 7.8.6, 7.9 and 8.
+
+**Agent prompt.** [Six work packages](prompts/milestone_f6.md).
 
 **Goal:** members create private groups, add people (with the history warning), leave, and the group
 creator removes people and renames the group; group changes appear as system messages and in real time.

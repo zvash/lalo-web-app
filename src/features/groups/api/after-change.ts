@@ -1,5 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { queryKeys, type Conversation, type LaloApiClient } from '@/shared/api';
+import {
+  invalidateGroupMembers,
+  queryKeys,
+  type Conversation,
+  type LaloApiClient,
+} from '@/shared/api';
 import { toSeq, type Seq } from '@/shared/lib/seq';
 import { refreshConversation } from '@/features/conversations';
 import { catchUpTimeline } from '@/features/timeline';
@@ -17,10 +22,7 @@ export async function afterGroupChange(
   conversationId: string,
   seq: Seq | null,
 ): Promise<void> {
-  void client.invalidateQueries(
-    { queryKey: queryKeys.groupMembers(orgId, conversationId), exact: true },
-    { cancelRefetch: false },
-  );
+  invalidateGroupMembers(client, orgId, conversationId);
   try {
     await refreshConversation(api, client, orgId, conversationId);
     const detail = client.getQueryData<Conversation>(queryKeys.conversation(orgId, conversationId));

@@ -1,6 +1,6 @@
 # Milestone F6 — Groups: PR plan
 
-Status: planning · waiting for the owner's answers to section 8.
+Status: **Done** on the branch `mf6/agent` (2026-12-22), not merged.
 
 Sources read: `AGENTS.md`, `CLAUDE.md`; `docs/TRD.md` sections 1.3, 6, 7.1, 7.3–7.9 (7.8 all), 7.10, 8.1, 8.2, 8.4,
 8.7, 8.8, 8.10, 8.11, 9.5–9.8, 10.8, 11, 12, 13 (FE-ADR-003, -004, -014); `docs/TRD-changelog.md` (0.6.1);
@@ -8184,29 +8184,68 @@ A person who implements PR by PR adds one report per PR to 9.3 instead, and leav
 
 ### 9.1 Milestone summary
 
-<!-- Milestone summary goes here. -->
+**Status.** Done on `mf6/agent` (2026-12-22), not merged.
 
-The agent writes this last, in place of the marker above:
+**Read first.** D-09 (high) fixes a race during removal. A delayed sidebar response could show the group again.
+The exit runs immediately. The client then drops an outdated list item unless access has been restored.
+The review also led to fresh member reads (D-10), keyboard scrolling and retry (D-11) and stronger language checks (D-12).
 
-```markdown
-**Status.** Done | Implemented with open items | Partly implemented — on `mf6/agent` (<date>), not merged.
+**Answers.** Q1–Q23 A and Q24–Q25 OK, all applied as written. No assumed answers or deviations.
+Fourteen decisions, one marked high.
 
-**Read first.** Every decision with review: high, most important first, one line each with its D-number.
+**Open items.** No outstanding implementation or test work. BC-15 tracks the existing schema gap separately.
 
-**Answers.** Which answers were applied as written; any `assumed answer` or `answer deviation`.
+**Deliverable → test.** Numbers refer to the files and test names in section 7. All checks passed without skips.
 
-**Open items.** Each with its step and what the owner must do.
+| # | Deliverable | Result |
+| --- | --- | --- |
+| 1 | GRP-02 name rules | Pass |
+| 2 | GRP-12 every system type → sentence (model) | Pass |
+| 3 | GRP-12 rendering: one `<bdi>` per name, "You", "someone", lists | Pass |
+| 4 | Picker: combobox pattern and keys | Pass |
+| 5 | Esc owned by the picker, not the dialog | Pass |
+| 6 | GRP-01 one Idempotency-Key per action | Pass |
+| 7 | GRP-01 create, GRP-02 Persian name, open the new group | Pass |
+| 8 | GRP-03 `GROUP_FULL`, GRP-04 `NOT_ACTIVE_MEMBERS` | Pass |
+| 9 | GRP-06 the warning before **every** add | Pass |
+| 10 | GRP-05 `alreadyMembers` | Pass |
+| 11 | GRP-11 `REMOVED_BY_CREATOR` | Pass |
+| 12 | GRP-15 members and the creator badge | Pass |
+| 13 | GRP-07 remove (creator only) | Pass |
+| 14 | GRP-09, GRP-10 leave with the hand-over note | Pass |
+| 15 | GRP-19 rename | Pass |
+| 16 | GRP-08 `conversation.left` closes the open group | Pass |
+| 17 | GRP-13 `conversation.joined` adds it; updates reach open details | Pass |
+| 18 | GRP-12 every type in Chromium; Persian names keep the order | Pass |
+| 19 | GRP-12 names of a pushed SYSTEM message; the live region | Pass |
+| 20 | The catch-up after my own change | Pass |
+| 21 | Sidebar: Groups section, previews, Alt keys | Pass |
+| 22 | My own SYSTEM change is read | Pass |
+| 23 | Mutation keys and the exits | Pass |
+| 24 | Integration: flows F4 and F5, three contexts | Pass |
+| 25 | Accessibility of every new screen and state | Pass |
 
-**Deliverable → test.** One row per row of section 7: Pass, Fail or `fixme` (with the D-number).
+**Documents.** TRD 0.7.0 and its changelog, AGENTS.md, the development guide and README cover the decisions,
+module boundaries, name direction, retries, group actions and the effects of local integration tests.
 
-**Documents.** TRD version, changelog entry, AGENTS.md, guide, README.
+**Integration.** Keycloak, Mailpit, PostgreSQL, Valkey and OpenSearch were running. Ports 8080 and 3000 were free.
+The backend API and realtime contracts matched and BC-02 was present. Started only the backend with `make run`,
+checked readiness (401) and ran `make seed`. Playwright managed the previews. The standalone group test passed
+in 7.9 seconds. All 17 tests passed in 4.2 minutes with `npm run test:integration`, including the group flow again.
+The two runs left two new groups with Mehmet and Ahmed. The seeded group was unchanged. Stopped the backend
+by its verified process ID. All existing containers stayed up.
 
-**Integration.** What was running, what the agent started and stopped, the result of `npm run test:integration`.
+**Commits.** The final entry identifies the commit containing this report (D-14).
 
-**Commits.** The six short hashes with their titles.
+- `00e06ce` F6 WP1: Foundations: answers, shared pieces, names and system rows
+- `8dcc27d` F6 WP2: Sidebar, group rules and the group API
+- `842df14` F6 WP3: The people picker and creating groups
+- `367b802` F6 WP4: Add, remove, leave, rename, details, group events
+- `60f54a8` F6 WP5: e2e fakes and group specs
+- `mf6/agent (WP6)` F6 WP6: Integration test and milestone close
 
-**Backend requests.** BC-15 (Q7) and any new ones.
-```
+**Backend requests.** BC-15 (Q7). Specify ValidationProblem with indexed errors for 422 NOT_ACTIVE_MEMBERS on
+create and add, and 403 REMOVED_BY_CREATOR on add. Backend TRD 9.4 already describes these errors. No new requests.
 
 ### 9.2 Decision log
 
@@ -8305,7 +8344,7 @@ normal**.
 - **Options.** Make tests press Esc first or fix the interaction for all users.
 - **Choice and reason.** Keep layout stable through a button press and close on click. Tab and Esc still close the list. Keep the one-click browser assertions.
 - **Downstream.** WP3 PeoplePicker affects create and add in groups.spec.ts and both integration flows. No change to confirmation or request bodies.
-- **Accounted for.** Done (PeoplePicker.tsx and existing Chromium scenarios). Integration check pending in WP6.
+- **Accounted for.** Done (PeoplePicker.tsx and existing Chromium scenarios). Integration check done in WP6 (groups.spec.ts, both runs).
 - **Undo.** Restore the original blur handler in the WP5 diff.
 
 #### D-08 · WP5 · Step 10.3 · test · review: normal
@@ -8314,8 +8353,62 @@ normal**.
 - **Options.** Change the dialogs or follow the planned return path and recognize the one expected network error.
 - **Choice and reason.** Use the existing connection reset allowance in that test only. Close Details after each round. Also verify Back and Cancel send nothing.
 - **Downstream.** GRP-01 and GRP-06 browser tests keep all assertions. The integration flow must account for the return to Details.
-- **Accounted for.** Done (groups.spec.ts). Check Details in Step 11.1 pending in WP6.
+- **Accounted for.** Done (groups.spec.ts). Details check done in WP6 (integration groups.spec.ts).
 - **Undo.** Restore the original flow in the WP5 browser spec.
+
+#### D-09 · WP6 · Step 9.1 · behavior · review: high
+
+- **Context.** Review found a departure during the first list read could be undone by the old response.
+- **Options.** Delay exit, cancel the first read, or exit immediately and remove a stale row after the read.
+- **Choice and reason.** Exit immediately for privacy. Join the initial read and prune only a stale row while departure still holds. Preserve a newer admission and avoid duplicate notices.
+- **Downstream.** WP4 dispatch and its tests cover GRP-08. Uses existing WP2 list writers. No API, logging or storage change.
+- **Accounted for.** Done (dispatch.ts and dispatch.test.ts). See 9.1.
+- **Undo.** Remove the initial-page check and related test from WP6.
+
+#### D-10 · WP6 · Step 3.2 · behavior · review: normal
+
+- **Context.** Review found that reusing a member request started before a change can leave open details stale.
+- **Options.** Reuse the pending response or cancel the obsolete read before invalidating.
+- **Choice and reason.** Cancel only the exact member query. Reload active observers without holding the event queue. Inactive pages stay stale.
+- **Downstream.** WP2 after-change and creator error, WP4 dispatcher and GRP-13 test use one shared API helper.
+- **Accounted for.** Done (shared/api, groups/api and realtime/api).
+- **Undo.** Restore previous invalidations in WP6.
+
+#### D-11 · WP6 · Step 4.2 · behavior · review: normal
+
+- **Context.** Review found keyboard selection could move below the visible list, load failure looked like no matches and recreated handlers defeated memoization.
+- **Options.** Keep the original picker or reveal the active option and offer a retry.
+- **Choice and reason.** Scroll the active row into view, use InlineError and stabilize selection callbacks. This preserves informed selection.
+- **Downstream.** WP3 picker, WP5 keyboard spec and picker component tests. No changes to history confirmation.
+- **Accounted for.** Done (PeoplePicker, its tests, the jsdom scroll shim in src/test/setup.ts and groups.spec.ts).
+- **Undo.** Restore the earlier picker and remove added tests from WP6.
+
+#### D-12 · WP6 · Step 11.1 · test · review: normal
+
+- **Context.** Review found literal English in integration assertions and missing explicit LTR checks in the group browser suite.
+- **Options.** Keep literal English or use fixture translations and check both directions.
+- **Choice and reason.** Use the catalog for integration sentences and add LTR checks without losing the exact Persian sentence order test.
+- **Downstream.** Step 10.3, Step 11.1 and section 7 rows 18 and 24 retain their expected text.
+- **Accounted for.** Done (group-events.spec.ts and integration groups.spec.ts).
+- **Undo.** Restore the original assertions in WP6.
+
+#### D-13 · WP6 · Step 11.2 · environment · review: normal
+
+- **Context.** A concurrent targeted Chromium run could not start a second Vite preview while the integration preview was active.
+- **Options.** Stop integration or serialize the remaining runs.
+- **Choice and reason.** Keep integration running. Run the group specs and verification after its preview exits.
+- **Downstream.** Only test scheduling changes. No change to servers or package scripts.
+- **Accounted for.** Done (sequential WP6 checks).
+- **Undo.** No product change to undo.
+
+#### D-14 · WP6 · Step 11.2 · environment · review: normal
+
+- **Context.** A commit hash depends on the text of the report it contains. The summary requests all six hashes inside the sixth commit.
+- **Options.** Use a seventh commit or identify WP6 by its local branch tip and give the hash in the final message.
+- **Choice and reason.** Keep the required six commits, using the branch tip and exact title for WP6.
+- **Downstream.** Section 9.1 and the final handoff identify the same sixth commit.
+- **Accounted for.** Done (section 9.1 and handoff).
+- **Undo.** Replace the tip reference with the hash in a future documentation edit.
 
 <!-- Next decision goes above this line. -->
 
@@ -8494,6 +8587,37 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 │ 7       │ 'build'       │ 'passed' │ '0.6'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
 │ 9       │ 'e2e'         │ 'passed' │ '36.1'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** None.
+
+#### WP6 — Integration test and milestone close · done · 2026-12-22 · commit "F6 WP6: Integration test and milestone close"
+
+**What changed.** Steps 11.1, 11.2. Added a three-browser flow against the local services, documented its data and checked the deliverables. Answers applied — Q22=A, Q25=OK.
+
+**How it was done.** Ran the new flow alone, reviewed the branch and added regression tests before the complete integration run. Guarded the jsdom scroll helper for tests without a DOM. Decisions — D-09, D-10, D-11, D-12, D-13, D-14.
+
+**Downstream check.** D-07 and D-08 verified against the backend. D-09 protects the WP4 exit. D-10 refreshes WP2 and WP4 membership reads. D-11 and D-12 improve the WP3 picker and WP5 checks.
+
+**Verification.** 17 integration tests passed. Targeted checks passed for 50 group and dispatcher tests and 15 group browser tests. Final entry 156.8 KiB and lazy groups 6.8 KiB. Tests  650 passed (650) · 151 passed (37.2s). New tests in `groups.spec.ts`.
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '2.2'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.2'   │
+│ 2       │ 'lint'        │ 'passed' │ '11.6'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.5'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '12.6'  │
+│ 7       │ 'build'       │ 'passed' │ '0.6'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '37.7'  │
 └─────────┴───────────────┴──────────┴─────────┘
 
 ✔ verify passed.

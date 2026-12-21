@@ -28,3 +28,11 @@ if (typeof HTMLDialogElement !== 'undefined' && !('showModal' in HTMLDialogEleme
 if (typeof Element !== 'undefined' && !('checkVisibility' in Element.prototype)) {
   Object.assign(Element.prototype, { checkVisibility: () => true });
 }
+
+// jsdom has no layout. The Chromium picker test checks the actual scroll position.
+if (typeof Element !== 'undefined' && !('scrollIntoView' in Element.prototype)) {
+  Object.defineProperty(Element.prototype, 'scrollIntoView', {
+    configurable: true,
+    value: () => undefined,
+  });
+}

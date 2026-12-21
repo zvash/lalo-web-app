@@ -20,10 +20,19 @@ const PAGE = {
   nextCursor: null,
 };
 
-function setup(props: { disabled?: boolean; max?: number; excluded?: ReadonlySet<string> } = {}) {
+function setup(
+  props: {
+    failFirst?: boolean;
+    disabled?: boolean;
+    max?: number;
+    excluded?: ReadonlySet<string>;
+  } = {},
+) {
   const urls: string[] = [];
   const { wrapper } = withQuery((request) => {
     urls.push(request.url);
+    if (props.failFirst && urls.length === 1)
+      return Promise.resolve(new Response(null, { status: 500 }));
     return Promise.resolve(Response.json(PAGE));
   });
   const changes: (readonly string[])[] = [];
@@ -129,4 +138,15 @@ it('GRP-01: a pending create locks keyboard and mouse choices', async () => {
   fireEvent.mouseDown(options[0] ?? box);
   expect(box).toHaveAttribute('aria-expanded', 'false');
   expect(changes).toEqual([]);
+});
+
+it('GRP-01: a failed member page offers retry instead of an empty search result', async () => {
+  const { box, urls } = setup({ failFirst: true });
+  fireEvent.click(box);
+  const alert = await screen.findByRole('alert');
+  expect(screen.queryByText(en.groups.picker.noMatches)).toBeNull();
+  fireEvent.click(within(alert).getByRole('button', { name: en.common.retry }));
+  fireEvent.click(box);
+  expect(await screen.findAllByRole('option')).toHaveLength(3);
+  expect(urls).toHaveLength(2);
 });

@@ -72,7 +72,7 @@ The web app follows the backend. On 21 December 2026 the backend has:
 | 6–10 | Profile, authorization, organizations, invitations, isolation | Done locally | F1–F3 can use the real API now |
 | 11–12 | DMs over REST, list, read state, edit, delete | Done locally | F4 can use the real API now |
 | 13 | Real-time delivery | Done locally (16 December 2026) | F5 **Done** (branch `mf5/agent`, 2026-12-21) |
-| 14–15 | Groups and group events | Done locally (19 December 2026) | F6 in progress |
+| 14–15 | Groups and group events | Done locally (19 December 2026) | F6 **Done** (branch `mf6/agent`, 2026-12-22) |
 | CO1 | English-only interface and membership names: `username` and `nickname` per membership, organization responses without profile names (backend TRD 0.3.26) | Done locally (19 December 2026) | F3 PR 00 synced this contract. The app shows usernames and nicknames (8.11) |
 | CO2 | Contract updates for BC-09 through BC-12 (backend TRD 0.3.28) | Done locally (20 December 2026) | Synced OpenAPI from `co2/pr03` and regenerated the web app’s API types. |
 | 16–17 | Search | Not started | F8 waits for the response shape (FQ-09) |

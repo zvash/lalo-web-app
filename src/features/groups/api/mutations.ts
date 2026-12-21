@@ -4,6 +4,7 @@ import {
   ErrorCodes,
   isApiError,
   mutationKeys,
+  invalidateGroupMembers,
   queryKeys,
   shouldRetryIdempotentPost,
   shouldRetryIdempotentWrite,
@@ -46,7 +47,7 @@ function onCreatorError(
   return (error: unknown) => {
     if (!isApiError(error) || !error.is(ErrorCodes.NOT_GROUP_CREATOR)) return;
     void refreshConversation(api, client, orgId, conversationId).catch(() => undefined);
-    void client.invalidateQueries({ queryKey: queryKeys.groupMembers(orgId, conversationId) });
+    invalidateGroupMembers(client, orgId, conversationId);
   };
 }
 

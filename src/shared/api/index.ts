@@ -1,3 +1,4 @@
+export { invalidateGroupMembers } from './invalidate-group-members';
 export { createApiClient, unwrap } from './client';
 export type { AccessTokenSource, ApiClientOptions, LaloApiClient } from './client';
 export type * from './models';

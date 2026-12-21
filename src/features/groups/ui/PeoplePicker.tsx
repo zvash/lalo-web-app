@@ -1,5 +1,6 @@
 import {
   memo,
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -11,7 +12,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { personOfMember, useApiClient, type PersonName } from '@/shared/api';
-import { Avatar } from '@/shared/ui';
+import { Avatar, InlineError } from '@/shared/ui';
 import {
   hasVisibleNickname,
   initialSource,
@@ -87,8 +88,10 @@ export function PeoplePicker({
     [people, query, meId],
   );
   const full = selected.length >= max;
-  const choosable = (userId: string) =>
-    !disabled && !excluded.has(userId) && (!full || selected.includes(userId));
+  const choosable = useCallback(
+    (userId: string) => !disabled && !excluded.has(userId) && (!full || selected.includes(userId)),
+    [disabled, excluded, full, selected],
+  );
   const enabled = options.filter((o) => choosable(o.userId)).map((o) => o.userId);
   const activeId = active !== null && enabled.includes(active) ? active : null;
 
@@ -105,12 +108,20 @@ export function PeoplePicker({
     };
   }, [open]);
 
-  function choose(userId: string) {
-    if (!choosable(userId)) return;
-    onChange(toggleChoice(selected, userId, max));
-    setQuery(''); // ready for the next name
-    setActive(userId);
-  }
+  const activeOption = open && activeId !== null ? optionId(activeId) : undefined;
+  useEffect(() => {
+    if (activeOption) document.getElementById(activeOption)?.scrollIntoView({ block: 'nearest' });
+  }, [activeOption]);
+
+  const choose = useCallback(
+    (userId: string) => {
+      if (!choosable(userId)) return;
+      onChange(toggleChoice(selected, userId, max));
+      setQuery(''); // ready for the next name
+      setActive(userId);
+    },
+    [choosable, selected, max, onChange],
+  );
   function move(step: 1 | -1) {
     if (!open) setOpen(true);
     if (enabled.length === 0) return;
@@ -156,11 +167,14 @@ export function PeoplePicker({
     }
   }
   // One handler for every option: it reads the person from data-user-id. mousedown, not click: focus stays in the box.
-  const onOptionMouseDown = (event: MouseEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    const userId = event.currentTarget.dataset.userId;
-    if (userId !== undefined) choose(userId);
-  };
+  const onOptionMouseDown = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      event.preventDefault();
+      const userId = event.currentTarget.dataset.userId;
+      if (userId !== undefined) choose(userId);
+    },
+    [choose],
+  );
 
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -204,7 +218,7 @@ export function PeoplePicker({
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={listId}
-        aria-activedescendant={open && activeId !== null ? optionId(activeId) : undefined}
+        aria-activedescendant={activeOption}
         aria-describedby={describedBy}
         aria-invalid={error === undefined ? undefined : true}
         readOnly={disabled}
@@ -233,7 +247,7 @@ export function PeoplePicker({
       >
         {members.isPending ? (
           <p className="px-3 py-2 text-sm text-ink-muted">{t('groups.picker.loading')}</p>
-        ) : options.length === 0 ? (
+        ) : members.isError && !members.data ? null : options.length === 0 ? (
           <p className="px-3 py-2 text-sm text-ink-muted">{t('groups.picker.noMatches')}</p>
         ) : (
           options.map((person) => (
@@ -251,7 +265,16 @@ export function PeoplePicker({
           ))
         )}
       </div>
-      {members.hasNextPage && (
+      {members.isError && (
+        <InlineError
+          error={members.error}
+          onRetry={() => {
+            if (members.isFetchNextPageError) void members.fetchNextPage();
+            else void members.refetch();
+          }}
+        />
+      )}
+      {members.hasNextPage && !members.isError && (
         <button
           type="button"
           disabled={disabled || members.isFetchingNextPage}

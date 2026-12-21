@@ -140,6 +140,7 @@ test('GRP-12: every system type reads as English with each name isolated; Persia
     'The group changed.',
   ]);
   // Two right-to-left names in one English sentence: each is its own isolate, so they keep their order on screen.
+  await expect(rows.first().locator('bdi:dir(ltr)')).toHaveCount(1);
   const added = rows.nth(2);
   await expect(added).toHaveCSS('direction', 'ltr');
   await expect(added.locator('bdi:dir(rtl)')).toHaveCount(2);

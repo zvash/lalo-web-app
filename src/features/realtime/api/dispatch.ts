@@ -1,11 +1,13 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { queryKeys, type LaloApiClient, type Me } from '@/shared/api';
+import { invalidateGroupMembers, queryKeys, type LaloApiClient, type Me } from '@/shared/api';
 import {
   conversationsQuery,
   listCached,
   listHas,
   listedConversation,
   refreshConversation,
+  removeConversation,
+  updateConversationList,
   writeMessageChanged,
   writeMessageCreated,
   writeRead,
@@ -58,13 +60,6 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
   const leftConversations = new Set<string>();
 
   const me = () => client.getQueryData<Me>(queryKeys.me());
-  /** F6: the group's member list is stale; refetched now only when a screen shows it (TRD 7.4). */
-  const invalidateMembers = (orgId: string, conversationId: string) => {
-    void client.invalidateQueries(
-      { queryKey: queryKeys.groupMembers(orgId, conversationId), exact: true },
-      { cancelRefetch: false },
-    );
-  };
   /** Q6: only organizations of the cached profile, and not one we left until GET /v1/me has been read again. */
   function isMine(orgId: string): boolean {
     const left = exitedAt.get(orgId);
@@ -111,7 +106,7 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
         await applyLiveMessage(api, client, orgId, conversationId, message);
         // F6: a membership SYSTEM message changes the member list (reloads only if the details are open).
         if (message.system !== null && changesMembers(message.system))
-          invalidateMembers(orgId, conversationId);
+          invalidateGroupMembers(client, orgId, conversationId);
         // F6 (Q3): names for people the cache does not know yet (a new member, the people of a SYSTEM row).
         await repairNames(api, client, orgId, conversationId, message).catch(deps.onError);
         return;
@@ -140,7 +135,7 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
         return;
       case 'conversation.updated':
         // Q1 (F6 Q17): name, creator and member count from REST, which is never older than the event.
-        invalidateMembers(orgId, conversationId);
+        invalidateGroupMembers(client, orgId, conversationId);
         if (listHas(client, orgId, conversationId))
           await refreshConversation(api, client, orgId, conversationId);
         return;
@@ -172,7 +167,23 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
       membershipSeq.set(conversationId, event.data.seq);
       if (leftConversations.has(conversationId)) return;
       leftConversations.add(conversationId);
-      deps.leaveConversation(event.orgId, conversationId, event.data.reason);
+      const { orgId } = event;
+      const list = client.getQueryState(queryKeys.conversations(orgId));
+      deps.leaveConversation(orgId, conversationId, event.data.reason);
+      // Exit now, then remove a stale first-page row without issuing a second notice.
+      if (list?.data === undefined && list?.fetchStatus === 'fetching') {
+        void client
+          .query(conversationsQuery(api, orgId))
+          .then(() => {
+            if (!isMine(orgId) || !leftConversations.has(conversationId)) return;
+            const row = listedConversation(client, orgId, conversationId);
+            if (row && row.lastSeq <= (membershipSeq.get(conversationId) ?? 0))
+              updateConversationList(client, orgId, (state) =>
+                removeConversation(state, conversationId),
+              );
+          })
+          .catch(deps.onError);
+      }
       return;
     }
     void queue.run(conversationId, () => apply(event));

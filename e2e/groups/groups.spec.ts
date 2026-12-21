@@ -127,6 +127,8 @@ test('TRD 8.8: the people picker works with the keyboard; Esc closes its list be
   expectNoA11yViolations,
 }) => {
   const api = new FakeApi();
+  for (let i = 10; i < 26; i++)
+    addMember(api, `00000000-0000-4000-8000-1000000000${i}`, `person${i}`, null);
   await api.install(context);
   await openAcmeAs(page, api, t, 'MEMBER');
   await page.getByRole('button', { name: t('groups.new') }).click();
@@ -137,7 +139,10 @@ test('TRD 8.8: the people picker works with the keyboard; Esc closes its list be
   await expect(box).toHaveAttribute('aria-expanded', 'true');
   await expect(dialog.getByRole('option').first()).toBeVisible(); // the member page has loaded
   await expectNoA11yViolations(page); // the open list too
-  await page.keyboard.press('ArrowDown');
+  for (let i = 0; i < 15; i++) await page.keyboard.press('ArrowDown');
+  const active = dialog.locator('[role="option"][data-active]');
+  await expect(active).toBeInViewport({ ratio: 0.95 });
+  await expect(box).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(dialog.getByRole('option', { selected: true })).toHaveCount(1);
   await page.keyboard.press('Escape');

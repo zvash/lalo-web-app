@@ -1,3 +1,4 @@
+import { QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { queryKeys, type Conversation } from '@/shared/api';
 import type { ConversationListState } from '@/features/conversations';
@@ -235,6 +236,27 @@ describe('dispatcher (TRD 7.8.6)', () => {
     expect(s.leaveConversation).toHaveBeenCalledOnce();
   });
 
+  it('GRP-08: a late first page cannot restore a group after departure', async () => {
+    const s = setup(8);
+    let release!: (response: Response) => void;
+    s.fetch.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const shown = s.show();
+    await vi.waitFor(() => {
+      expect(s.fetch).toHaveBeenCalledTimes(2);
+    });
+    s.dispatch(event(conversationLeft()));
+    expect(s.leaveConversation).toHaveBeenCalledOnce();
+    release(Response.json({ items: [{ ...conversation(8), kind: 'GROUP' }], nextCursor: null }));
+    await shown;
+    expect(s.list()?.items).toEqual([]);
+    expect(s.leaveConversation).toHaveBeenCalledOnce();
+  });
+
   it('Q1: conversation.left removes the group and drops its late frames', async () => {
     const s = setup(40);
     await s.show();
@@ -307,6 +329,33 @@ describe('dispatcher (TRD 7.8.6)', () => {
 describe('F6 group events (TRD 7.8.6)', () => {
   const membersKey = queryKeys.groupMembers(ORG, CONVERSATION);
   const stale = (s: ReturnType<typeof setup>) => s.client.getQueryState(membersKey)?.isInvalidated;
+
+  it('GRP-13: open details discard a pending member page on a newer change', async () => {
+    const s = setup(40);
+    await s.show();
+    let release!: (value: number) => void;
+    const read = vi
+      .fn(() => Promise.resolve(4))
+      .mockImplementationOnce(
+        () =>
+          new Promise<number>((resolve) => {
+            release = resolve;
+          }),
+      );
+    const stop = new QueryObserver(s.client, { queryKey: membersKey, queryFn: read }).subscribe(
+      () => undefined,
+    );
+    s.dispatch(event(conversationUpdated(4)));
+    await vi.waitFor(() => {
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+    release(3);
+    await vi.waitFor(() => {
+      expect(s.client.isFetching()).toBe(0);
+    });
+    expect(s.client.getQueryData(membersKey)).toBe(4);
+    stop();
+  });
 
   it('GRP-13: conversation.updated marks the member list stale and reloads the summary', async () => {
     const s = setup(40);
