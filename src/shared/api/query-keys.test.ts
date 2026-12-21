@@ -88,3 +88,13 @@ it('TRD 7.9: every chat mutation carries its owner and conversation', () => {
   expect(isTimelineKey(keys.timeline('a', 'c'))).toBe(true);
   expect(conversationOfKey(keys.conversations('a'))).toBeNull();
 });
+
+it('TRD 7.9 (F6): group writes on a group carry its ID at index 3; create and leave do not', () => {
+  const target = { orgId: 'a', conversationId: 'g' };
+  expect(conversationOfKey(mutationKeys.addToGroup('a', 'g'))).toEqual(target);
+  expect(conversationOfKey(mutationKeys.removeFromGroup('a', 'g'))).toEqual(target);
+  expect(conversationOfKey(mutationKeys.renameGroup('a', 'g'))).toEqual(target);
+  expect(conversationOfKey(mutationKeys.createGroup('a'))).toBeNull();
+  expect(conversationOfKey(mutationKeys.leaveGroup('a'))).toBeNull(); // Q10: its own 404 means "you left"
+  expect(orgIdOfKey(mutationKeys.leaveGroup('a'))).toBe('a'); // access loss still applies
+});

@@ -44,6 +44,10 @@ export interface MessagePage {
   readonly hasMore: boolean;
   readonly people: readonly Person[];
 }
+/** F6: one row of GET …/conversations/{id}/members (backend TRD 9.2). REMOVED = an organization exit not cleaned up yet. */
+export type GroupMember = Strict<Schemas['GroupMemberResponse']>;
+/** F6: POST …/conversations/{id}/members. `seq` is null when nobody was added (backend TRD 8.6). */
+export type AddMembersResult = Strict<Schemas['AddMembersResponse']>;
 export type Invitation = Strict<Schemas['InvitationResponse']>;
 export type InvitationPreview = Strict<Schemas['InvitationPreviewResponse']>;
 export type RealtimeTicket = Strict<Schemas['RealtimeTicket']>;

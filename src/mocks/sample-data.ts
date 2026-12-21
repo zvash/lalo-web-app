@@ -75,6 +75,7 @@ export function sampleTimelineRows(
       messageId: null,
       seq: null,
       system: false,
+      systemEvent: null,
       errorCode: null,
       text: deleted ? null : text,
       createdAt,

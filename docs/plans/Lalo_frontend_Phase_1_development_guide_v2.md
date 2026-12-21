@@ -779,9 +779,9 @@ F4 and F5.
 
 - Sidebar: a Groups section from the list entry, which already holds groups (F4 Q1). Group system messages replace
   F4's neutral line "The group changed.". `conversation.left` calls the F4 conversation exit (F4 Q17).
-- Create group dialog: name 1–80 code points (`dir="auto"`), people picker (1–99 others), the history
-  warning of GRP-06 (FQ-10 copy), `Idempotency-Key` per action; `GROUP_FULL`, `NOT_ACTIVE_MEMBERS` (422).
-- Group header (name, member count) and details panel (members, creator badge).
+- Create group dialog: name 1–80 code points (`dir="auto"`), people picker (1–99 others), a history
+  note on create and a separate GRP-06 warning before each add, `Idempotency-Key` per action; `GROUP_FULL`, `NOT_ACTIVE_MEMBERS` (422).
+- Group header (name, member count) and details dialog at every width (members, creator badge).
 - Add people (≤ 50, warning, `alreadyMembers` shown, `REMOVED_BY_CREATOR` with the listed IDs), remove
   (creator only, confirmation, `CANNOT_REMOVE_SELF`), leave (note when the creator leaves: the role moves to
   the longest member, GRP-10), rename (creator, GRP-19).
@@ -1171,7 +1171,7 @@ The first column is the latest milestone that can start without the answer. Deta
 | F1 | FQ-02 / BC-01: change the local realm client `lalo-web` (web origins, post-logout redirect) | Tech lead |
 | W1 | FQ-03 / BC-04: required properties in the OpenAPI contract (F4 Q25: strict models by hand until then) | Backend |
 | F5 | FQ-02 / BC-02: local `allowed-origins` for the WebSocket | Tech lead |
-| F6 | FQ-10: copy for the GRP-06 history warning and system messages | Product, design |
+| F6 | FQ-10 answered in F6 Q2 (TRD 8.4 and `en.json`) | Product, design |
 | F7 | FQ-05: Vazirmatn font (OFL-1.1); FQ-11: draft persistence | Legal; product |
 | F8 | FQ-09 / BC-05: search snippet format | Backend |
 | F10 | FQ-08: browser support matrix | Product |

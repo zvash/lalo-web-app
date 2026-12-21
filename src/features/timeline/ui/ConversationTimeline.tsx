@@ -163,6 +163,7 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
       <Timeline
         sectionRef={sectionRef}
         orgId={orgId}
+        meId={meId}
         rows={data.rows}
         label={p.label}
         formatTime={formatTime}

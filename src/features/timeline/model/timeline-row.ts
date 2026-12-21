@@ -1,4 +1,5 @@
 // src/features/timeline/model/timeline-row.ts — new row types (senderName goes: names come from the people entry)
+import type { SystemEvent } from '@/shared/api';
 import type { Seq } from '@/shared/lib/seq';
 
 export type TimelineRowStatus = 'sent' | 'sending' | 'retrying' | 'failed';
@@ -10,6 +11,8 @@ export interface TimelineMessageRow {
   readonly seq: Seq | null;
   readonly senderId: string | null; // null for SYSTEM
   readonly system: boolean;
+  /** F6: what a SYSTEM message says (the cached object: it never changes, version 1). Null for USER rows. */
+  readonly systemEvent: SystemEvent | null;
   readonly text: string | null; // null when deleted
   readonly createdAt: string;
   readonly edited: boolean;

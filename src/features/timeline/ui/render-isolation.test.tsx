@@ -155,6 +155,7 @@ it('E8: the probe sees a forced re-render', () => {
     <MessageRow
       row={{ ...row }}
       orgId={ORG}
+      meId={ME}
       formatTime={String}
       highlighted={false}
       onAction={noop}

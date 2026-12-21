@@ -44,6 +44,16 @@ export const mutationKeys = {
   deleteMessage: (orgId: string, id: string) =>
     ['org', orgId, 'conversation', id, 'delete'] as const,
   markRead: (orgId: string, id: string) => ['org', orgId, 'conversation', id, 'read'] as const,
+  // F6 (TRD 7.4). Group writes on an existing group keep the conversation ID at index 3, so a 404
+  // CONVERSATION_NOT_FOUND runs the conversation exit (TRD 7.9). Leave does not: its own onError turns that 404
+  // into "you left" (a retry after a lost 204, Q10).
+  createGroup: (orgId: string) => ['org', orgId, 'conversations', 'group'] as const,
+  addToGroup: (orgId: string, id: string) =>
+    ['org', orgId, 'conversation', id, 'members', 'add'] as const,
+  removeFromGroup: (orgId: string, id: string) =>
+    ['org', orgId, 'conversation', id, 'members', 'remove'] as const,
+  renameGroup: (orgId: string, id: string) => ['org', orgId, 'conversation', id, 'rename'] as const,
+  leaveGroup: (orgId: string) => ['org', orgId, 'groups', 'leave'] as const,
 
   updateOwnNames: (orgId: string) => ['org', orgId, 'names', 'update'] as const,
   changeRole: (orgId: string) => ['org', orgId, 'role', 'update'] as const,

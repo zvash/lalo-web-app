@@ -3,6 +3,15 @@
 Add one entry for every change to [`TRD.md`](TRD.md), newest first. Give the version, the date, the
 sections that changed, the reason, and any effect on code that already exists.
 
+## 0.7.0 — 22 December 2026
+
+[F6 answers](plans/f6_prs.md#8-open-questions) Q1–Q23 A and Q24–Q25 OK settle group behavior and copy.
+Sections 1.3, 6, 7.3–7.5, 7.8.6, 7.9, 8.1–8.2, 8.4, 8.6, 8.8, 8.10–8.11, 9.5, 11 and 12.2 cover group ownership,
+writes, events, details, history confirmation, names, integration data and BC-15. BC-13 and BC-14 remain open.
+
+**Effect on existing code.** Show groups above direct messages, render system sentences, handle group exits,
+respect Esc inside dialogs and allow numbers in notices.
+
 ## 0.6.1 — 21 December 2026
 
 [F5 WP7](plans/f5_prs.md#92-decision-log) clarifies sections 7.8.5 and 7.8.6 after pre-merge review.

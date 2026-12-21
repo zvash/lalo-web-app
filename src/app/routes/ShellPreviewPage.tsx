@@ -54,6 +54,7 @@ export function ShellPreviewPage() {
         messageId: null,
         seq: null,
         system: false,
+        systemEvent: null,
         errorCode: null,
         text,
         createdAt: new Date().toISOString(),

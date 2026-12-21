@@ -8,6 +8,7 @@ const row = (text: string | null, continuesGroup = false): TimelineMessageRow =>
   messageId: null,
   seq: null,
   system: false,
+  systemEvent: null,
   errorCode: null,
   text,
   createdAt: '2026-12-16T09:30:00Z',
