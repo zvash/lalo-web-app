@@ -72,7 +72,7 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 
 - Import a feature only through its `index.ts`: `import { Timeline } from '@/features/timeline'`.
 - Feature imports go one way (TRD 6.2): `members` and `invitations` → `organizations`; chat features
-  `composer → timeline → conversations → members → organizations` and `realtime → timeline → conversations → members → organizations`. Composer and realtime never import each other. Pass a callback instead of importing backwards.
+  `groups → timeline → conversations → members → organizations`, `composer → timeline → conversations → members → organizations` and `realtime → timeline → conversations → members → organizations`. Groups, composer and realtime never import each other. Pass a callback instead of importing backwards.
 - `src/shared` never imports `src/features`, `src/app` or `src/mocks`.
 - Use the `@/` alias for anything outside the current folder group (no `../../`).
 - `model/` files are pure TypeScript (no React, no DOM, no fetch). Put logic there and unit-test it. ESLint blocks React imports and browser globals in models and their tests.
@@ -131,7 +131,7 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - **Direction.** The UI is English and left to right: `<html lang="en" dir="ltr">`, never changed at runtime
   (backend PRD Q12). Content direction comes from the text: put `dir="auto"` on every element that shows user
   content (messages, nicknames, group and organization names, previews, inputs). Each line of a message gets
-  its own direction. Wrap user content inside a UI sentence with `<bdi>`.
+  its own direction. Wrap user content inside a UI sentence with `<bdi>`. Give each name its own `<bdi>`. Use `PeopleList` for lists of names.
 - **Logical CSS only:** `ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`, `border-s`,
   `rounded-e-*`. `npm run check:rtl` fails on `ml-*`, `pr-*`, `left-*`, `text-left` and similar. Do not
   use `rtl:` or `ltr:` variants: the UI never mirrors.

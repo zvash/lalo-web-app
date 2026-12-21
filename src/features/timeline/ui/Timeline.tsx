@@ -15,6 +15,9 @@ import { pillKind, nextUnseen } from '../model/pill';
 import { TimelinePill } from './TimelinePill';
 import { usePerson, useLabelString } from '@/features/members';
 import { seqRangeOf, type SeqRange } from '../model/visible-range';
+import type { SystemEvent } from '@/shared/api';
+import { isMySystemChange } from '../model/system-message';
+import { SystemMessageText } from './SystemMessageRow';
 
 function Divider({ text, accent }: { text: string; accent?: boolean }) {
   return (
@@ -28,16 +31,29 @@ function Divider({ text, accent }: { text: string; accent?: boolean }) {
   );
 }
 
-/** Q9: the polite announcement of a new message from someone else: "New message from @ines". */
+/**
+ * Q9: the polite announcement of a new message from someone else: "New message from @ines". F6 (Q19): a SYSTEM
+ * message is announced with its own sentence ("Sara added احمد.").
+ */
 function Arrival({
   orgId,
+  meId,
   senderId,
+  systemEvent,
 }: {
   readonly orgId: string;
+  readonly meId: string;
   readonly senderId: string | null;
+  readonly systemEvent: SystemEvent | null;
 }) {
   const { t } = useTranslation();
   const name = useLabelString(usePerson(orgId, senderId ?? ''));
+  if (systemEvent !== null)
+    return (
+      <span>
+        <SystemMessageText orgId={orgId} meId={meId} event={systemEvent} />
+      </span>
+    );
   return (
     <span>
       {senderId === null ? (
@@ -64,6 +80,8 @@ const LOAD_EDGE_ROWS = 10; // TRD 8.6
 export interface TimelineProps {
   sectionRef?: RefObject<HTMLElement | null>;
   readonly orgId: string;
+  /** F6: the signed-in person, for "You" in system sentences. Empty in /dev/preview. */
+  readonly meId?: string;
   readonly rows: readonly TimelineRow[];
   readonly label: string;
   readonly formatTime: (iso: string) => string;
@@ -84,6 +102,7 @@ export interface TimelineProps {
 export function Timeline({
   sectionRef,
   orgId,
+  meId = '',
   rows,
   label,
   formatTime,
@@ -203,18 +222,22 @@ export function Timeline({
   const [announcement, setAnnouncement] = useState<{
     readonly key: string;
     readonly senderId: string | null;
+    readonly systemEvent: SystemEvent | null;
   } | null>(null);
+  const lastSystem = last?.kind === 'message' ? last.systemEvent : null;
+  const mineToAnnounce = lastIsOwn || (lastSystem !== null && isMySystemChange(lastSystem, meId));
   if (previousTail !== lastKey) {
     setPreviousTail(lastKey);
     if (
       !hasNewer &&
-      !lastIsOwn &&
+      !mineToAnnounce &&
       previousTail !== null &&
       rows.some((row) => row.key === previousTail)
     )
       setAnnouncement({
         key: lastKey ?? '',
         senderId: last?.kind === 'message' ? last.senderId : null,
+        systemEvent: lastSystem,
       });
   }
   const lastOwnKey = last?.kind === 'message' && last.isOwn ? last.key : null;
@@ -269,6 +292,7 @@ export function Timeline({
                   ) : (
                     <MessageRow
                       orgId={orgId}
+                      meId={meId}
                       row={row}
                       formatTime={formatTime}
                       highlighted={row.key === highlightKey}
@@ -283,7 +307,13 @@ export function Timeline({
       </section>
       <div aria-live="polite" className="sr-only">
         {announcement && (
-          <Arrival key={announcement.key} orgId={orgId} senderId={announcement.senderId} />
+          <Arrival
+            key={announcement.key}
+            orgId={orgId}
+            meId={meId}
+            senderId={announcement.senderId}
+            systemEvent={announcement.systemEvent}
+          />
         )}
       </div>
       {pill !== null && (

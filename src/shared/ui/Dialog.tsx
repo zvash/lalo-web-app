@@ -29,6 +29,8 @@ export function Dialog(props: DialogProps) {
   const { open, onClose, busy = false, initialFocus, fallbackFocus } = props;
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  /** F6: a control inside handled Esc itself (a combobox closed its list): the dialog stays open (G1). */
+  const escapeHandled = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
 
@@ -79,9 +81,21 @@ export function Dialog(props: DialogProps) {
       }
     }
 
+    // React handles keys at the root, after this element's own listeners: watch on window (the last stop of the
+    // bubble) whether a child called preventDefault() on Esc. Chromium then may still fire `cancel` in the same task.
+    function noteHandledEscape(event: KeyboardEvent): void {
+      if (event.key !== 'Escape' || !event.defaultPrevented) return;
+      escapeHandled.current = true;
+      setTimeout(() => {
+        escapeHandled.current = false; // a later task: the `cancel` of this key press has run by then
+      }, 0);
+    }
+
     dialog.addEventListener('keydown', wrapTab);
+    window.addEventListener('keydown', noteHandledEscape);
     return () => {
       dialog.removeEventListener('keydown', wrapTab);
+      window.removeEventListener('keydown', noteHandledEscape);
     };
   }, [open]);
   return (
@@ -91,7 +105,7 @@ export function Dialog(props: DialogProps) {
       aria-describedby={props.description === undefined ? undefined : descriptionId}
       onCancel={(event) => {
         event.preventDefault(); // React decides: the parent sets open=false
-        if (!busy) onClose();
+        if (!busy && !escapeHandled.current) onClose();
       }}
       onClose={() => {
         restoreFocus();

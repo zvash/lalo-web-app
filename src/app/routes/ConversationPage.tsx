@@ -12,6 +12,8 @@ import { usePerson, useLabelString } from '@/features/members';
 import { ConversationTimeline, parseSeqParam, timelineQuery } from '@/features/timeline';
 import type { Seq } from '@/shared/lib/seq';
 import { Composer, ComposerNote, useSendMessage } from '@/features/composer';
+import { GroupDetails } from '@/features/groups';
+import { useGroupExit } from '../conversation-exit';
 
 export function ConversationPage() {
   const { orgId = '', conversationId = '' } = useParams();
@@ -60,6 +62,9 @@ function ConversationView({
     select: hasWindow,
   }).data;
   const isDirect = detail.data?.kind === 'DIRECT';
+  const isGroup = detail.data?.kind === 'GROUP';
+  const groupName = detail.data?.name ?? '';
+  const exitGroup = useGroupExit();
   const peerLeft = isDirect && peer !== undefined && peer.status !== 'ACTIVE'; // Q10
   const { send, retry, discard } = useSendMessage(
     orgId,
@@ -86,7 +91,24 @@ function ConversationView({
   if (me === undefined) return null;
   return (
     <>
-      <ConversationHeader orgId={orgId} conversation={detail.data} headingRef={heading} />
+      <ConversationHeader
+        orgId={orgId}
+        conversation={detail.data}
+        headingRef={heading}
+        actions={
+          isGroup && detail.data !== undefined ? (
+            <GroupDetails
+              orgId={orgId}
+              meId={me.userId}
+              conversation={detail.data}
+              fallbackFocus={heading}
+              onLeft={() => {
+                void exitGroup(orgId, conversationId, 'left'); // rtl-check-ignore: a contract value
+              }}
+            />
+          ) : undefined
+        }
+      />
       {detail.isError && !isConversationGone(detail.error) && (
         <InlineError
           error={detail.error}
@@ -100,17 +122,23 @@ function ConversationView({
         conversationId={conversationId}
         meId={me.userId}
         timeZone={me.timeZone}
-        label={t('timeline.label', { name })}
+        label={
+          isGroup ? t('timeline.groupLabel', { name: groupName }) : t('timeline.label', { name })
+        }
         jumpSeq={jumpSeq}
         unreadAfterSeq={unreadAfterSeq ?? null}
         onLatest={onLatest}
         onReadableChange={setReadable}
         onSendAction={onSendAction}
       />
-      {ready && isDirect && (
+      {ready && (isDirect || isGroup) && (
         <div className="border-t border-line bg-surface p-3">
           <ComposerNote peerLeft={peerLeft} />
-          <Composer label={t('composer.label', { name })} onSend={onSend} disabled={peerLeft} />
+          <Composer
+            label={t('composer.label', { name: isGroup ? groupName : name })}
+            onSend={onSend}
+            disabled={peerLeft}
+          />
         </div>
       )}
     </>

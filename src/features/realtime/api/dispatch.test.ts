@@ -1,6 +1,11 @@
+import { QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { queryKeys, type Conversation } from '@/shared/api';
-import type { ConversationListState } from '@/features/conversations';
+import {
+  conversationQuery,
+  writeConversation,
+  type ConversationListState,
+} from '@/features/conversations';
 import type { TimelineWindow } from '@/features/timeline';
 import { isOrgEvent, parseFrame, type OrgEvent } from '../model/events';
 import {
@@ -10,7 +15,11 @@ import {
   conversationLeft,
   conversationJoined,
   conversationRead,
+  conversationUpdated,
   membershipRemoved,
+  PEER,
+  SENDER,
+  systemMessageCreated,
   messageCreated,
   messageUpdated,
   messageDeleted,
@@ -231,12 +240,158 @@ describe('dispatcher (TRD 7.8.6)', () => {
     expect(s.leaveConversation).toHaveBeenCalledOnce();
   });
 
+  it('GRP-08: a late first page cannot restore a group after departure', async () => {
+    const s = setup(8);
+    let release!: (response: Response) => void;
+    s.fetch.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const shown = s.show();
+    await vi.waitFor(() => {
+      expect(s.fetch).toHaveBeenCalledTimes(2);
+    });
+    s.dispatch(event(conversationLeft()));
+    expect(s.leaveConversation).toHaveBeenCalledOnce();
+    release(Response.json({ items: [{ ...conversation(8), kind: 'GROUP' }], nextCursor: null }));
+    await shown;
+    expect(s.list()?.items).toEqual([]);
+    expect(s.leaveConversation).toHaveBeenCalledOnce();
+  });
+
+  it('GRP-08: a background page and a delayed write cannot restore a departed group', async () => {
+    const s = setup(8);
+    await s.show();
+    const key = queryKeys.conversations(ORG);
+    const group = conversation(8, { kind: 'GROUP' });
+    const peer = conversation(8, { id: PEER });
+    let release!: (response: Response) => void;
+    s.fetch.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const refresh = s.client.refetchQueries({ queryKey: key });
+    await vi.waitFor(() => {
+      expect(release).toBeDefined();
+    });
+    s.dispatch(event(conversationLeft()));
+    s.client.setQueryData(key, { ...s.list(), items: [] });
+    release(Response.json({ items: [group, peer], nextCursor: null }));
+    await refresh;
+    expect(s.list()?.items.map((c) => c.id)).toEqual([PEER]);
+    writeConversation(s.client, ORG, group);
+    expect(s.client.getQueryData(queryKeys.conversation(ORG, CONVERSATION))).toBeUndefined();
+    expect(s.list()?.items.map((c) => c.id)).toEqual([PEER]);
+  });
+
+  it('GRP-11: a page from before departure preserves a newer admission and its name', async () => {
+    const s = setup(8);
+    await s.show();
+    const key = queryKeys.conversations(ORG);
+    s.dispatch(event(conversationLeft()));
+    s.client.setQueryData(key, { ...s.list(), items: [] });
+    const admitted = conversation(10, { kind: 'GROUP', name: 'New' });
+    writeConversation(s.client, ORG, admitted);
+    s.fetch.mockResolvedValueOnce(
+      Response.json({ items: [conversation(8, { kind: 'GROUP', name: 'Old' })], nextCursor: null }),
+    );
+    await s.client.refetchQueries({ queryKey: key });
+    expect(s.list()?.items).toEqual([admitted]);
+  });
+
+  it('GRP-11: a delayed first departure cannot undo a newer REST admission', async () => {
+    const s = setup(10);
+    await s.show();
+    writeConversation(s.client, ORG, conversation(10, { kind: 'GROUP' }));
+    s.dispatch(event(conversationLeft()));
+    expect(s.leaveConversation).not.toHaveBeenCalled();
+  });
+
+  it('GRP-11: a join survives a pending refresh that omits the group', async () => {
+    const s = setup(8);
+    await s.show();
+    const key = queryKeys.conversations(ORG);
+    s.client.setQueryData(key, { ...s.list(), items: [] });
+    let release!: (response: Response) => void;
+    s.fetch.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const refresh = s.client.refetchQueries({ queryKey: key });
+    await vi.waitFor(() => {
+      expect(release).toBeDefined();
+    });
+    s.dispatch(event(conversationJoined()));
+    await Promise.resolve();
+    expect(s.client.isFetching()).toBe(1);
+    release(Response.json({ items: [], nextCursor: null }));
+    await refresh;
+    await vi.waitFor(() => {
+      expect(s.list()?.items[0]?.lastSeq).toBe(8);
+    });
+  });
+
+  it('GRP-11: a join waits for navigation and cache removal to finish', async () => {
+    const s = setup(8);
+    await s.show();
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    s.leaveConversation.mockReturnValue(pending);
+    s.dispatch(event(conversationLeft()));
+    const join = event(conversationJoined());
+    if (join.type !== 'conversation.joined') throw new Error('fixture');
+    s.messages.push(msg(9), msg(10));
+    s.dispatch({ ...join, data: { ...join.data, seq: 10 } });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(s.client.isFetching()).toBe(0);
+    s.client.setQueryData(queryKeys.conversations(ORG), { ...s.list(), items: [] });
+    finish();
+    await vi.waitFor(() => {
+      expect(s.list()?.items[0]?.lastSeq).toBe(10);
+    });
+  });
+
+  it('GRP-13: an update replaces a detail read that predates the change', async () => {
+    const s = setup(8);
+    await s.show();
+    let release!: (response: Response) => void;
+    s.fetch.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const initial = s.client
+      .query(conversationQuery(s.api, ORG, CONVERSATION))
+      .catch(() => undefined);
+    await vi.waitFor(() => {
+      expect(release).toBeDefined();
+    });
+    s.messages.push(msg(9));
+    s.dispatch(event(conversationUpdated(4)));
+    await vi.waitFor(() => {
+      expect(s.list()?.items[0]?.lastSeq).toBe(9);
+    });
+    release(Response.json(conversation(8, { memberCount: 4 })));
+    await initial;
+    expect(s.list()?.items[0]?.memberCount).toBe(2);
+  });
+
   it('Q1: conversation.left removes the group and drops its late frames', async () => {
     const s = setup(40);
     await s.show();
     s.dispatch(event(conversationLeft('removed')));
     s.dispatch(push(41));
-    expect(s.leaveConversation).toHaveBeenCalledWith(ORG, CONVERSATION);
+    expect(s.leaveConversation).toHaveBeenCalledWith(ORG, CONVERSATION, 'removed'); // F6: the reason names the notice (Q18)
     await vi.waitFor(() => {
       expect(s.client.isFetching()).toBe(0);
     });
@@ -297,5 +452,76 @@ describe('dispatcher (TRD 7.8.6)', () => {
     expect(
       s.fetch.mock.calls.filter(([r]) => new URL(r.url).pathname.endsWith('/conversations')),
     ).toHaveLength(2);
+  });
+});
+
+describe('F6 group events (TRD 7.8.6)', () => {
+  const membersKey = queryKeys.groupMembers(ORG, CONVERSATION);
+  const stale = (s: ReturnType<typeof setup>) => s.client.getQueryState(membersKey)?.isInvalidated;
+
+  it('GRP-13: open details discard a pending member page on a newer change', async () => {
+    const s = setup(40);
+    await s.show();
+    let release!: (value: number) => void;
+    const read = vi
+      .fn(() => Promise.resolve(4))
+      .mockImplementationOnce(
+        () =>
+          new Promise<number>((resolve) => {
+            release = resolve;
+          }),
+      );
+    const stop = new QueryObserver(s.client, { queryKey: membersKey, queryFn: read }).subscribe(
+      () => undefined,
+    );
+    s.dispatch(event(conversationUpdated(4)));
+    await vi.waitFor(() => {
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+    release(3);
+    await vi.waitFor(() => {
+      expect(s.client.isFetching()).toBe(0);
+    });
+    expect(s.client.getQueryData(membersKey)).toBe(4);
+    stop();
+  });
+
+  it('GRP-13: conversation.updated marks the member list stale and reloads the summary', async () => {
+    const s = setup(40);
+    await s.show();
+    s.client.setQueryData(membersKey, { pages: [], pageParams: [] });
+    s.dispatch(event(conversationUpdated(4)));
+    await vi.waitFor(() => {
+      expect(s.requests.some((u) => u.pathname.endsWith(`/conversations/${CONVERSATION}`))).toBe(
+        true,
+      );
+    });
+    expect(stale(s)).toBe(true);
+  });
+
+  it('GRP-12: a membership SYSTEM message marks members stale and reads its names once', async () => {
+    const s = setup(40);
+    await s.show();
+    s.client.setQueryData(membersKey, { pages: [], pageParams: [] });
+    s.messages.push(msg(41, { kind: 'SYSTEM', senderId: null, text: null }));
+    s.dispatch(
+      event(
+        systemMessageCreated(41, {
+          type: 'membersAdded',
+          actorId: SENDER,
+          userIds: [PEER],
+          name: null,
+        }),
+      ),
+    );
+    await vi.waitFor(() => {
+      expect(s.timeline()?.messages.at(-1)?.seq).toBe(41);
+    });
+    await vi.waitFor(() => {
+      expect(s.client.isFetching() + s.client.isMutating()).toBe(0);
+    });
+    expect(stale(s)).toBe(true);
+    const reads = s.historyRequests().map((u) => u.search);
+    expect(reads).toEqual(['?limit=1&beforeSeq=42&afterSeq=40']); // one message, with its people
   });
 });

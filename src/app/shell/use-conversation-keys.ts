@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { useEffect } from 'react';
 import { queryKeys } from '@/shared/api';
-import { type ConversationListState, neighbour } from '@/features/conversations';
+import { type ConversationListState, neighbour, sidebarOrder } from '@/features/conversations';
 
 export function useConversationKeys(orgId: string): void {
   const client = useQueryClient();
@@ -16,7 +16,7 @@ export function useConversationKeys(orgId: string): void {
       )
         return;
       const state = client.getQueryData<ConversationListState>(queryKeys.conversations(orgId));
-      const ids = (state?.items ?? []).filter((c) => c.kind === 'DIRECT').map((c) => c.id); // the sidebar order (Q1)
+      const ids = sidebarOrder(state?.items ?? []); // the sidebar order: groups, then DMs (F6 Q15)
       const current =
         /^\/o\/[^/]+\/c\/([^/?#]+)/.exec(window.location.pathname)?.[1]?.toLowerCase() ?? null;
       const next = neighbour(ids, current, event.key === 'ArrowUp' ? -1 : 1);

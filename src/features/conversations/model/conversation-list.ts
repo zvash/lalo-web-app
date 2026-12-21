@@ -166,8 +166,11 @@ export function conversationAfterMessage(
 ): Conversation {
   const isNewest = message.seq >= item.lastSeq;
   const lastSeq = maxSeq(item.lastSeq, message.seq);
-  const lastReadSeq =
-    message.senderId === meId ? maxSeq(item.lastReadSeq, message.seq) : item.lastReadSeq;
+  // My own message is read. F6 (Q12): so is a SYSTEM message about MY change (I added, removed, renamed, created):
+  // the server advances the actor's read position in the same transaction and sends no conversation.read for it
+  // (backend TRD 8.5–8.7). A change without an actor (creatorChanged) stays unread for everyone (GRP-12).
+  const mine = message.senderId === meId || (meId !== '' && message.system?.actorId === meId);
+  const lastReadSeq = mine ? maxSeq(item.lastReadSeq, message.seq) : item.lastReadSeq;
   const replacesPreview =
     isNewest && (item.lastMessage?.id !== message.id || message.version > item.lastMessage.version);
   const next: Conversation = {

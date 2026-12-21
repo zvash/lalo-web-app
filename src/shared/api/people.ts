@@ -1,5 +1,5 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
-import type { Member } from './models';
+import type { GroupMember, Member } from './models';
 import { queryKeys } from './query-keys';
 
 /** How a person appears inside one organization (TRD 8.11). Never profile names. */
@@ -72,4 +72,14 @@ export function personOfMember(member: Member): PersonName {
   const status =
     member.details === undefined || member.details.status === 'ACTIVE' ? 'ACTIVE' : 'REMOVED';
   return { userId: member.userId, username: member.username, nickname: member.nickname, status };
+}
+
+/** F6: a group member row as a person (backend TRD 9.2: REMOVED with null names for a pending organization exit). */
+export function personOfGroupMember(member: GroupMember): PersonName {
+  return {
+    userId: member.userId,
+    username: member.username,
+    nickname: member.nickname,
+    status: member.status,
+  };
 }

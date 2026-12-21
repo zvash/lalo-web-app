@@ -22,7 +22,7 @@ import { NotificationArea } from '@/shared/ui';
 import { initI18n } from '@/shared/i18n';
 import {
   createConversationExit,
-  leaveConversation,
+  exitGroup,
   type ConversationExitDeps,
 } from './app/conversation-exit';
 import { createRealtimeHandle } from '@/app/realtime/realtime-handle';
@@ -99,12 +99,8 @@ async function start(): Promise<void> {
       leaveOrganization: (orgId, reason) => {
         void exit(orgId, reason === 'left' ? 'LEFT' : 'NOT_A_MEMBER'); // ID-11, Q6. rtl-check-ignore: a contract value
       },
-      leaveConversation: (orgId, conversationId) => {
-        void leaveConversation(conversationDeps, orgId, conversationId, {
-          kind: 'info',
-          key: 'conversations.left',
-        }); // Q1
-      },
+      leaveConversation: (orgId, conversationId, reason) =>
+        exitGroup(conversationDeps, orgId, conversationId, reason),
       endSession: () => {
         auth.endSession('revoked'); // ID-12 and close 4001 (TRD 7.2.5)
       },
@@ -137,6 +133,9 @@ async function start(): Promise<void> {
       <RootErrorBoundary>
         <AppProviders
           exit={exit}
+          exitGroup={(orgId, conversationId, reason) =>
+            exitGroup(conversationDeps, orgId, conversationId, reason)
+          }
           realtime={realtime}
           config={config}
           queryClient={queryClient}

@@ -68,3 +68,27 @@ export const membershipRemoved = (orgId: string, reason: string | null) =>
   org('membership.removed', orgId, { reason });
 /** The same frame again (a repeat after a listener retry, backend TRD 10.4). */
 export const again = (frame: Frame): Frame => structuredClone(frame);
+
+// F6: group frames (contracts/realtime/schemas, backend TRD 10.2–10.3)
+export const conversationJoined = (
+  orgId: string,
+  conversationId: string,
+  group: { name: string; creatorId: string; memberCount: number; seq: number },
+) =>
+  org('conversation.joined', orgId, {
+    conversationId,
+    kind: 'GROUP',
+    ...group,
+    joinedAt: now(),
+  });
+export const conversationLeft = (
+  orgId: string,
+  conversationId: string,
+  reason: 'left' | 'removed' | 'leftOrganization', // rtl-check-ignore: contract values
+  seq: number,
+) => org('conversation.left', orgId, { conversationId, reason, seq });
+export const conversationUpdated = (
+  orgId: string,
+  conversationId: string,
+  group: { name: string; creatorId: string | null; memberCount: number; seq: number },
+) => org('conversation.updated', orgId, { conversationId, ...group });

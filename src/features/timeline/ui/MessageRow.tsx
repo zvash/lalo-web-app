@@ -7,9 +7,12 @@ import { usePerson, MemberName, initialSource, memberLabel } from '@/features/me
 import { canRetrySend } from '../model/pending';
 import { errorKeyOfCode } from '@/shared/i18n';
 import { MessageActions } from './MessageActions';
+import { SystemMessageRow } from './SystemMessageRow';
 
 export interface MessageRowProps {
   readonly orgId: string;
+  /** F6: system sentences say "You" for the signed-in person (a primitive prop, TRD 8.7). */
+  readonly meId: string;
   readonly row: TimelineMessageRow;
   readonly formatTime: (iso: string) => string;
   readonly highlighted: boolean; // a primitive, not the highlight state (E3)
@@ -19,6 +22,7 @@ export interface MessageRowProps {
 /** One message. memo: it renders again only when its own props change (TRD 8.7). */
 export const MessageRow = memo(function MessageRow({
   orgId,
+  meId,
   row,
   formatTime,
   highlighted,
@@ -28,7 +32,13 @@ export const MessageRow = memo(function MessageRow({
   // TRD 8.11: the newest name of the sender; a select on ONE person, so a new nickname re-renders only these rows.
   const person = usePerson(orgId, row.senderId ?? '');
   if (row.system)
-    return <p className="px-4 py-1 text-sm text-ink-muted">{t('timeline.systemChange')}</p>;
+    return row.systemEvent === null ? (
+      <p className="px-4 py-1 text-center text-sm text-ink-muted">{t('system.unknown')}</p>
+    ) : (
+      <RenderProbe id={`message:${row.key}`}>
+        <SystemMessageRow orgId={orgId} meId={meId} event={row.systemEvent} />
+      </RenderProbe>
+    );
   const label = person === undefined ? null : memberLabel(person);
   return (
     <RenderProbe id={`message:${row.key}`}>

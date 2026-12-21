@@ -4,8 +4,8 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.6.1 (draft for review) |
-| Date | 21 December 2026 |
+| Version | 0.7.1 (draft for review) |
+| Date | 22 December 2026 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
 | Owner | Tech lead (Siavash) until a front-end lead is hired |
@@ -72,7 +72,7 @@ The web app follows the backend. On 21 December 2026 the backend has:
 | 6–10 | Profile, authorization, organizations, invitations, isolation | Done locally | F1–F3 can use the real API now |
 | 11–12 | DMs over REST, list, read state, edit, delete | Done locally | F4 can use the real API now |
 | 13 | Real-time delivery | Done locally (16 December 2026) | F5 **Done** (branch `mf5/agent`, 2026-12-21) |
-| 14–15 | Groups and group events | Done locally (19 December 2026) | F6 can use the real API after a contract sync |
+| 14–15 | Groups and group events | Done locally (19 December 2026) | F6 **Done** (branch `mf6/agent`, 2026-12-22) |
 | CO1 | English-only interface and membership names: `username` and `nickname` per membership, organization responses without profile names (backend TRD 0.3.26) | Done locally (19 December 2026) | F3 PR 00 synced this contract. The app shows usernames and nicknames (8.11) |
 | CO2 | Contract updates for BC-09 through BC-12 (backend TRD 0.3.28) | Done locally (20 December 2026) | Synced OpenAPI from `co2/pr03` and regenerated the web app’s API types. |
 | 16–17 | Search | Not started | F8 waits for the response shape (FQ-09) |
@@ -237,10 +237,10 @@ lalo-web-app/
       members/                  F3: member list, roles, remove, leave
       invitations/              F3: manage invitations, /invite flow
       conversations/            F4: conversation list model, DM open, read state
-      timeline/                 F4: timeline window model, virtualized Timeline UI
+      timeline/                 F4: timeline window model, virtualized Timeline UI and F6 system rows
       composer/                 F4/F7: Lexical composer, send pipeline
       realtime/                 F5: transport/, model/, api/, ui/. app/realtime/ loads it on first start
-      groups/                   F6: create, members, add/remove/leave/rename, system messages
+      groups/                   F6: create, members, add/remove/leave/rename
       search/                   F8
       admin/                    F9: audit log, account deletion, data export
     shared/
@@ -271,7 +271,7 @@ lalo-web-app/
 | Only `shared/lib/storage.ts` touches Web Storage | Storage inventory stays complete (10.7) | `no-restricted-globals` / `-properties` |
 | Only `shared/content/SafeHtml.tsx` writes HTML | One audited XSS sink (10.6) | `no-restricted-syntax` |
 | Feature imports go one way: `members` and `invitations` may import `organizations` (`can()`, `orgQuery`), never the reverse. Code that several features need for the cache (the people entry, the page helper) lives in `shared/api` (F3 Q8) | No cycles between features | Review; import through `index.ts` only (first row) |
-| Chat features import one way (F4 Q20, F5 Q13): composer and realtime are independent. Both follow `composer or realtime → timeline → conversations → members → organizations`. The member list gets the "Message" action as a callback from its page. `prepareMessageText` lives in `shared/lib` | No cycles; each cache writer has one owner | Review; import through `index.ts` only (first row) |
+| Chat features import one way (F4 Q20, F5 Q13): groups, composer and realtime never import one another. Only app imports groups and supplies groupAction and actions slots (F6 Q1). Each follows `groups, composer or realtime → timeline → conversations → members → organizations`. The member list gets the "Message" action as a callback from its page. `prepareMessageText` lives in `shared/lib` | No cycles; each cache writer has one owner | Review; import through `index.ts` only (first row) |
 
 ### 6.3 Anatomy of a feature
 
@@ -456,6 +456,11 @@ this decision (FQ-06)**.
 | F3: POST `/v1/orgs/{orgId}/leave` | Never | Not idempotent: a repeat after a lost success gives `403 NOT_A_MEMBER`, which the access-loss handler turns into the picker. |
 | POST with `Idempotency-Key` | Same as PATCH plus `409 IDEMPOTENCY_KEY_IN_USE`. Wait at least `Retry-After`. Never retry 429 automatically. | Use one key per action. Manual retries reuse it for the same body. A changed body gets a new key. |
 | PATCH message (edit), DELETE message, PUT read | Network error, 5xx: up to 3 | naturally idempotent (backend TRD 8.3) |
+| `POST /groups`, `POST /{id}/members` | network, 408, 5xx, `409 IDEMPOTENCY_KEY_IN_USE` (≥ `Retry-After`), up to 3 | one key per action; never 429 automatically |
+| `DELETE /{id}/members/{userId}` | network, 408, 5xx, up to 3 | `404 NOT_A_GROUP_MEMBER` means "already removed" |
+| `POST /{id}/leave` | never | a manual retry that gets `404 CONVERSATION_NOT_FOUND` means "already left" |
+| `PATCH /{id}` (rename) | network, 408, 5xx, up to 3 | the same name twice is a no-op |
+| `GET /{id}/members` | the GET rule | — |
 | POST DM open (`/direct`) | Network error, 5xx: up to 3 | get-or-create, safe to repeat |
 | POST realtime ticket | Never by the API layer | the RealtimeClient decides (7.8) |
 | Any 4xx except 408/409-in-use/429 | Never | show the error |
@@ -478,7 +483,7 @@ an organization in one call (membership loss, 7.9).
 | `['org', orgId, 'conversations']` | **conversation list state** (7.5), both kinds (F4 Q1) | ∞ (kept fresh by events) | REST page 1 (the `queryFn` reconciles into the cached state); "Show more"; every conversation response (DM open, detail, `PUT /read`); send, edit and delete answers; reducers |
 | `['org', orgId, 'conversation', id]` | conversation detail | 30 s | REST; reducers |
 | `['org', orgId, 'conversation', id, 'timeline']` | **timeline window** (7.6) | ∞; `gcTime` ∞, at most 20 entries (LRU, below); `refetchOnMount: 'always'` (F4 Q3, Q8) | REST newest page (the `queryFn` merges it into a cached window); history operations; send pipeline; edit and delete; gap fill |
-| `['org', orgId, 'conversation', id, 'members']` | group members (F6) | 30 s | REST; group events |
+| `['org', orgId, 'conversation', id, 'members']` | group members (F6) | 30 s | REST pages of 100 in server order (F6 Q21). Changes and group events invalidate the list and active views reload |
 | `['org', orgId, 'search', 'members', q]` | member search (F8) | 30 s | REST |
 | `['org', orgId, 'search', 'messages', params]` | message search (F8) | 0 | REST |
 | `['org', orgId, 'audit-log']` | audit pages (F9) | 30 s | REST |
@@ -499,6 +504,10 @@ an organization in one call (membership loss, 7.9).
   subscriber keeps at most 20 timeline entries. It removes the least recently used one that no screen uses and that
   holds no pending or failed send (F4 Q8). At most 600 messages per timeline window (trim the side far from the
   reader). No persistence to disk in Phase 1 (privacy, simplicity).
+- **F6 Q10.** Mutation keys (group actions): `['org', o, 'conversations', 'group']` (create); `['org', o, 'conversation', id, 'members',
+'add' | 'remove']`; `['org', o, 'conversation', id, 'rename']`; `['org', o, 'groups', 'leave']`. The three keys with the
+conversation at index 3 make a `404 CONVERSATION_NOT_FOUND` run the conversation exit (TRD 7.9). Leave's key does not,
+on purpose (Q10). A repeated leave after a lost response treats a missing conversation as a successful exit.
 - **F4 mutation keys and scopes.** `['org', orgId, 'conversations', 'more' | 'direct']`;
   `['org', orgId, 'conversation', id, 'history' | 'send' | 'edit' | 'delete' | 'read']`. Every conversation key has
   the conversation ID at index 3, so the conversation exit (7.9) finds it. Scopes: `conversations:<orgId>` ("Show
@@ -547,8 +556,8 @@ Pages are live (backend TRD 9.2): a new message can move a conversation above th
 merge is by `id` and reconcile always starts from page 1.
 
 The sort compares `lastMessageAt` as text with the fraction padded to nine digits, because the backend sends
-microseconds and `Date.parse` keeps only milliseconds; equal times fall back to `id DESC`. The entry holds both kinds;
-in F4 the sidebar shows only `DIRECT` items, and F6 adds the groups section (F4 Q1). The sidebar item shows the peer by
+microseconds and `Date.parse` keeps only milliseconds. Equal times fall back to `id DESC`. The entry holds both kinds.
+Groups come before Direct messages. Sort each section separately, use one Show more button and follow that order with Alt+↑/↓. My own SYSTEM change advances my read position. Use a short preview per SYSTEM type without names. Show other messages without a sender prefix (F6 Q12, Q15, Q16, Q24). The sidebar item shows the peer by
 TRD 8.11, a one-line plain-text preview ("You:" before my own message, "(edited)", "This message was deleted.", "No
 messages yet") and an unread badge ("99+" above 99) (F4 Q22).
 
@@ -810,12 +819,25 @@ page every 30 s. Skip offline and stop when live. Leave /me to reconciliation.
 | `membership.removed` | left uses LEFT, otherwise NOT_A_MEMBER. Ignore repeats and late frames outside my memberships (7.9) |
 | `session.revoked` | same revoked session end as 4001 (7.2.5) |
 | `server.shutdown` | remember `reconnectAfterMs` for the coming 1012 |
-| `conversation.joined/left/updated`, SYSTEM `message.created` (F5, backend 15) | upsert / remove / update the conversation; system rows in the timeline |
+| `conversation.joined` | Read the summary and update list and detail. |
+| `conversation.updated` | Refresh listed groups over REST and invalidate members (F6 Q17). |
+| `conversation.left` | Exit with the reason (7.9). |
+| SYSTEM `message.created` | Apply the message, invalidate members for membership changes and repair missing names on screen with one history read of limit 1 (F6 Q3). Keep the event queue free during member refresh. |
 | Unknown `type` | ignore (log the type name at debug level only) |
 
 A newer group join can restore updates after a departure once REST confirms access.
 If the join was missed, a group restored by REST with a last sequence above the departure also
-confirms access. Ignore delayed departures through that sequence. Wait for an in-flight first list load before applying a change. History refreshes use the existing history mutation key so the exits in 7.9 apply.
+confirms access. Ignore delayed departures through that sequence. Wait for an in-flight first list load before applying a change, except for departure.
+Start the exit immediately. Overlapping exits share navigation, cache removal and one notice.
+Queue the next admission behind cleanup for that group and any sidebar refresh already in progress. A change that needs a fresh summary
+cancels the older detail read first. Canceled reads must not write names or list items.
+
+Keep the highest departure sequence per organization and group in memory for the query client.
+Before the event arrives, a local leave or missing group uses the highest cached sequence as a lower bound.
+Reject sidebar rows and mutation summaries at or below that bound, including on refresh and “Show more”.
+Preserve an already restored row when an older copy arrives. Only ordering information lives outside the cache.
+
+History refreshes use the existing history mutation key so the exits in 7.9 apply.
 
 For an edit or delete missing within or above an active live window, fill through that sequence via REST. When an edit or deletion is ahead of the cached list preview, fetch the conversation summary
 before processing the next create. Prefer a newer message already repaired by history over a late create.
@@ -826,12 +848,14 @@ Vitest, and parse the same frames with the zod/mini schemas, so both stay in ste
 
 ### 7.9 Access loss and error codes
 
+F6 Q7. Map indexed errors against the submitted IDs. Reload active members after NOT_ACTIVE_MEMBERS. Respect creator-only actions even for organization admins.
+
 | Signal | Action |
 | --- | --- |
 | `membership.removed` event, `403 NOT_A_MEMBER`, `404 ORGANIZATION_NOT_FOUND`, `organizationIds` without the org | Both cache callbacks (`QueryCache` and `MutationCache` onError) call `app/access-loss.ts`. F5 events use it too. Read the name. If this organization is open, replace the current route with `/orgs`. Cancel and remove `['org', orgId]`, forget its saved ID, invalidate `['me']` and `['orgs']`, then notify (ID-11). Show "You are no longer a member of {org}." for lost membership, "{org} is not available any more." for a missing organization or "We could not find this organization." without a name. |
 | `204` on `POST /v1/orgs/{orgId}/leave` (ORG-10) | The same organization exit, `exit(orgId, 'LEFT')`, with the notice "You left {org}." Features reach it through a small app context; they never repeat the steps (F3 Q16). |
 | `403 FORBIDDEN` on an F3 write | Show the code's text. Reload my role: invalidate the organization detail (`exact`). Member writes also invalidate `['me']` and every member list, because details may appear or go. `can()` hides controls only as a hint; the server decides (F3, D6). |
-| `404 CONVERSATION_NOT_FOUND`, `conversation.left` | `app/conversation-exit.ts` (F4 Q17), called by the same `QueryCache`/`MutationCache` `onError` as access loss, with the request key (conversation keys carry the ID at index 3); F5 calls it for `conversation.left` with “You are no longer in this conversation.” If that conversation is open, replace-navigate to `/o/:orgId`; cancel and remove `['org', orgId, 'conversation', id]`; remove it from the list; notify "We could not find this conversation." (GRP-08) |
+| `404 CONVERSATION_NOT_FOUND`, `conversation.left` | `app/conversation-exit.ts` (F4 Q17), called by the same `QueryCache`/`MutationCache` `onError` as access loss, with the request key (conversation keys carry the ID at index 3); F6 Q18 uses the cached group name once with “You left”, “You were removed from” or “You are no longer in” according to reason. If that conversation is open, replace-navigate to `/o/:orgId`; cancel and remove `['org', orgId, 'conversation', id]`; remove it from the list; on a missing conversation notify "We could not find this conversation." (GRP-08) |
 | `403 EMAIL_NOT_VERIFIED` | "Verify your email address first." screen with a link to the Keycloak account page |
 | `409 PROFILE_EMAIL_CONFLICT` | "We could not set up your profile. Contact support." |
 | Unexpected `404 NOT_FOUND` on `GET /v1/me` | Show the route error with `traceId`. This operation has no documented 404 response (BC-09). |
@@ -859,6 +883,8 @@ English month names even in a browser set to another language. Relative times ("
 
 ### 8.1 Screens and routes
 
+F6 Q13, Q20, Q23. Use the existing conversation route. New group (+) in Groups opens a dialog. Open the group on success with a labelled timeline and composer. Details and action dialogs are siblings.
+
 URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must keep working.
 
 | Route | Screen | Milestone |
@@ -880,21 +906,11 @@ URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must ke
 
 ### 8.2 Layout
 
-```text
-┌────────────┬──────────────────────────────────────────┬──────────────┐
-│ Org switch │ Conversation header (name, members, ...) │ Details      │
-│ Search     ├──────────────────────────────────────────┤ panel        │
-│ Groups     │ Timeline (virtualized)                    │ (members,    │
-│ DMs        │                                          │  group info) │
-│ ...        ├──────────────────────────────────────────┤ ≥ 1280 px    │
-│ Me, status │ Composer                                  │              │
-└────────────┴──────────────────────────────────────────┴──────────────┘
-   sidebar           main                                     optional
-```
+Sidebar and main pane. The group name is an h1 with dir="auto". The member count button opens Group details at every width (F6 Q13, Q14).
 
 - The UI is left to right (`<html dir="ltr">`): the sidebar is on the left. Layout uses logical utilities
   anyway (8.3), so a later right-to-left UI needs no layout rewrite.
-- **< 768 px:** show the sidebar at `/o/:orgId`. Child pages show only the main pane with a Back arrow that always points left. **≥ 768 px:** sidebar + main. **≥ 1280 px:** optional details panel.
+- **< 768 px:** show the sidebar at `/o/:orgId`. Child pages show only the main pane with a Back arrow that always points left. **≥ 768 px:** sidebar + main.
 - Use `h-dvh` (dynamic viewport height) so the composer stays above the phone keyboard.
 - Connection status shows as a thin banner above both organization panes (`role="status"`). Allow 3 s for connection, show offline and 4003 immediately and show polling after 30 s (F5 plan 4.7).
 
@@ -920,6 +936,8 @@ URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must ke
   `app.css` only.
 
 ### 8.4 Direction model
+
+F6 Q2. Use the approved English templates in plan 4.7 and `en.json`. Use Trans and PeopleList with Intl.ListFormat and one bdi per name. Show four names at most, then switch to three and a count of the others.
 
 | Level | Source | Implementation |
 | --- | --- | --- |
@@ -991,6 +1009,8 @@ flowchart LR
 
 ### 8.6 Timeline virtualization (FE-ADR-003)
 
+F6 Q19. At the live end announce the system sentence for another person’s action. Stay silent for my own changes.
+
 | Concern | Rule |
 | --- | --- |
 | Library | `useVirtualizer` from `@tanstack/react-virtual` 3.15 |
@@ -1031,6 +1051,10 @@ flowchart LR
 
 ### 8.8 Accessibility (WCAG 2.2 AA)
 
+F6 Q4–Q6, Q8–Q9, Q11, Q24. Filter loaded active member pages by username and visible nickname, with Load more. Sort by label ignoring @. Announce selection count and limit. Arrows skip disabled options, Enter toggles, Backspace in an empty box removes the last choice and Tab closes the list. Esc closes the list first, then clears text, then closes the dialog. Respect a handled Esc.
+
+Check the normalized name on submit (1–80 code points, no maxlength). Assume 100 members including the creator, 99 others on create and 50 per add. The server decides capacity. Creation shows a history note. Every add requires a separate warning naming the people, using accent tokens. Only Add and share history sends. Show indexed refusals on chips and split mixed results into added and existing members. Show a count for simple success. Explain creator handover without predicting a name or explain closure for the last member. Unchanged rename closes without sending. Notify after add, remove and rename, with info on exit.
+
 - Landmarks: `nav` (conversations), `main`, labelled `section` for the timeline, `header` per pane.
   "Skip to main content" link.
 - Every control is a real `button`, `a` or form element with an accessible name. Icon buttons have
@@ -1064,6 +1088,8 @@ the message text, names, emails, tokens or full URLs (10.8).
 
 ### 8.10 Internationalization (FE-ADR-014)
 
+F6 Q24. Notification values accept numbers so count selects the right plural.
+
 - `i18next` + `react-i18next`, resources bundled (no network loading), typed keys
   (`CustomTypeOptions`), so a wrong key is a compile error.
 - Phase 1 has one UI language: **English** (simple English, NFR-15; backend PRD Q12). There is no language
@@ -1078,6 +1104,8 @@ the message text, names, emails, tokens or full URLs (10.8).
   missing key at compile time.
 
 ### 8.11 People's names inside an organization (ORG-17–ORG-19, from F3)
+
+F6 Q2, Q3. In sentences use You/you for me, someone until known, a removed member for former members and a deleted user for deleted accounts. Capitalize at sentence start. Isolate nicknames with auto direction and handles with ltr.
 
 Backend change order 1 gives every membership a `username` and a nullable `nickname`. Organization responses then
 carry these instead of the profile names (backend TRD 9.2). F3 syncs the contract and applies these rules.
@@ -1168,6 +1196,8 @@ Rules that a tool enforces do not depend on an agent's memory.
 | `npm run test:integration` (F1) | Production build with `vite preview --port 3000` or reuse the server on port 3000. One worker, one project. Setup checks the backend, Keycloak and the BC-01 web origin, and from F3 Mailpit (`LALO_MAILPIT_URL`, default `http://localhost:8025`). From F3 a test may write data (F3 Q19): it uses a unique address per run, removes what the API lets it remove and deletes its mail. Keycloak accounts and accepted invitations stay until `make reset`. | before a milestone is done |
 
 ### 9.5 Test strategy: verify behavior, not pixels
+
+F6 Q22. The three-context integration test creates a unique group and leaves it with two members. Keep the seeded group intact.
 
 | Layer | Tool | What | Example |
 | --- | --- | --- | --- |
@@ -1445,6 +1475,7 @@ backend (development guide v2).
 | BC-11 | Done in CO2 PR 1. OpenAPI lists `404 MEMBER_NOT_FOUND` and `409 LAST_OWNER` for both `PATCH` and `DELETE` on `/v1/orgs/{orgId}/members/{userId}`. It also lists `409 CANNOT_REMOVE_SELF` for `DELETE` and `409 LAST_OWNER` for `POST /v1/orgs/{orgId}/leave`. | Backend contract | F3 | The app can explain why a role change, removal or leave request failed (F3 Q1). |
 | BC-12 | Done in CO2 PR 3. Every OpenAPI `nickname` description follows backend TRD 0.3.28 §9.2 and PRD 0.4.1. Apps reject nonempty nicknames with fewer than two visible characters and show `@username` when a nickname is missing or too short (§8.11). | Backend docs and contract | F3 | Web and mobile apps must show the same name (F3 Q6). |
 | BC-13 | Allow any string for system.type in message.created.json | Backend contract | F5 Q15 | Match REST |
+| BC-15 | OpenAPI should reference ValidationProblem with errors for 422 NOT_ACTIVE_MEMBERS on create and add and 403 REMOVED_BY_CREATOR on add | Backend contract | F6 Q7 | Backend TRD 9.4 specifies indexed errors missing from the schemas. |
 | BC-14 | Remove additionalProperties: false for SYSTEM in that schema | Backend contract | F5 Q15 | Allow new fields |
 
 ---
@@ -1477,7 +1508,7 @@ backend (development guide v2).
 | FQ-07 | Where do client error reports and privacy-safe product events go (OTel Collector OTLP/HTTP or a backend route)? | Platform, product | W3 |
 | FQ-08 | Browser support matrix (FQA-11): confirm "last 2 versions + Firefox ESR + Samsung Internet" | Product | F10 |
 | FQ-09 | Message search snippet format (BC-05) | Backend | F8 |
-| FQ-10 | Product copy for the group history warning (GRP-06) and system messages, in English | Product, design | F6 |
+| FQ-10 | Answered in the F6 plan, Q2 (copy in TRD 8.4 and `en.json`) | Product, design | F6 |
 | FQ-11 | Draft persistence across reloads (Phase 2?) and its privacy rule | Product | F7 |
 | FQ-12 | Production domain names (app, API, auth) on one registrable domain | Platform | W2 |
 | FQ-13 | Should the app list the signed-in person's pending invitations (`GET /v1/me/invitations`, join by invitation ID), so an invitation also works on another device or after 30 minutes? Backend PRD Q14 (F3 Q5 follow-up; about 2–3 backend days, contract change) | Product, backend | Not planned (after beta feedback) |

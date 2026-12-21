@@ -113,7 +113,9 @@ test('CHT-11: conversation.read from another device clears the badge; this tab s
   const api = new FakeApi();
   await api.install(context);
   await signInLive(page, api, t);
-  const badge = page.getByText(t('shell.unread_other', { count: 3 }));
+  const badge = page
+    .locator(`a[href$="${DM_AHMED}"]`)
+    .getByText(t('shell.unread_other', { count: 3 }));
   await expect(badge).toBeAttached();
   api.realtime.send(conversationRead(ACME.id, DM_AHMED, 120));
   await expect(badge).toHaveCount(0);
@@ -237,16 +239,15 @@ test('FQA-08: session.ready repairs an older first history response', async ({
   await signInLive(page, api, t);
   const hold = new Hold();
   const captured = new Hold();
-  await page.route(
-    `**/conversations/${DM_AHMED}/messages?*`,
-    async (route) => {
-      const items = api.conversations.messagesOf(DM_AHMED).slice(-50).reverse();
-      captured.release();
-      await hold.done;
-      await route.fulfill({ json: { items, people: [], hasMore: true } });
-    },
-    { times: 1 },
-  );
+  let firstHistory = true;
+  await page.route(`**/conversations/${DM_AHMED}/messages?*`, async (route) => {
+    if (!firstHistory) return route.fallback();
+    firstHistory = false;
+    const items = api.conversations.messagesOf(DM_AHMED).slice(-50).reverse();
+    captured.release();
+    await hold.done;
+    await route.fulfill({ json: { items, people: [], hasMore: true } });
+  });
   try {
     await page.getByRole('navigation').getByRole('link', { name: AHMED_LINK }).click();
     await captured.done;

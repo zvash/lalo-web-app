@@ -1,4 +1,5 @@
 import { OrgExitContext, type OrgExit } from '../org-exit';
+import { GroupExitContext, type ExitGroup } from '../conversation-exit';
 import { RealtimeContext, type RealtimeHandle } from '../realtime/realtime-handle';
 import { AuthSessionProvider, type AuthSession } from '@/features/auth';
 import { ApiClientProvider, type LaloApiClient } from '@/shared/api';
@@ -16,6 +17,7 @@ const ReactQueryDevtools = import.meta.env.DEV
 export function AppProviders({
   auth,
   exit,
+  exitGroup,
   realtime,
   api,
   config,
@@ -24,6 +26,8 @@ export function AppProviders({
 }: {
   auth: AuthSession;
   exit: OrgExit;
+  /** F6: the group exit for pages (leave a group, Q18). */
+  exitGroup: ExitGroup;
   realtime: RealtimeHandle;
   api: LaloApiClient;
   config: RuntimeConfig;
@@ -36,7 +40,9 @@ export function AppProviders({
         <AuthSessionProvider session={auth}>
           <ApiClientProvider client={api}>
             <OrgExitContext value={exit}>
-              <RealtimeContext value={realtime}>{children}</RealtimeContext>
+              <GroupExitContext value={exitGroup}>
+                <RealtimeContext value={realtime}>{children}</RealtimeContext>
+              </GroupExitContext>
             </OrgExitContext>
           </ApiClientProvider>
         </AuthSessionProvider>

@@ -8,7 +8,12 @@ import {
   realtimeSocketUrl,
 } from '../transport/browser-ports';
 import { RealtimeClient } from '../transport/realtime-client';
-import { createDispatcher, createInvalidFrameHandler, type RemovalReason } from './dispatch';
+import {
+  createDispatcher,
+  createInvalidFrameHandler,
+  type GroupLeftReason,
+  type RemovalReason,
+} from './dispatch';
 import { startPolling } from './polling';
 import { createReconciler } from './reconcile';
 import { createTicketFetcher } from './ticket';
@@ -19,7 +24,11 @@ export interface RealtimeDeps {
   /** config.json `realtimeUrl` (TRD 10.2). */
   readonly realtimeUrl: string | null;
   readonly leaveOrganization: (orgId: string, reason: RemovalReason) => void;
-  readonly leaveConversation: (orgId: string, conversationId: string) => void;
+  readonly leaveConversation: (
+    orgId: string,
+    conversationId: string,
+    reason: GroupLeftReason,
+  ) => void | Promise<void>;
   /** session.revoked or 4001 (TRD 7.2.5): `auth.endSession('revoked')`. */
   readonly endSession: () => void;
   readonly reportError: (error: unknown) => void;

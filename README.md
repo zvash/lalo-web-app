@@ -54,4 +54,7 @@ discard them or leave the app. Messages and changes from other browsers appear l
 Each of the direct message and live delivery tests adds one message to the seeded Mehmet–Ines conversation per run (two for the full suite).
 Run either flow with `npm run test:integration -- messages.spec.ts` or `npm run test:integration -- realtime.spec.ts`.
 
+The group test creates one group per run, `Release team <id>`, and leaves it with Mehmet as creator and Ahmed as a member.
+Sara can create 20 groups per hour. Run this flow alone with `npm run test:integration -- groups.spec.ts`.
+
 The integration suite may pause between sign-ins to stay within the backend limit of ten live connection tickets per minute.

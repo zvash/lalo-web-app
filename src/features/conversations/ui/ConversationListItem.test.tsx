@@ -55,3 +55,39 @@ it('TRD 8.11: cached organization names win over the old preview', () => {
   );
   expect(screen.getByRole('link')).toHaveTextContent('احمد');
 });
+it('GRP-12: a group item shows its own name (any direction) and a system preview without names', () => {
+  const { wrapper } = withQuery(vi.fn());
+  render(
+    <MemoryRouter>
+      <ul>
+        <ConversationListItem
+          orgId="o"
+          meId="me"
+          conversation={{
+            ...conversation,
+            kind: 'GROUP',
+            name: 'تیم انتشار 🚀',
+            otherUserId: null,
+            memberCount: 4,
+            lastMessage: {
+              id: 'm',
+              seq: 42,
+              kind: 'SYSTEM',
+              senderId: null,
+              version: 1,
+              text: null,
+              textTruncated: false,
+              createdAt: '2026-12-08T10:00:00Z',
+              editedAt: null,
+              deletedAt: null,
+              system: { type: 'membersAdded', actorId: 'p', userIds: ['q'], name: null },
+            },
+          }}
+        />
+      </ul>
+    </MemoryRouter>,
+    { wrapper },
+  );
+  expect(screen.getByText('تیم انتشار 🚀')).toHaveAttribute('dir', 'auto');
+  expect(screen.getByRole('link')).toHaveTextContent(en.conversations.systemPreview.membersAdded);
+});

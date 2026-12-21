@@ -2,7 +2,7 @@ import { test, expect } from '../support/fixtures';
 import { FakeApi, ACME } from '../support/fake-api';
 import { FakeKeycloak } from '../support/fake-keycloak';
 import { openConversation, openAcmeAs } from '../support/auth-flow';
-import { DM_SARA, DM_INES, DM_AHMED, SARA } from '../support/chat-data';
+import { DM_SARA, DM_INES, DM_AHMED } from '../support/chat-data';
 import { Hold } from '../support/fake-conversations';
 import type { Page } from '@playwright/test';
 
@@ -128,9 +128,10 @@ test('CHT-12: PARTICIPANT_NOT_ACTIVE on a send disables retry', async ({
   await api.install(context);
   await openConversation(page, api, t, DM_SARA);
   allowConsoleErrors(/status of 409/);
-  const peer = api.members.list.find((p) => p.userId === SARA);
-  if (peer) peer.status = 'LEFT';
+  // A startup refresh could otherwise disable the composer before the send.
+  api.conversations.problemNext = { status: 409, code: 'PARTICIPANT_NOT_ACTIVE' };
   await send(page, 'test send');
+  await expect.poll(() => api.conversations.sends.length).toBe(1);
   await expect(page.getByText(t('timeline.notSent'), { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: t('timeline.retry') })).toHaveCount(0);
   await expect(page.getByRole('textbox')).toHaveAttribute('contenteditable', 'false');

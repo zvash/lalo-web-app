@@ -10,7 +10,8 @@ export type NoticeKind = 'info' | 'success' | 'error';
 export interface NoticeInput {
   readonly kind: NoticeKind;
   readonly key: ParseKeys;
-  readonly values?: Readonly<Record<string, string>>;
+  /** F6: numbers too, so `count` picks the plural form (i18next ignores a string count). */
+  readonly values?: Readonly<Record<string, string | number>>;
 }
 export interface Notice extends NoticeInput {
   readonly id: number;

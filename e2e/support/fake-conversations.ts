@@ -4,6 +4,7 @@ import type { FakeOrg } from './fake-api'; // type only: fake-api imports this f
 import { pageOf, problem, type FakeMembers, type Problem } from './fake-members';
 import { ME_ID } from './people';
 import { makeMessages, seedChats, type FakeConversation, type FakeMessage } from './chat-data';
+import { FakeGroups, type FakeSystem } from './fake-groups';
 
 /** The list preview of a message (backend TRD 9.2): no clientMessageId, plus textTruncated. */
 const previewOf = (m: FakeMessage) => ({
@@ -49,10 +50,43 @@ export class FakeConversations {
   /** The next PATCH, DELETE or POST /messages answers this problem. */
   problemNext: Problem | null = null;
   readonly members: FakeMembers;
+  /** F6: the group routes and rules (fake-groups.ts). */
+  readonly groups: FakeGroups;
   #ids = 0x100;
 
   constructor(members: FakeMembers) {
     this.members = members;
+    this.groups = new FakeGroups({
+      list: this.list,
+      members,
+      view: (c) => this.#view(c),
+      appendSystem: (c, system) => this.appendSystem(c, system),
+      uuid: () => this.#uuid(),
+    });
+  }
+
+  /** F6: a SYSTEM message at the next seq (backend TRD 8.3: system messages share the sequence). */
+  appendSystem(c: FakeConversation, system: FakeSystem): FakeMessage {
+    const message: FakeMessage = {
+      id: this.#uuid(),
+      seq: (c.messages.at(-1)?.seq ?? 0) + 1,
+      kind: 'SYSTEM',
+      senderId: null,
+      clientMessageId: null,
+      text: null,
+      version: 1,
+      createdAt: new Date().toISOString(),
+      editedAt: null,
+      deletedAt: null,
+      system,
+    };
+    c.messages.push(message);
+    return message;
+  }
+
+  /** F6: the conversation by id (tests build frames from it). */
+  find(conversationId: string): FakeConversation {
+    return this.#find(conversationId);
   }
 
   /** Replace a conversation's history with `count` generated messages (FQA-04: 10,000). */
@@ -87,9 +121,21 @@ export class FakeConversations {
     if (org.slug !== 'acme-design') return route.fulfill({ json: { items: [], nextCursor: null } }); // chats only in Acme
     if (id === undefined) return method === 'GET' ? this.#list(route) : route.fallback();
     if (id === 'direct' && method === 'POST') return this.#direct(route, org);
+    if (id === 'groups' && method === 'POST') return this.groups.create(route);
     const c = this.list.find((x) => x.id === id);
-    if (c === undefined) return problem(route, 404, 'CONVERSATION_NOT_FOUND');
+    // F6 (backend TRD 8.7): a group I am not in is "not found", like a missing one.
+    if (c === undefined || (c.kind === 'GROUP' && !this.groups.isMember(c)))
+      return problem(route, 404, 'CONVERSATION_NOT_FOUND');
+    if (sub === undefined && method === 'PATCH') return this.groups.rename(route, c);
     if (sub === undefined) return route.fulfill({ json: this.#view(c) });
+    if (sub === 'members' && c.kind === 'GROUP') {
+      if (method === 'GET') return this.groups.list(route, c);
+      if (method === 'POST') return this.groups.add(route, c);
+      if (method === 'DELETE' && messageId !== undefined)
+        return this.groups.remove(route, c, messageId);
+    }
+    if (sub === 'leave' && method === 'POST' && c.kind === 'GROUP')
+      return this.groups.leave(route, c);
     if (sub === 'read' && method === 'PUT') return this.#read(route, c);
     if (sub === 'messages' && messageId === undefined)
       return method === 'GET' ? this.#history(route, c) : this.#send(route, c);
@@ -120,9 +166,9 @@ export class FakeConversations {
       id: c.id,
       kind: c.kind,
       createdAt: c.createdAt,
-      creatorId: null,
+      creatorId: c.kind === 'DIRECT' ? null : this.groups.creatorOf(c),
       name: c.name,
-      memberCount: c.kind === 'DIRECT' ? 2 : 3,
+      memberCount: c.kind === 'DIRECT' ? 2 : this.groups.countOf(c),
       lastSeq,
       lastMessageAt: last?.createdAt ?? null,
       lastReadSeq: c.myReadSeq,
@@ -135,7 +181,8 @@ export class FakeConversations {
 
   async #list(route: Route): Promise<void> {
     const at = (c: FakeConversation) => c.messages.at(-1)?.createdAt ?? '';
-    const sorted = [...this.list].sort(
+    const visible = this.list.filter((c) => c.kind === 'DIRECT' || this.groups.isMember(c));
+    const sorted = [...visible].sort(
       (a, b) => at(b).localeCompare(at(a)) || b.id.localeCompare(a.id),
     );
     await pageOf(
@@ -166,9 +213,15 @@ export class FakeConversations {
     );
     const ordered = after === null ? range.reverse() : range;
     const items = ordered.slice(0, limit);
-    const people = [
-      ...new Set(items.flatMap((m) => (m.senderId === null ? [] : [m.senderId]))),
-    ].map((id) => this.#person(id));
+    // backend TRD 9.2: every sender, system actor and system subject, once, in response order.
+    const ids = items.flatMap((m) => [
+      m.senderId,
+      m.system?.actorId ?? null,
+      ...(m.system?.userIds ?? []),
+    ]);
+    const people = [...new Set(ids.filter((id): id is string => id !== null))].map((id) =>
+      this.#person(id),
+    );
     await route.fulfill({ json: { items, hasMore: ordered.length > limit, people } });
   }
 

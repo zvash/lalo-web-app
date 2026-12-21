@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import type { Conversation } from '@/shared/api';
+import type { Conversation, Message } from '@/shared/api';
 import {
   firstPage,
   applyRead,
   appendPage,
   conversationAfterRead,
+  conversationAfterMessage,
   type ConversationPage,
 } from './conversation-list';
 
@@ -52,5 +53,46 @@ describe('conversationAfterRead (F5, CHT-11)', () => {
     };
     expect(conversationAfterRead(item, 10)).toMatchObject({ lastReadSeq: 10, unreadCount: 0 });
     expect(conversationAfterRead(item, 3)).toBe(item);
+  });
+});
+
+describe('GRP-12: SYSTEM messages and my read position', () => {
+  const group: Conversation = {
+    id: 'g',
+    kind: 'GROUP',
+    createdAt: '2026-12-08T10:00:00Z',
+    lastMessage: null,
+    lastSeq: 5,
+    lastReadSeq: 5,
+    unreadCount: 0,
+    memberCount: 3,
+    name: 'Release team',
+    lastMessageAt: '2026-12-08T10:00:00Z',
+    creatorId: 's',
+    otherUser: null,
+    otherUserId: null,
+  };
+  const system = (seq: number, actorId: string | null): Message => ({
+    id: `m${String(seq)}`,
+    seq,
+    kind: 'SYSTEM',
+    senderId: null,
+    clientMessageId: null,
+    text: null,
+    version: 1,
+    createdAt: '2026-12-08T10:05:00Z',
+    editedAt: null,
+    deletedAt: null,
+    system: {
+      type: actorId === null ? 'creatorChanged' : 'membersAdded',
+      actorId,
+      userIds: ['x'],
+      name: null,
+    },
+  });
+  it('GRP-12: a change that I made is read at once; someone else’s change counts as unread', () => {
+    expect(conversationAfterMessage(group, system(6, 'me'), 'me').unreadCount).toBe(0);
+    expect(conversationAfterMessage(group, system(6, 's'), 'me').unreadCount).toBe(1);
+    expect(conversationAfterMessage(group, system(6, null), 'me').unreadCount).toBe(1);
   });
 });

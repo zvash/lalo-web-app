@@ -11,6 +11,7 @@ const row: TimelineMessageRow = {
   messageId: null,
   seq: null,
   system: false,
+  systemEvent: null,
   text: 'sample',
   createdAt: 'now',
   edited: false,
@@ -26,6 +27,7 @@ it('CHT-07: a failed row carries the action and key and offers Retry only for tr
   const show = (errorCode: string | null) => (
     <MessageRow
       orgId="o"
+      meId="me"
       row={{ ...row, errorCode }}
       highlighted={false}
       onAction={onAction}

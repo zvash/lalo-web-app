@@ -1,20 +1,28 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { queryKeys, type LaloApiClient, type Me } from '@/shared/api';
+import { invalidateGroupMembers, queryKeys, type LaloApiClient, type Me } from '@/shared/api';
 import {
-  conversationsQuery,
   listCached,
   listHas,
   listedConversation,
   refreshConversation,
+  recordDeparture,
   writeMessageChanged,
   writeMessageCreated,
   writeRead,
 } from '@/features/conversations';
-import { applyLiveMessage, applyLivePatch, type TimelineWindow } from '@/features/timeline';
+import {
+  applyLiveMessage,
+  applyLivePatch,
+  changesMembers,
+  repairNames,
+  type TimelineWindow,
+} from '@/features/timeline';
 import { deletionOf, editOf, messageOf, type OrgEvent, type ParsedFrame } from '../model/events';
 import { createSerialQueue } from '../model/serial';
 
 export type RemovalReason = 'left' | 'removed' | 'accountDeleted' | null; // rtl-check-ignore: contract values, not CSS classes
+/** F6: why a group left me (conversation.left reasons, contracts/realtime). */
+export type GroupLeftReason = 'left' | 'removed' | 'leftOrganization'; // rtl-check-ignore: contract values
 
 /** The organizations of my cached profile (the generated membership type has optional fields, FQ-03). */
 export const memberOrgIds = (me: Me | undefined): readonly string[] =>
@@ -25,8 +33,12 @@ export interface DispatchDeps {
   readonly client: QueryClient;
   /** TRD 7.9: the one organization exit (app/access-loss.ts). */
   readonly leaveOrganization: (orgId: string, reason: RemovalReason) => void;
-  /** Q1: a group I am no longer in (app/conversation-exit.ts). */
-  readonly leaveConversation: (orgId: string, conversationId: string) => void;
+  /** Q1: a group I am no longer in (app/conversation-exit.ts). F6: with the reason, for the notice (Q18). */
+  readonly leaveConversation: (
+    orgId: string,
+    conversationId: string,
+    reason: GroupLeftReason,
+  ) => void | Promise<void>;
   readonly onError: (error: unknown) => void;
 }
 
@@ -58,10 +70,16 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
     const { orgId } = event;
     const conversationId = event.data.conversationId;
     if (!isMine(orgId)) return;
-    const list = client.getQueryState(queryKeys.conversations(orgId));
-    if (list?.data === undefined && list?.fetchStatus === 'fetching') {
-      // Join the initial page so its older snapshot cannot swallow this push.
-      await client.query(conversationsQuery(api, orgId)).catch(() => undefined);
+    const list = client
+      .getQueryCache()
+      .find({ queryKey: queryKeys.conversations(orgId), exact: true });
+    if (
+      list?.state.fetchStatus === 'fetching' &&
+      (list.state.data === undefined || event.type === 'conversation.joined')
+    ) {
+      // A refetch started before admission can omit the group entirely.
+      // Wait for that exact request, even when the cached page still looks fresh.
+      await list.promise?.catch(() => undefined);
       if (!isMine(orgId)) return;
     }
     if (event.type === 'conversation.joined') {
@@ -90,6 +108,11 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
         const message = cached && cached.version > incoming.version ? cached : incoming;
         writeMessageCreated(client, orgId, conversationId, message, me()?.userId ?? '');
         await applyLiveMessage(api, client, orgId, conversationId, message);
+        // F6: a membership SYSTEM message changes the member list (reloads only if the details are open).
+        if (message.system !== null && changesMembers(message.system))
+          invalidateGroupMembers(client, orgId, conversationId);
+        // F6 (Q3): names for people the cache does not know yet (a new member, the people of a SYSTEM row).
+        await repairNames(api, client, orgId, conversationId, message).catch(deps.onError);
         return;
       }
       case 'message.updated':
@@ -115,7 +138,8 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
           await refreshConversation(api, client, orgId, conversationId);
         return;
       case 'conversation.updated':
-        // Q1: name, creator and member count from REST, which is never older than the event.
+        // Q1 (F6 Q17): name, creator and member count from REST, which is never older than the event.
+        invalidateGroupMembers(client, orgId, conversationId);
         if (listHas(client, orgId, conversationId))
           await refreshConversation(api, client, orgId, conversationId);
         return;
@@ -144,10 +168,18 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
     }
     if (event.type === 'conversation.left') {
       if (event.data.seq <= (membershipSeq.get(conversationId) ?? 0)) return;
+      const listed = listedConversation(client, event.orgId, conversationId);
+      if (listed?.kind === 'GROUP' && listed.lastSeq > event.data.seq) return;
+      recordDeparture(client, event.orgId, conversationId, event.data.seq, 'event');
       membershipSeq.set(conversationId, event.data.seq);
-      if (leftConversations.has(conversationId)) return;
+      // A second, higher departure can interrupt a pending read for a rejoin.
       leftConversations.add(conversationId);
-      deps.leaveConversation(event.orgId, conversationId);
+      const { orgId } = event;
+      const exit = Promise.resolve(
+        deps.leaveConversation(orgId, conversationId, event.data.reason),
+      ).catch(deps.onError);
+      // Start immediately, but do not let the next admission race the old cleanup.
+      void queue.run(conversationId, () => exit);
       return;
     }
     void queue.run(conversationId, () => apply(event));

@@ -9,6 +9,7 @@ const message = (seq: number | null): TimelineRow => ({
   seq,
   senderId: 's',
   system: false,
+  systemEvent: null,
   text: 'x',
   createdAt: '2026-12-08T09:30:00Z',
   edited: false,

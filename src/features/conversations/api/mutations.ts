@@ -15,6 +15,7 @@ import {
   ErrorCodes,
 } from '@/shared/api';
 import { peopleOf, fetchConversations, updateConversationList } from './queries';
+import { currentPage } from './departures';
 import { writeConversation } from './cache';
 import { type ConversationListState, appendPage } from '../model/conversation-list';
 import { errorKey } from '@/shared/i18n';
@@ -38,7 +39,7 @@ export function useLoadMoreConversations(orgId: string) {
       writePeople(client, orgId, peopleOf(page.items));
       // A reconcile may have replaced the cursor meanwhile: then this page is stale.
       updateConversationList(client, orgId, (s) =>
-        s.nextCursor === cursor ? appendPage(s, page) : s,
+        s.nextCursor === cursor ? appendPage(s, currentPage(client, orgId, page, s)) : s,
       );
     },
   });

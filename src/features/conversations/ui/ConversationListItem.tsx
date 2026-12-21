@@ -17,11 +17,15 @@ export const ConversationListItem = memo(function ConversationListItem({
   readonly conversation: Conversation;
 }) {
   const { t } = useTranslation();
+  const isGroup = conversation.kind === 'GROUP';
   const peerId = conversation.otherUserId ?? '';
   const fallback = conversation.otherUser === null ? undefined : personName(conversation.otherUser);
   const peer = usePerson(orgId, peerId, fallback); // TRD 8.11: the newest name
   const label = peer === undefined ? null : memberLabel(peer);
   const line = previewLine(conversation.lastMessage, meId);
+  // F6: a group shows its own name (user content, any direction); its avatar letter comes from that name.
+  const groupName = conversation.name ?? '';
+  const avatarName = isGroup ? groupName : label === null ? '?' : initialSource(label);
   const unread = conversation.unreadCount;
   return (
     <RenderProbe id={`conversation:${conversation.id}`}>
@@ -30,13 +34,16 @@ export const ConversationListItem = memo(function ConversationListItem({
           to={`/o/${orgId}/c/${conversation.id}`}
           className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-sidebar-active focus-visible:outline-2 aria-[current=page]:bg-sidebar-active"
         >
-          <Avatar
-            id={peerId || conversation.id}
-            name={label === null ? '?' : initialSource(label)}
-          />
+          <Avatar id={peerId || conversation.id} name={avatarName} />
           <span className="min-w-0 flex-1">
             <span className={`block truncate ${unread > 0 ? 'font-semibold' : ''}`}>
-              {peer === undefined ? t('people.removedMember') : <MemberName person={peer} />}
+              {isGroup ? (
+                <span dir="auto">{groupName}</span>
+              ) : peer === undefined ? (
+                t('people.removedMember')
+              ) : (
+                <MemberName person={peer} />
+              )}
             </span>
             <PreviewText line={line} />
           </span>
@@ -59,7 +66,7 @@ function PreviewText({ line }: { readonly line: PreviewLine }) {
     <span className="block truncate text-xs text-sidebar-ink-muted">
       {own && <>{t('conversations.you')} </>}
       {line.kind === 'none' && t('conversations.noMessages')}
-      {line.kind === 'system' && t('timeline.systemChange')}
+      {line.kind === 'system' && t(`conversations.systemPreview.${line.key}`)}
       {line.kind === 'deleted' && t('timeline.deleted')}
       {line.kind === 'text' && (
         <>

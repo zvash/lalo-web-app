@@ -1,5 +1,6 @@
 // e2e/support/chat-data.ts — deterministic data, in English and Persian (TRD 9.6)
 import { ME_ID } from './people';
+import type { FakeGroupMember } from './fake-groups';
 
 export const OLIVIA = '00000000-0000-4000-8000-100000000001';
 export const AHMED = '00000000-0000-4000-8000-100000000002'; // nickname احمد
@@ -8,7 +9,7 @@ export const INES = '00000000-0000-4000-8000-100000000005'; // LEFT in FakeMembe
 export const DM_AHMED = '0193a2c4-0000-7000-8000-00000000c001';
 export const DM_SARA = '0193a2c4-0000-7000-8000-00000000c002';
 export const DM_INES = '0193a2c4-0000-7000-8000-00000000c003';
-export const GROUP_RELEASE = '0193a2c4-0000-7000-8000-00000000c004'; // hidden in F4 (Q1)
+export const GROUP_RELEASE = '0193a2c4-0000-7000-8000-00000000c004'; // F6: Sara (creator), me, Ahmed
 
 export interface FakeMessage {
   id: string;
@@ -31,6 +32,8 @@ export interface FakeConversation {
   createdAt: string;
   messages: FakeMessage[]; // seq ASC, seq = index + 1
   myReadSeq: number; // read state is private: the fake keeps only mine
+  /** F6: the group's member rows (backend TRD 7.2 conversation_member); undefined for DMs. */
+  group?: FakeGroupMember[];
 }
 
 export const TEXTS = [
@@ -105,14 +108,50 @@ export function seedChats(): FakeConversation[] {
     dm(DM_AHMED, AHMED, ahmed, 117),
     dm(DM_SARA, SARA, sara, 60),
     dm(DM_INES, INES, ines, 10),
-    {
-      id: GROUP_RELEASE,
-      kind: 'GROUP',
-      peerId: null,
-      name: 'Release team',
-      createdAt: '2026-12-08T08:00:00Z',
-      messages: makeMessages(4, 5, [SARA, ME_ID], '2026-12-11T08:00:00Z'),
-      myReadSeq: 2,
-    },
+    releaseTeam(),
   ];
+}
+
+/**
+ * F6: "Release team" (backend TRD 14.8 seeds one too): Sara created it with me, Ahmed and Olivia (seq 1), then removed
+ * Olivia (seq 2), so only Sara can add her back (GRP-11). Three messages follow.
+ */
+function releaseTeam(): FakeConversation {
+  const messages = makeMessages(4, 5, [SARA, ME_ID], '2026-12-11T08:00:00Z');
+  const system = (seq: number, type: string, userIds: string[]) => {
+    const m = messages[seq - 1];
+    if (m)
+      Object.assign(m, {
+        kind: 'SYSTEM',
+        senderId: null,
+        clientMessageId: null,
+        text: null,
+        system: { type, actorId: SARA, userIds, name: null },
+      });
+  };
+  system(1, 'groupCreated', [ME_ID, AHMED, OLIVIA]);
+  system(2, 'memberRemoved', [OLIVIA]);
+  const row = (userId: string, role: 'CREATOR' | 'MEMBER'): FakeGroupMember => ({
+    userId,
+    role,
+    status: 'ACTIVE',
+    endReason: null,
+    joinedSeq: 1,
+    joinedAt: '2026-12-11T08:07:00Z',
+  });
+  return {
+    id: GROUP_RELEASE,
+    kind: 'GROUP',
+    peerId: null,
+    name: 'Release team',
+    createdAt: '2026-12-11T08:07:00Z',
+    messages,
+    myReadSeq: 2,
+    group: [
+      row(SARA, 'CREATOR'),
+      row(ME_ID, 'MEMBER'),
+      row(AHMED, 'MEMBER'),
+      { ...row(OLIVIA, 'MEMBER'), status: 'ENDED', endReason: 'REMOVED_BY_CREATOR' },
+    ],
+  };
 }
