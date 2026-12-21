@@ -15,6 +15,7 @@ import { NotFoundPage } from './NotFoundPage';
 import { ConversationList } from '@/features/conversations';
 import { usePendingSendsGuard } from '../shell/use-pending-sends-guard';
 import { useConversationKeys } from '../shell/use-conversation-keys';
+import { RealtimeBanner } from '../realtime/RealtimeBanner';
 
 export function OrgLayout() {
   const { orgId = '' } = useParams();
@@ -63,7 +64,7 @@ function OrgArea({ orgId }: { orgId: string }) {
             <UserMenu org={org.data} />
           </FeatureErrorBoundary>
         }
-        connectionStatus={null}
+        connectionStatus={<RealtimeBanner />}
       >
         <FeatureErrorBoundary area="main" resetKey={location.pathname}>
           <Outlet />

@@ -7638,6 +7638,69 @@ Otherwise **review: normal**.
 - **Accounted for.** Done in dispatch.ts and dispatch.test.ts.
 - **Undo.** Remove the extra guards and the queued removal test from WP3.
 
+#### D-04 · WP4 · Step 9.1 · test · review: high
+
+- **Context.** The planned StrictMode test says once but accepted multiple starts during one load.
+- **Options.** Rely on idempotence or subscribe to the pending load once.
+- **Choice and reason.** Share one completion and assert one start, matching Q14.
+- **Downstream.** Only the handle and its test change. Provider and stop-before-load semantics stay the same.
+- **Accounted for.** Done in realtime-handle.ts and realtime-handle.test.ts.
+- **Undo.** Restore the step 9.1 load callbacks and assertion.
+
+#### D-05 · WP4 · Step 9.2 · test · review: normal
+
+- **Context.** AppProviders now requires a real-time handle.
+- **Options.** Supply an inert handle as planned or allow tests to start a client.
+- **Choice and reason.** Use inertRealtime so components never connect.
+- **Downstream.** SignedInGate.test.tsx and withQuery callers receive the new context. Assertions stay unchanged.
+- **Accounted for.** Done in SignedInGate.test.tsx and render-with-query.tsx.
+- **Undo.** Remove the test providers only when reverting the context requirement.
+
+#### D-06 · WP4 · Step 10.2 · behavior · review: normal
+
+- **Context.** The example interpolates a nickname into an English sentence without isolation.
+- **Options.** Plain interpolation or Trans with bdi.
+- **Choice and reason.** Follow the direction rule in AGENTS.md. Isolate the sender and keep the sentence unchanged.
+- **Downstream.** The translation fixture strips tags. The Q9 browser test can also check RTL isolation.
+- **Accounted for.** Done in Timeline.tsx and en.json. Direction assertion pending in WP5.
+- **Undo.** Restore the step 10.2 interpolation and catalog value.
+
+#### D-07 · WP4 · Step 11.1 · interface · review: normal
+
+- **Context.** Before the fake server, signed-in Chromium tests reported unexpected console errors from unhandled ticket requests.
+- **Options.** Commit WP4 with failing browser tests or move 11.1 forward.
+- **Choice and reason.** Install the planned fake alongside the provider so no test relies on a backend and the console guard remains strict.
+- **Downstream.** WP4 now includes step 11.1. WP5 builds specs on the same fake. No production code, existing assertions or section 7 test changes.
+- **Accounted for.** Done in e2e/support, with the old suite run before adding the new specs.
+- **Undo.** Move the five support files back to WP5.
+
+#### D-08 · WP4 · Step 11.1 · test · review: normal
+
+- **Context.** ORG-02 now finds both notification and connection status regions.
+- **Options.** Select the first region or require a notification inside the region.
+- **Choice and reason.** Require a notification to avoid depending on DOM order. Keep the same role and expected text.
+- **Downstream.** Only e2e/orgs/settings.spec.ts on the organization screen. Exit screens have one status and the new removal test already filters by text.
+- **Accounted for.** Done in e2e/orgs/settings.spec.ts.
+- **Undo.** Restore the single status selector after removing the connection region.
+
+#### D-09 · WP4 · Step 11.1 · test · review: normal
+
+- **Context.** ORG-08 now finds both notification and connection status regions.
+- **Options.** Select the first region or require a notification inside the region.
+- **Choice and reason.** Require a notification to avoid depending on DOM order. Keep the same role and expected text.
+- **Downstream.** Only e2e/members/roles.spec.ts on the organization screen. Exit screens have one status and the new removal test already filters by text.
+- **Accounted for.** Done in e2e/members/roles.spec.ts.
+- **Undo.** Restore the single status selector after removing the connection region.
+
+#### D-10 · WP4 · Step 11.1 · test · review: normal
+
+- **Context.** ID-11 fastForward now wakes the socket and reconciliation can leave the organization before the switcher click.
+- **Options.** Accept a different exit or remove the membership after switching away.
+- **Choice and reason.** Move removal to immediately before going back. The test still exercises the stale query 403 and all original checks.
+- **Downstream.** Only the query test in access-loss.spec.ts. WP5 tests push removal separately.
+- **Accounted for.** Done in e2e/orgs/access-loss.spec.ts.
+- **Undo.** Restore the original removal timing.
+
 <!-- Next decision goes above this line. -->
 
 ### 9.3 Work package reports
@@ -7753,6 +7816,37 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 │ 7       │ 'build'       │ 'passed' │ '0.9'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.0'   │
 │ 9       │ 'e2e'         │ 'passed' │ '25.5'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** None.
+
+#### WP4 — App wiring, banner, announcements · done · 2026-12-21 · commit "F5 WP4: App wiring, banner, announcements"
+
+**What changed.** Steps 9.1, 9.2, 10.1, 10.2, 11.1. Wired session start and teardown, exits, the banner, sender announcement and visible range. Added the fake server for the existing browser suite.
+
+**How it was done.** Handle and banner Vitest checks passed all five tests. Entry 155.7 KiB and separate real-time chunk 5.7 KiB. After the fake server fixed unhandled requests, narrowed notification selectors and timed the simulated removal to preserve the 403 path. Decisions — D-04–D-10.
+
+**Downstream check.** Exports the banner from WP3’s public API. Kept the retry deadline and cache guards. WP5 uses the installed fake.
+
+**Verification.** Test Files  124 passed (124) · Tests  557 passed (557) · 117 passed (27.9s). Full npm run verify in the clean copy (D-01).
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '3.1'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.3'   │
+│ 2       │ 'lint'        │ 'passed' │ '9.9'   │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '14.7'  │
+│ 7       │ 'build'       │ 'passed' │ '0.9'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e'         │ 'passed' │ '28.7'  │
 └─────────┴───────────────┴──────────┴─────────┘
 
 ✔ verify passed.

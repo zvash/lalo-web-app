@@ -1,6 +1,7 @@
 import { useLocation, useMatches, Outlet } from 'react-router';
 import { useAuthSnapshot, SessionEndedScreen, StartPage } from '@/features/auth';
 import { SignedInGate } from './SignedInGate';
+import { RealtimeProvider } from '../realtime/RealtimeProvider';
 import { accessOf } from './route-access';
 // RootLayout.tsx
 export function RootLayout() {
@@ -16,7 +17,10 @@ export function RootLayout() {
   // key: another user in another tab remounts everything below (Q7)
   return (
     <SignedInGate key={auth.userId}>
-      <Outlet />
+      {/* After GET /v1/me (SignedInGate renders children only then); unmounts on sign-out (TRD 7.8.2). */}
+      <RealtimeProvider>
+        <Outlet />
+      </RealtimeProvider>
     </SignedInGate>
   );
 }

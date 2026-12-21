@@ -1,3 +1,4 @@
+import type { ParseKeys } from 'i18next';
 import { useSyncExternalStore } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { notifications, type NotificationStore } from '@/shared/lib/notifications';
@@ -19,7 +20,12 @@ export function NotificationArea({ store = notifications }: { store?: Notificati
         >
           <p className="flex-1 text-sm text-ink">
             {/* <name>…</name> in the text becomes <bdi>: user content keeps its own direction (C15). */}
-            <Trans i18nKey={notice.key} values={notice.values} components={{ name: <bdi /> }} />
+            {/* The explicit key type keeps TypeScript from expanding every key's values (TS2590, F5 Step 7.3). */}
+            <Trans<ParseKeys>
+              i18nKey={notice.key}
+              values={notice.values}
+              components={{ name: <bdi /> }}
+            />
           </p>
           <button
             type="button"

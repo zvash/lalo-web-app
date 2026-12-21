@@ -19,11 +19,11 @@ test("ID-11: a 403 NOT_A_MEMBER on a query removes the organization's cache and 
   await signIn(page, t); // Acme Design is open and cached
   expect(hasOrgKeys(await cachedKeys(page), ACME.id)).toBe(true);
 
-  api.removedFrom.add(ACME.id); // an Owner removed this person
   await page.clock.fastForward('01:05'); // ['org', ACME.id] is now stale (60 s), C2
   await page.getByRole('button', { name: new RegExp(ACME.name) }).click();
   await page.getByRole('link', { name: GLOBEX.name }).click();
   await expectSignedIn(page, GLOBEX);
+  api.removedFrom.add(ACME.id); // an Owner removed this person
   await page.goBack(); // Acme again: stale → refetch → 403
 
   await expect(page).toHaveURL(/\/orgs$/);

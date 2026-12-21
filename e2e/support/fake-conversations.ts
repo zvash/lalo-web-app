@@ -67,6 +67,19 @@ export class FakeConversations {
     return this.#append(c, c.peerId ?? ME_ID, { clientMessageId: this.#uuid(), text });
   }
 
+  /** F5: another device edits a message (version + 1, backend TRD 8.3). Push it with messageUpdated(). */
+  edit(conversationId: string, seq: number, text: string): FakeMessage {
+    const m = this.#find(conversationId).messages.find((x) => x.seq === seq);
+    if (m === undefined) throw new Error('Missing message fixture');
+    Object.assign(m, { text, version: m.version + 1, editedAt: new Date().toISOString() });
+    return m;
+  }
+
+  /** F5: the stored messages of a conversation (seq ASC), for building pushes. */
+  messagesOf(conversationId: string): readonly FakeMessage[] {
+    return this.#find(conversationId).messages;
+  }
+
   async handle(route: Route, org: FakeOrg, rest: string[]): Promise<void> {
     const method = route.request().method();
     const [, id, sub, messageId] = rest; // ['conversations', id?, 'messages' | 'read'?, messageId?]
