@@ -1,0 +1,123 @@
+import type { QueryClient } from '@tanstack/react-query';
+import { queryKeys, type LaloApiClient, type Me } from '@/shared/api';
+import {
+  listCached,
+  listHas,
+  refreshConversation,
+  writeMessageChanged,
+  writeMessageCreated,
+  writeRead,
+} from '@/features/conversations';
+import { applyLiveMessage, applyLivePatch } from '@/features/timeline';
+import { deletionOf, editOf, messageOf, type OrgEvent, type ParsedFrame } from '../model/events';
+import { createSerialQueue } from '../model/serial';
+
+export type RemovalReason = 'left' | 'removed' | 'accountDeleted' | null; // rtl-check-ignore: contract values, not CSS classes
+
+/** The organizations of my cached profile (the generated membership type has optional fields, FQ-03). */
+export const memberOrgIds = (me: Me | undefined): readonly string[] =>
+  me?.memberships.flatMap((m) => (m.orgId === undefined ? [] : [m.orgId])) ?? [];
+
+export interface DispatchDeps {
+  readonly api: LaloApiClient;
+  readonly client: QueryClient;
+  /** TRD 7.9: the one organization exit (app/access-loss.ts). */
+  readonly leaveOrganization: (orgId: string, reason: RemovalReason) => void;
+  /** Q1: a group I am no longer in (app/conversation-exit.ts). */
+  readonly leaveConversation: (orgId: string, conversationId: string) => void;
+  readonly onError: (error: unknown) => void;
+}
+
+type ConversationEvent = Exclude<OrgEvent, { type: 'membership.removed' | 'conversation.left' }>;
+
+/**
+ * TRD 7.8.6: one handler per event type. Handlers only call the cache writers that conversations and timeline own
+ * (TRD 6.2, Q13); the reducers decide (version gates, maximum merges, gaps). Events of one conversation run one after
+ * another (serial.ts), so a gap fill ends before the next event of that conversation applies.
+ */
+export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void {
+  const { api, client } = deps;
+  const queue = createSerialQueue(deps.onError);
+  const exitedAt = new Map<string, number>(); // organization → when we left it (Q6)
+  const leftConversations = new Set<string>(); // backend TRD 10.2: late frames can follow conversation.left
+
+  const me = () => client.getQueryData<Me>(queryKeys.me());
+  /** Q6: only organizations of the cached profile, and not one we left until GET /v1/me has been read again. */
+  function isMine(orgId: string): boolean {
+    const left = exitedAt.get(orgId);
+    if (left !== undefined && (client.getQueryState(queryKeys.me())?.dataUpdatedAt ?? 0) <= left)
+      return false;
+    return memberOrgIds(me()).includes(orgId);
+  }
+
+  async function apply(event: ConversationEvent): Promise<void> {
+    const { orgId } = event;
+    const conversationId = event.data.conversationId;
+    if (!isMine(orgId) || leftConversations.has(conversationId)) return; // queued before conversation.left arrived
+    switch (event.type) {
+      case 'message.created': {
+        const message = messageOf(event);
+        // TRD 7.5: a message for a conversation the shown list does not have → load it first, then count it.
+        if (listCached(client, orgId) && !listHas(client, orgId, conversationId))
+          await refreshConversation(api, client, orgId, conversationId);
+        if (!isMine(orgId) || leftConversations.has(conversationId)) return;
+        writeMessageCreated(client, orgId, conversationId, message, me()?.userId ?? '');
+        await applyLiveMessage(api, client, orgId, conversationId, message);
+        return;
+      }
+      case 'message.updated':
+      case 'message.deleted': {
+        const change = event.type === 'message.updated' ? editOf(event) : deletionOf(event);
+        writeMessageChanged(client, orgId, conversationId, change);
+        await applyLivePatch(api, client, orgId, conversationId, change);
+        return;
+      }
+      case 'conversation.read':
+        writeRead(client, orgId, conversationId, event.data.lastReadSeq);
+        return;
+      case 'conversation.created':
+      case 'conversation.joined':
+        // Both kinds go into the one list (F4 Q1); the summary is personal, so it comes from REST.
+        if (listCached(client, orgId) && !listHas(client, orgId, conversationId))
+          await refreshConversation(api, client, orgId, conversationId);
+        return;
+      case 'conversation.updated':
+        // Q1: name, creator and member count from REST, which is never older than the event.
+        if (listHas(client, orgId, conversationId))
+          await refreshConversation(api, client, orgId, conversationId);
+        return;
+    }
+  }
+
+  return function dispatch(event) {
+    if (!isMine(event.orgId)) return;
+    if (event.type === 'membership.removed') {
+      exitedAt.set(event.orgId, Date.now());
+      deps.leaveOrganization(event.orgId, event.data.reason); // ID-11
+      return;
+    }
+    const conversationId = event.data.conversationId;
+    if (leftConversations.has(conversationId)) return; // backend TRD 10.2: ignore later frames for it
+    if (event.type === 'conversation.left') {
+      leftConversations.add(conversationId);
+      deps.leaveConversation(event.orgId, conversationId);
+      return;
+    }
+    void queue.run(conversationId, () => apply(event));
+  };
+}
+
+/**
+ * TRD 7.10: a frame that failed parsing is dropped. When it names a conversation, reload that conversation's
+ * screens over REST, so a lost change shows anyway. Logs only the type, never the content (TRD 10.8).
+ */
+export function createInvalidFrameHandler(client: QueryClient) {
+  return (frame: Extract<ParsedFrame, { kind: 'invalid' }>): void => {
+    console.warn('Realtime frame dropped', { type: frame.type ?? 'unknown' });
+    if (frame.orgId === null || frame.conversationId === null) return;
+    void client.invalidateQueries({ queryKey: queryKeys.conversations(frame.orgId), exact: true });
+    void client.invalidateQueries({
+      queryKey: queryKeys.timeline(frame.orgId, frame.conversationId),
+    });
+  };
+}

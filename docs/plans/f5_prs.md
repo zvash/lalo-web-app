@@ -7629,6 +7629,15 @@ Otherwise **review: normal**.
 - **Accounted for.** Done in realtime-client.ts and realtime-client.test.ts. No change to the handle or the 429 browser spec.
 - **Undo.** Remove the deadline and its regression test from WP2.
 
+#### D-03 · WP3 · Step 7.1 · behavior · review: normal
+
+- **Context.** A queued event can start after membership.removed or resume after a conversation exit.
+- **Options.** Check only on arrival or also at dispatch and after fetching details.
+- **Choice and reason.** Check again to prevent stale writes after an exit, as required by Q6 and TRD 7.9.
+- **Downstream.** The same queue handles messages and conversation refreshes. The app exit and section 7 removal tests keep their existing behavior.
+- **Accounted for.** Done in dispatch.ts and dispatch.test.ts.
+- **Undo.** Remove the extra guards and the queued removal test from WP3.
+
 <!-- Next decision goes above this line. -->
 
 ### 9.3 Work package reports
@@ -7713,6 +7722,37 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 │ 7       │ 'build'       │ 'passed' │ '1.3'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
 │ 9       │ 'e2e'         │ 'passed' │ '26.3'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** None.
+
+#### WP3 — Cache writers, dispatcher, reconciliation, polling · done · 2026-12-21 · commit "F5 WP3: Cache writers, dispatcher, reconciliation, polling"
+
+**What changed.** Steps 6.1, 6.2, 7.1, 8.1, 8.2, 8.3. Added cache writers, per-conversation dispatch, REST reconciliation and fallback polling.
+
+**How it was done.** Used updater callbacks for timeline writes. Targeted dispatch, reconcile and polling tests passed all 15 cases. Added live and visible-range tests and extended the list and window reducer suites. Decisions — D-03.
+
+**Downstream check.** Reused WP1 queues and WP2 transport. Earlier tests gained cases without changing assertions.
+
+**Verification.** Test Files  122 passed (122) · Tests  552 passed (552) · 117 passed (24.7s). Full npm run verify in the clean copy (D-01).
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '2.4'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.2'   │
+│ 2       │ 'lint'        │ 'passed' │ '10.2'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.1'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.4'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '14.8'  │
+│ 7       │ 'build'       │ 'passed' │ '0.9'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e'         │ 'passed' │ '25.5'  │
 └─────────┴───────────────┴──────────┴─────────┘
 
 ✔ verify passed.

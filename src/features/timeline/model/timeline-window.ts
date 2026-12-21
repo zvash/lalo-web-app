@@ -243,6 +243,18 @@ export function applyGapFill(
   };
 }
 
+/**
+ * TRD 7.8.5 step 4 (F5): a refetched range brings edits and deletes that kept their seq, which gap detection cannot
+ * see. Only messages inside the window's range go in, so a range fetched before a jump never punches holes.
+ */
+export function refreshRange(current: TimelineWindow, items: readonly Message[]): TimelineWindow {
+  const first = current.messages[0]?.seq;
+  const last = current.messages.at(-1)?.seq;
+  if (first === undefined || last === undefined) return current;
+  const inside = items.filter((m) => m.seq >= first && m.seq <= last);
+  return inside.length === 0 ? current : settleMessages(current, inside);
+}
+
 export function findMessage(w: TimelineWindow | undefined, id: string): Message | undefined {
   return w?.messages.find((m) => m.id === id);
 }

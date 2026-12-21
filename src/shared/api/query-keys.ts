@@ -84,3 +84,8 @@ export function conversationOfKey(
 export function isTimelineKey(key: readonly unknown[]): boolean {
   return key.length === 5 && key[0] === 'org' && key[2] === 'conversation' && key[4] === 'timeline';
 }
+
+/** ['org', orgId, 'conversations'] (TRD 7.4): F5 polling and the reconciliation refetch these when on screen. */
+export function isConversationListKey(key: readonly unknown[]): boolean {
+  return key.length === 3 && key[0] === 'org' && key[2] === 'conversations';
+}

@@ -1,14 +1,18 @@
 import type { QueryClient } from '@tanstack/react-query';
 import {
   type Conversation,
+  type LaloApiClient,
   type Message,
   type MessageChange,
   queryKeys,
   writePeople,
 } from '@/shared/api';
-import { peopleOf } from './queries';
+import type { Seq } from '@/shared/lib/seq';
+import { conversationQuery, peopleOf } from './queries';
 import {
   type ConversationListState,
+  applyRead,
+  conversationAfterRead,
   mergeConversation,
   upsert,
   applyMessageCreated,
@@ -67,4 +71,42 @@ export function writeMessageChanged(
         ? applyMessageDeleted(s, conversationId, change)
         : applyMessageUpdated(s, conversationId, change),
   );
+}
+
+/** F5 conversation.read: my read position from another device (CHT-11), list and detail, by maximum. */
+export function writeRead(
+  client: QueryClient,
+  orgId: string,
+  conversationId: string,
+  lastReadSeq: Seq,
+): void {
+  client.setQueryData<ConversationListState>(queryKeys.conversations(orgId), (s) =>
+    s === undefined ? s : applyRead(s, conversationId, lastReadSeq),
+  );
+  client.setQueryData<Conversation>(queryKeys.conversation(orgId, conversationId), (d) =>
+    d === undefined ? d : conversationAfterRead(d, lastReadSeq),
+  );
+}
+
+/** True when the cached list of the organization has this conversation. */
+export function listHas(client: QueryClient, orgId: string, conversationId: string): boolean {
+  const list = client.getQueryData<ConversationListState>(queryKeys.conversations(orgId));
+  return list?.items.some((c) => c.id === conversationId) ?? false;
+}
+/** True when the organization's conversation list is cached (a screen showed it). */
+export function listCached(client: QueryClient, orgId: string): boolean {
+  return client.getQueryData<ConversationListState>(queryKeys.conversations(orgId)) !== undefined;
+}
+
+/**
+ * F5: GET /conversations/{id} and upsert it (its queryFn writes the list, the detail and the names, Step 6.1).
+ * For conversation.created / joined / updated, and a message for a conversation the list does not have (TRD 7.5).
+ */
+export async function refreshConversation(
+  api: LaloApiClient,
+  client: QueryClient,
+  orgId: string,
+  conversationId: string,
+): Promise<void> {
+  await client.query({ ...conversationQuery(api, orgId, conversationId), staleTime: 0 });
 }
