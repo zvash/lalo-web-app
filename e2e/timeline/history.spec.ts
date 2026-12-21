@@ -179,6 +179,8 @@ test('CHT-08: a failed edge waits for explicit Retry', async ({
   await openConversation(page, api, t, DM_SARA);
   let calls = 0;
   await page.route('**/messages?*beforeSeq=*', async (route) => {
+    // Reconnect fills and visible-range reads also have beforeSeq.
+    if (new URL(route.request().url()).searchParams.has('afterSeq')) return route.fallback();
     calls++;
     if (calls === 1) await route.fulfill({ status: 400, json: { code: 'VALIDATION_FAILED' } });
     else await route.fallback();
@@ -187,6 +189,9 @@ test('CHT-08: a failed edge waits for explicit Retry', async ({
   await page.getByTestId('timeline').evaluate((area) => {
     area.scrollTop = 0;
   });
-  await page.getByRole('button', { name: t('common.retry') }).click();
+  const retry = page.getByRole('button', { name: t('common.retry') });
+  await expect(retry).toBeVisible();
+  expect(calls).toBe(1);
+  await retry.click();
   await expect.poll(() => calls).toBe(2);
 });

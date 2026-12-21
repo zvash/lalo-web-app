@@ -7105,14 +7105,14 @@ Commands: unit and contract `npm test -- <name>`; mocked e2e `npm run build && n
 | Contract: Ajv and zod/mini agree | `model/events.contract.test.ts` | `every schema file has…`, `valid for both: …`, `invalid for both: …`, `known difference: …` |
 | Dedupe (LRU 2,000), hold and replay | `model/event-id-lru.test.ts`, `model/intake.test.ts` | `FQA-08: …`, `TRD 7.8.5: holds events…`, `Q22: too many held events…` |
 | One queue per conversation | `model/serial.test.ts` | `FQA-08: tasks of one key run in order…` |
-| Dispatch to the F4 reducers | `api/dispatch.test.ts` | `CHT-05: …`, `CHT-09: seq 41 then 44 → one gap fill…`, `Q2 / FQA-08: …`, `CHT-11: …`, `ID-11: …`, `Q6: …`, `TRD 7.8.6: …`, `Q1: …` |
+| Dispatch to the F4 reducers | `api/dispatch.test.ts` | `CHT-05: …`, `CHT-09: seq 41 then 44 → one gap fill…`, `FQA-08: a late create preserves…`, `GRP-11: REST restores…`, `FQA-08: inactive list…`, `CHT-11: …`, `ID-11: …`, `Q6: …`, `TRD 7.8.6: …`, `Q1: …` |
 | An event during the first page load | `timeline/api/live.test.ts` | `FQA-08: a message that arrives while the first page loads…` |
-| Reconciliation on every `session.ready` | `api/reconcile.test.ts`; `timeline/model/timeline-window.test.ts` | `CHT-09: page 1 of the list again…`, `TRD 7.8.5 step 2…`, `Q5: …`, `TRD 7.8.5 step 5…`; `refreshRange …` |
+| Reconciliation on every `session.ready` | `api/reconcile.test.ts`; `timeline/model/timeline-window.test.ts` | `CHT-09: page 1 of the list again…`, `TRD 7.8.5 step 2…`, `Q5: …`, `TRD 7.8.5 step 5…`, `FQA-08: initial history…`, `Q22: reports a failed…`; `refreshRange …` |
 | Fallback polling after 30 s | `api/polling.test.ts`; `e2e/realtime/connection.spec.ts` | `TRD 7.8.5: after 30 s without a live connection…`, `Q17: …`; `TRD 7.8.5: without a live connection for 30 s…` |
 | RealtimeProvider starts after `/v1/me`, stops on sign-out | `app/realtime/realtime-handle.test.ts`; `connection.spec.ts` | `Q14: …`, `TRD 7.2.5: stop() before the chunk arrives…`; `ID-12: close 4001…`, `ID-04: real time waits for the profile…` |
 | E2E FQA-07: 1012 with `server.shutdown` (TRD 9.5) | `e2e/realtime/connection.spec.ts` | `FQA-07: reconnects after 1012 with a fresh ticket, reconciles in time, and shows no duplicate` |
 | E2E duplicate event → one row | `e2e/realtime/events.spec.ts` | `FQA-08: the same event twice, and my own echo, show one row each` |
-| E2E updated before created → newest version | same | `FQA-08: message.updated before message.created ends with the newest version` |
+| E2E updated before created → newest version | same | `FQA-08: message.updated before message.created ends with the newest version`, `FQA-08: a late create keeps the deleted label…`, `FQA-08: session.ready repairs…` |
 | E2E gap → one fill request, in order | same | `CHT-09: a gap (121, then 124) triggers one gap-fill request…` |
 | E2E `conversation.read` from another device | same | `CHT-11: conversation.read from another device clears the badge…` |
 | E2E `membership.removed` leaves the org | same | `ID-11: membership.removed leaves the organization…` |
@@ -7544,10 +7544,15 @@ A person who implements PR by PR adds one report per PR to 9.3 instead, and leav
 
 ### 9.1 Milestone summary
 
-**Status.** Done on `mf5/agent` (2026-12-21), not merged. The full gate passed in a copy with the committed editor settings. All 16 integration tests passed on the local stack.
+**Status.** Done on `mf5/agent` (2026-12-21), not merged. WP7 resolved F5-R1 through F5-R5. The full gate passed in the working tree with 571 Vitest cases and 136 Chromium tests. All 16 integration tests passed on the local stack. See the [WP7 decisions](#d-23--wp7--step-81--behavior--review-high) and the last report in 9.3.
 
-**Read first.** Nine of 22 decisions have high review priority. See [the decision log](#92-decision-log).
+**Read first.** Fourteen of 28 decisions have high review priority. See [the decision log](#92-decision-log).
 
+- D-23 waits for initial list and timeline requests before repairing either screen.
+- D-24 preserves edits and deletions in the sidebar when creates arrive late.
+- D-25 extends D-15 to admissions missed during an outage.
+- D-26 preserves the next full list refresh after partial cache writes.
+- D-27 reports failed requests after finishing independent repairs.
 - D-17 routes history access errors through existing cache hooks. A missed removal now clears the conversation on reconnect.
 - D-15 uses group membership sequence numbers and REST to recognize a valid rejoin.
 - D-19 discards browser exceptions that might contain the socket address and retries safely.
@@ -7560,7 +7565,7 @@ A person who implements PR by PR adds one report per PR to 9.3 instead, and leav
 
 **Answers.** Q1–Q21 A and Q22–Q23 OK. No assumptions or answer deviations.
 
-**Open items.** No missing milestone checks. In the original working tree, the pre-existing edit to `.vscode/settings.json` fails Prettier. To run the gate there, format that file when ready and run `npm run verify`. No settings changes are part of the branch.
+**Open items.** The previous local settings issue (D-01) was absent at the start of WP7. No settings changes are part of this package.
 
 **Deliverable → test.** Rows follow section 7 in order. The file names and test titles are in that table. No skipped or fixme cases.
 
@@ -7601,9 +7606,11 @@ A person who implements PR by PR adds one report per PR to 9.3 instead, and leav
 | 33 | Integration: two contexts, live in under 1 s | Pass |
 | 34 | Accessibility of every new state | Pass |
 
-**Documents.** TRD 0.6.0 and its changelog record all answers. The guide and TRD 1.3 mark F5 done. AGENTS.md covers the import chain, query API and socket mock. README describes live updates, integration pacing and test data.
+**Documents.** TRD 0.6.1 and its changelog record all answers. The guide and TRD 1.3 mark F5 done. AGENTS.md covers the import chain, query API and socket mock. README describes live updates, integration pacing and test data.
 
-**Integration.** Keycloak, Mailpit, OpenSearch, Postgres and Valkey were already running. BC-02 was present. Only the backend was missing. Started it with `make run`, checked the expected 401 and ran `make seed`. The first `npm run test:integration` passed the live test but hit the ticket quota in four other cases. After D-13 and D-14 all 16 passed. Both runs added two DM messages each and exercised the existing registration and invitation flows. Stopped only the backend process started here. Verified the port closed and all five original containers stayed up. The later socket exception and lifecycle checks ran against fakes.
+**WP7 integration.** The five Lalo services were already running. BC-02 was present. Started the backend with `make run`, checked the expected 401 and ran `make seed`. All 16 tests passed in 3.4 minutes, including the live two-browser check. The suite exercised registration and invitations and added two messages to the seeded DM. Stopped the backend by PID and confirmed port 8080 closed. Left existing containers running.
+
+**WP6 integration.** Keycloak, Mailpit, OpenSearch, Postgres and Valkey were already running. BC-02 was present. Only the backend was missing. Started it with `make run`, checked the expected 401 and ran `make seed`. The first `npm run test:integration` passed the live test but hit the ticket quota in four other cases. After D-13 and D-14 all 16 passed. Both runs added two DM messages each and exercised the existing registration and invitation flows. Stopped only the backend process started here. Verified the port closed and all five original containers stayed up. The later socket exception and lifecycle checks ran against fakes.
 
 **Commits.**
 
@@ -7612,9 +7619,10 @@ A person who implements PR by PR adds one report per PR to 9.3 instead, and leav
 - `c02a00c` F5 WP3: Cache writers, dispatcher, reconciliation, polling
 - `74e8d59` F5 WP4: App wiring, banner, announcements
 - `d92968c` F5 WP5: e2e fake server, specs, render isolation
-- WP6 contains this summary, integration coverage and fixes from independent review.
+- `450c9db` F5 WP6 contains integration coverage and fixes from independent review.
+- F5 WP7 covers all five pre-merge findings (report at the end of 9.3).
 
-**Final verification.** 564 Vitest cases and 134 Chromium tests passed. The full gate used the D-01 copy.
+**WP6 verification.** 564 Vitest cases and 134 Chromium tests passed. The full gate used the D-01 copy.
 
 ```text
 ┌─────────┬───────────────┬──────────┬─────────┐
@@ -7876,6 +7884,60 @@ Otherwise **review: normal**.
 - **Accounted for.** Done in history.spec.ts and fake-conversations.ts. A page route conflicted with the existing context route, so the fake holds this request directly.
 - **Undo.** Restore the unfiltered hold and request count.
 
+#### D-23 · WP7 · Step 8.1 · behavior · review: high
+
+- **Context.** F5-R1. A page read before session.ready can omit a message sent before the connection opened.
+- **Options.** Use the first response as final or wait for it and repair its snapshot.
+- **Choice and reason.** Wait for the first page, then refresh the list or fill history. FQA-08 covers the interval before the socket was ready.
+- **Downstream.** WP3 live.ts and reconcile.ts, WP5 events.spec.ts. The held-response tests check both the list and the timeline.
+- **Accounted for.** WP7, section 7 and TRD 7.8.5–6.
+- **Undo.** Remove the waits to restore the earlier first-load race.
+
+#### D-24 · WP7 · Step 7.1 · behavior · review: high
+
+- **Context.** F5-R2. A late create could show deleted text in the sidebar even when history had the deletion.
+- **Options.** Repair only history or also load the current conversation summary.
+- **Choice and reason.** Fetch the summary for changes ahead of a cached list and prefer newer history on a late create. AsyncAPI requires retaining deletions.
+- **Downstream.** WP3 dispatch.ts and the REST fake, WP5 events.spec.ts and frames.ts. Assert edit and delete versions in detail, list and timeline.
+- **Accounted for.** WP7, section 7 and TRD 7.8.5–6.
+- **Undo.** Remove the extra summary read and version check to restore timeline-only repair.
+
+#### D-25 · WP7 · Step 7.1 · behavior · review: high
+
+- **Context.** F5-R3. D-15 required a join frame even after REST restored the group.
+- **Options.** Wait for another join or recognize fresh REST evidence.
+- **Choice and reason.** A restored group above the departure sequence confirms a new admission. Use that sequence to reject old departures under GRP-11.
+- **Downstream.** WP3 dispatch.ts and dispatch.test.ts cover a missed join, a delayed departure and the next push. F6 inherits the same access check.
+- **Accounted for.** WP7, section 7 and TRD 7.8.5–6.
+- **Undo.** Restore the join-only rule of D-15.
+
+#### D-26 · WP7 · Step 8.1 · behavior · review: high
+
+- **Context.** F5-R4. Updating one conversation cleared the stale flag for the whole list.
+- **Options.** Skip partial changes or preserve the flag after applying them.
+- **Choice and reason.** Keep the changes and restore the flag. TRD 7.8.5 requires a full refresh on return.
+- **Downstream.** Conversation writes, pagination, details and app exits share updateConversationList. The dispatcher test reopens the list and counts requests.
+- **Accounted for.** WP7, section 7 and TRD 7.8.5–6.
+- **Undo.** Return to direct list writes and lose the required refresh.
+
+#### D-27 · WP7 · Step 8.1 · behavior · review: high
+
+- **Context.** F5-R5. The query library swallowed failed profile and list refreshes.
+- **Options.** Keep silent failures or forward them after independent work.
+- **Choice and reason.** Request thrown errors, finish other repairs and pass the first failure to the safe reporter under Q22. A profile failure cannot prove removal.
+- **Downstream.** WP3 reconcile.ts extends D-18. Two HTTP 500 tests check error propagation, history reads, inactive invalidation and access.
+- **Accounted for.** WP7, section 7 and TRD 7.8.5–6.
+- **Undo.** Remove error propagation and restore silent failures.
+
+#### D-28 · WP7 · Step 11.2 · test · review: normal
+
+- **Context.** The first full run counted four reads in the F4 edge retry test. Two bounded recovery reads also use beforeSeq.
+- **Options.** Count all reads or identify older pages by the absence of afterSeq.
+- **Choice and reason.** Follow the OpenAPI paging rules and D-22. Fail only the first older-page request. Assert one call before Retry and two after.
+- **Downstream.** Only the CHT-08 case in e2e/timeline/history.spec.ts changes. Production recovery stays enabled.
+- **Accounted for.** Five focused Chromium repeats passed.
+- **Undo.** Removing the filter would let recovery requests consume the simulated failure again.
+
 <!-- Next decision goes above this line. -->
 
 ### 9.3 Work package reports
@@ -8090,3 +8152,42 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 ```
 
 **Open points.** No milestone items. D-01 applies to direct checks with the local editor change.
+
+#### WP7 — Repair reconnect and event ordering · done · 2026-12-21 · commit "F5 WP7: Repair reconnect and event ordering"
+
+**What changed.** This package covers the five pre-merge findings in steps 7.1, 8.1 and 11.2.
+
+| Finding | Change | Regression check |
+| --- | --- | --- |
+| R1 | Wait for first pages before repairing a list and timeline. | Hold older responses during connection. Check both screens reach sequence 41. |
+| R2 | Refresh the summary for an early edit or deletion. Prefer a newer history row when a create arrives late. | Check version 2 in the list, detail and timeline. Also check a preview with no cached history. |
+| R3 | Recognize a group that REST restored after a missed join. | Replay an old departure, then deliver a new message. |
+| R4 | Keep the stale flag after changes to individual rows. | Reopen an inactive list after a push and count the full list requests. |
+| R5 | Finish independent repairs before reporting a failed refresh. | Fail the profile and list separately with HTTP 500. Check history, inactive data and access. |
+
+**How it was done.** Seven cases failed before the fixes. They included separate edit and delete cases and two failed reads. A further test covers an unopened conversation. Chromium holds a history response across session.ready and checks both places where a deleted message appears. The existing edit case now checks the sidebar too. Decisions D-23 through D-27.
+
+**Downstream check.** WP3 dispatch and reconciliation extend D-15, D-16 and D-18. D-17 still handles access errors. WP4 conversation exits, detail updates and pagination use the same list writer. WP5 browser fixtures include deletion events. TRD 0.6.1 and section 7 describe these changes. The API contracts and query keys are unchanged.
+
+**Verification.** All 25 real-time API tests and all 10 event browser cases passed. The existing test files gained seven Vitest cases net and two Chromium cases. No new test files. The fast gate passed. All 16 integration tests passed, including live delivery within one second. The preview logged broken pipes during navigation without a test failure. The first full gate passed 135 of 136 browser tests. D-28 isolated older-page reads, passed five repeats and left production code unchanged. The last full run passed all 571 Vitest cases and 136 Chromium cases. Total JavaScript was 357.9 KiB compressed against a 450 KiB limit.
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '1.9'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '2.8'   │
+│ 2       │ 'lint'        │ 'passed' │ '10.0'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.1'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.4'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '10.9'  │
+│ 7       │ 'build'       │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.0'   │
+│ 9       │ 'e2e'         │ 'passed' │ '30.8'  │
+└─────────┴───────────────┴──────────┴─────────┘
+
+✔ verify passed.
+```
+
+**Open points.** None for the five review findings. The branch remains unmerged.

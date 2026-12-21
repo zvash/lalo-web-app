@@ -14,7 +14,7 @@ import {
   isApiError,
   ErrorCodes,
 } from '@/shared/api';
-import { peopleOf, fetchConversations } from './queries';
+import { peopleOf, fetchConversations, updateConversationList } from './queries';
 import { writeConversation } from './cache';
 import { type ConversationListState, appendPage } from '../model/conversation-list';
 import { errorKey } from '@/shared/i18n';
@@ -37,8 +37,8 @@ export function useLoadMoreConversations(orgId: string) {
       const page = await fetchConversations(api, orgId, cursor);
       writePeople(client, orgId, peopleOf(page.items));
       // A reconcile may have replaced the cursor meanwhile: then this page is stale.
-      client.setQueryData<ConversationListState>(key, (s) =>
-        s?.nextCursor === cursor ? appendPage(s, page) : s,
+      updateConversationList(client, orgId, (s) =>
+        s.nextCursor === cursor ? appendPage(s, page) : s,
       );
     },
   });

@@ -45,6 +45,11 @@ export const messageUpdated = (orgId: string, conversationId: string, m: FakeMes
     conversationId,
     message: { id: m.id, seq: m.seq, version: m.version, text: m.text, editedAt: m.editedAt },
   });
+export const messageDeleted = (orgId: string, conversationId: string, m: FakeMessage) =>
+  org('message.deleted', orgId, {
+    conversationId,
+    message: { id: m.id, seq: m.seq, version: m.version, deletedAt: m.deletedAt },
+  });
 export const conversationRead = (orgId: string, conversationId: string, lastReadSeq: number) =>
   org('conversation.read', orgId, { conversationId, lastReadSeq });
 export const conversationCreated = (

@@ -8,7 +8,7 @@ import {
   type Me,
   type Message,
 } from '@/shared/api';
-import { conversationsQuery } from '@/features/conversations';
+import { conversationsQuery, previewOf } from '@/features/conversations';
 import { timelineQuery } from '@/features/timeline';
 import { CONVERSATION, ORG, SENDER } from '../model/frames.test-data';
 
@@ -64,6 +64,7 @@ export const meWith = (...orgIds: string[]): Me => ({
 /** Messages on the "server", seq ASC; history answers the backend TRD 9.2 rules for the bounds the tests use. */
 export function fakeBackend(messages: Message[], options: { me?: Me } = {}) {
   const requests: URL[] = [];
+  const initialReadSeq = messages.at(-1)?.seq ?? 0;
   let me = options.me ?? meWith(ORG);
   const fetch = vi.fn((request: Request) => {
     const url = new URL(request.url);
@@ -85,8 +86,18 @@ export function fakeBackend(messages: Message[], options: { me?: Me } = {}) {
       const last = messages.at(-1)?.seq ?? 0;
       return Promise.resolve(Response.json({ items: [conversation(last)], nextCursor: null }));
     }
-    if (path.startsWith(`/v1/orgs/${ORG}/conversations/`))
-      return Promise.resolve(Response.json(conversation(messages.at(-1)?.seq ?? 0)));
+    if (path.startsWith(`/v1/orgs/${ORG}/conversations/`)) {
+      const last = messages.at(-1);
+      return Promise.resolve(
+        Response.json(
+          conversation(last?.seq ?? 0, {
+            lastMessage: last ? previewOf(last) : null,
+            lastReadSeq: Math.min(initialReadSeq, last?.seq ?? 0),
+            unreadCount: Math.max(0, (last?.seq ?? 0) - initialReadSeq),
+          }),
+        ),
+      );
+    }
     return Promise.resolve(new Response(null, { status: 404 }));
   });
   const api = createApiClient({ baseUrl: '/', fetch });

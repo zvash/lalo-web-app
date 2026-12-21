@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import {
   type LaloApiClient,
   type Conversation,
@@ -70,13 +70,24 @@ export function conversationQuery(api: LaloApiClient, orgId: string, conversatio
         ),
       );
       writePeople(client, orgId, peopleOf([conversation]));
-      client.setQueryData<ConversationListState>(
-        queryKeys.conversations(orgId),
-        (s) => s && upsert(s, conversation),
-      );
+      updateConversationList(client, orgId, (s) => upsert(s, conversation));
       const cached = client.getQueryData<Conversation>(queryKey);
       return cached === undefined ? conversation : mergeConversation(cached, conversation);
     },
     staleTime: 30_000,
   });
+}
+
+// A partial update cannot replace the full refresh owed after a disconnect.
+// setQueryData marks the query fresh, so restore any previous invalidation.
+export function updateConversationList(
+  client: QueryClient,
+  orgId: string,
+  update: (s: ConversationListState) => ConversationListState,
+): void {
+  const key = queryKeys.conversations(orgId);
+  const query = client.getQueryCache().find({ queryKey: key, exact: true });
+  const stale = query?.state.isInvalidated;
+  client.setQueryData<ConversationListState>(key, (s) => s && update(s));
+  if (stale) query.invalidate();
 }

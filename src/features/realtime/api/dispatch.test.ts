@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { queryKeys } from '@/shared/api';
+import { queryKeys, type Conversation } from '@/shared/api';
 import type { ConversationListState } from '@/features/conversations';
 import type { TimelineWindow } from '@/features/timeline';
 import { isOrgEvent, parseFrame, type OrgEvent } from '../model/events';
@@ -13,7 +13,9 @@ import {
   membershipRemoved,
   messageCreated,
   messageUpdated,
+  messageDeleted,
 } from '../model/frames.test-data';
+import { createReconciler } from './reconcile';
 import { createDispatcher } from './dispatch';
 import { conversation, fakeBackend, meWith, msg } from './fake-backend.test-data';
 
@@ -49,6 +51,11 @@ function setup(serverSeqs: number) {
   return { ...backend, dispatch, leaveOrganization, leaveConversation, timeline, list };
 }
 
+const recover = (s: ReturnType<typeof setup>) =>
+  createReconciler(s)(
+    { organizationIds: [ORG], heartbeatIntervalMs: 25_000 },
+    new AbortController().signal,
+  );
 describe('dispatcher (TRD 7.8.6)', () => {
   it('CHT-05: a message at the live end is appended, the list item counts it, no request', async () => {
     const s = setup(41); // the server already has 41; the app shows 1–40
@@ -78,20 +85,50 @@ describe('dispatcher (TRD 7.8.6)', () => {
     expect(fills[0]?.searchParams.get('beforeSeq')).toBe('44');
   });
 
-  it('Q2 / FQA-08: message.updated before message.created ends with the newest version', async () => {
+  it.each(['edit', 'delete'])(
+    'FQA-08: a late create preserves the %s in the timeline, list and detail',
+    async (kind) => {
+      const s = setup(40);
+      await s.show();
+      const at = '2026-12-08T10:00:00Z';
+      const latest = msg(
+        41,
+        kind === 'edit'
+          ? { version: 2, text: 'edited', editedAt: at }
+          : { version: 2, text: null, deletedAt: at },
+      );
+      s.messages.push(latest);
+      s.dispatch(event(kind === 'edit' ? messageUpdated(41, 2, 'edited') : messageDeleted(41)));
+      s.dispatch(push(41));
+      // A later read in the same queue confirms both handlers have finished.
+      s.dispatch(event(conversationRead(41)));
+      await vi.waitFor(() => {
+        expect(s.list()?.items[0]?.lastReadSeq).toBe(41);
+      });
+      const expected = { seq: 41, version: 2, text: latest.text, deletedAt: latest.deletedAt };
+      expect(s.timeline()?.messages.at(-1)).toMatchObject(expected);
+      expect(seqs(s.timeline()).filter((x) => x === 41)).toHaveLength(1);
+      expect(s.list()?.items[0]?.lastMessage).toMatchObject(expected);
+      expect(
+        s.client.getQueryData<Conversation>(queryKeys.conversation(ORG, CONVERSATION))?.lastMessage,
+      ).toMatchObject(expected);
+    },
+  );
+
+  it('FQA-08: a deletion before creation also protects an unopened timeline’s preview', async () => {
     const s = setup(40);
-    await s.show();
-    s.messages.push(msg(41, { version: 2, text: 'edited', editedAt: '2026-12-08T10:00:00Z' }));
-    s.dispatch(event(messageUpdated(41, 2, 'edited')));
+    const hide = await s.show();
+    hide();
+    s.client.removeQueries({ queryKey: queryKeys.timeline(ORG, CONVERSATION) });
+    s.messages.push(msg(41, { version: 2, text: null, deletedAt: '2026-12-08T10:00:00Z' }));
+    s.dispatch(event(messageDeleted(41)));
+    s.dispatch(push(41));
+    s.dispatch(event(conversationRead(41)));
     await vi.waitFor(() => {
-      expect(s.timeline()?.messages.at(-1)).toMatchObject({ seq: 41, version: 2, text: 'edited' });
+      expect(s.list()?.items[0]?.lastReadSeq).toBe(41);
     });
-    s.dispatch(push(41)); // the late create, version 1
-    await vi.waitFor(() => {
-      expect(s.client.isFetching()).toBe(0);
-    });
-    expect(s.timeline()?.messages.at(-1)).toMatchObject({ seq: 41, version: 2, text: 'edited' });
-    expect(seqs(s.timeline()).filter((x) => x === 41)).toHaveLength(1);
+    expect(s.list()?.items[0]?.lastMessage).toMatchObject({ version: 2, text: null });
+    expect(s.historyRequests()).toHaveLength(0);
   });
 
   it('CHT-11: conversation.read from another device clears the unread count', async () => {
@@ -204,5 +241,61 @@ describe('dispatcher (TRD 7.8.6)', () => {
       expect(s.client.isFetching()).toBe(0);
     });
     expect(seqs(s.timeline()).at(-1)).toBe(40);
+  });
+
+  it('GRP-11: REST restores a group after a missed join', async () => {
+    const s = setup(8);
+    await s.show();
+    s.dispatch(event(conversationLeft()));
+    s.client.setQueryData(queryKeys.conversations(ORG), {
+      ...s.list(),
+      items: [],
+    });
+    s.messages.push(msg(9), msg(10));
+    const normal = s.fetch.getMockImplementation();
+    if (!normal) throw new Error('fixture');
+    s.fetch.mockImplementation((req) =>
+      new URL(req.url).pathname.endsWith('/conversations')
+        ? Promise.resolve(
+            Response.json({
+              items: [
+                conversation(10, {
+                  kind: 'GROUP',
+                  name: 'Group',
+                  otherUser: null,
+                  otherUserId: null,
+                }),
+              ],
+              nextCursor: null,
+            }),
+          )
+        : normal(req),
+    );
+    await recover(s);
+    expect(s.list()?.items[0]?.lastSeq).toBe(10);
+    s.dispatch(event(conversationLeft())); // late repeat, before the next message
+    s.dispatch(push(11));
+    await vi.waitFor(() => {
+      expect(s.list()?.items[0]?.lastSeq).toBe(11);
+    });
+    s.dispatch(event(conversationLeft()));
+    expect(s.leaveConversation).toHaveBeenCalledOnce();
+  });
+
+  it('FQA-08: inactive list remains stale after unrelated push', async () => {
+    const s = setup(40);
+    const hide = await s.show();
+    hide();
+    await recover(s);
+    const stale = () => s.client.getQueryState(queryKeys.conversations(ORG))?.isInvalidated;
+    expect(stale()).toBe(true);
+    s.dispatch(push(41));
+    await vi.waitFor(() => {
+      expect(s.list()?.items[0]?.lastSeq).toBe(41);
+    });
+    await s.show();
+    expect(
+      s.fetch.mock.calls.filter(([r]) => new URL(r.url).pathname.endsWith('/conversations')),
+    ).toHaveLength(2);
   });
 });

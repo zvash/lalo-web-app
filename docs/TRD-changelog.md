@@ -3,6 +3,13 @@
 Add one entry for every change to [`TRD.md`](TRD.md), newest first. Give the version, the date, the
 sections that changed, the reason, and any effect on code that already exists.
 
+## 0.6.1 — 21 December 2026
+
+[F5 WP7](plans/f5_prs.md#92-decision-log) clarifies sections 7.8.5 and 7.8.6 after pre-merge review.
+Wait for first pages, repair out-of-order previews and recognize a missed group admission from REST.
+Keep inactive lists stale across partial writes and finish independent repairs before reporting a failed refresh.
+No backend contract or storage changes.
+
 ## 0.6.0 — 21 December 2026
 
 [F5 answers](plans/f5_prs.md#8-open-questions) Q1–Q21 A, Q22–Q23 OK. Sections 1.3, 3, 6, 7.1, 7.8–9, 8.2, 8.6–7, 9.5, 10.9 and 11 cover the lazy client, recovery, general group handling, schema differences, status and tests.

@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { isApiError, ErrorCodes, queryKeys, conversationOfKey } from '@/shared/api';
-import { type ConversationListState, removeConversation } from '@/features/conversations';
+import { updateConversationList, removeConversation } from '@/features/conversations';
 import type { NoticeInput } from '@/shared/lib/notifications';
 
 export interface ConversationExitDeps {
@@ -27,10 +27,7 @@ export async function leaveConversation(
   if (conversationInPath(deps.currentPath()) === conversationId) await deps.navigate(`/o/${orgId}`);
   await queryClient.cancelQueries({ queryKey: queryKeys.conversation(orgId, conversationId) });
   queryClient.removeQueries({ queryKey: queryKeys.conversation(orgId, conversationId) }); // detail, timeline
-  queryClient.setQueryData<ConversationListState>(
-    queryKeys.conversations(orgId),
-    (s) => (s === undefined ? s : removeConversation(s, conversationId)), // the reducer of Step 1.1
-  );
+  updateConversationList(queryClient, orgId, (s) => removeConversation(s, conversationId));
   if (notice !== null) deps.notify(notice);
 }
 

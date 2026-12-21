@@ -4,12 +4,13 @@ import {
   conversationsQuery,
   listCached,
   listHas,
+  listedConversation,
   refreshConversation,
   writeMessageChanged,
   writeMessageCreated,
   writeRead,
 } from '@/features/conversations';
-import { applyLiveMessage, applyLivePatch } from '@/features/timeline';
+import { applyLiveMessage, applyLivePatch, type TimelineWindow } from '@/features/timeline';
 import { deletionOf, editOf, messageOf, type OrgEvent, type ParsedFrame } from '../model/events';
 import { createSerialQueue } from '../model/serial';
 
@@ -77,11 +78,16 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
     if (leftConversations.has(conversationId)) return;
     switch (event.type) {
       case 'message.created': {
-        const message = messageOf(event);
+        const incoming = messageOf(event);
         // TRD 7.5: a message for a conversation the shown list does not have → load it first, then count it.
         if (listCached(client, orgId) && !listHas(client, orgId, conversationId))
           await refreshConversation(api, client, orgId, conversationId);
         if (!isMine(orgId) || leftConversations.has(conversationId)) return;
+        // A history repair can succeed even when the summary request fails.
+        const cached = client
+          .getQueryData<TimelineWindow>(queryKeys.timeline(orgId, conversationId))
+          ?.messages.find((m) => m.id === incoming.id);
+        const message = cached && cached.version > incoming.version ? cached : incoming;
         writeMessageCreated(client, orgId, conversationId, message, me()?.userId ?? '');
         await applyLiveMessage(api, client, orgId, conversationId, message);
         return;
@@ -89,6 +95,13 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
       case 'message.updated':
       case 'message.deleted': {
         const change = event.type === 'message.updated' ? editOf(event) : deletionOf(event);
+        // A patch arriving before its create has no preview to patch yet.
+        // Get the current summary before the queued create can expose old text.
+        const listed = listedConversation(client, orgId, conversationId);
+        if (listCached(client, orgId) && (!listed || change.seq > listed.lastSeq)) {
+          await refreshConversation(api, client, orgId, conversationId).catch(deps.onError);
+          if (!isMine(orgId) || leftConversations.has(conversationId)) return;
+        }
         writeMessageChanged(client, orgId, conversationId, change);
         await applyLivePatch(api, client, orgId, conversationId, change);
         return;
@@ -117,6 +130,18 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
       return;
     }
     const conversationId = event.data.conversationId;
+    if (leftConversations.has(conversationId)) {
+      // A missed admission also appears in REST as a group with a newer SYSTEM row.
+      // An old list still awaiting removal cannot establish access.
+      const restored = listedConversation(client, event.orgId, conversationId);
+      if (
+        restored?.kind === 'GROUP' &&
+        restored.lastSeq > (membershipSeq.get(conversationId) ?? 0)
+      ) {
+        membershipSeq.set(conversationId, restored.lastSeq);
+        leftConversations.delete(conversationId);
+      }
+    }
     if (event.type === 'conversation.left') {
       if (event.data.seq <= (membershipSeq.get(conversationId) ?? 0)) return;
       membershipSeq.set(conversationId, event.data.seq);

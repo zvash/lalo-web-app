@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { mutationKeys, queryKeys } from '@/shared/api';
+import type { ConversationListState } from '@/features/conversations';
 import { reportVisibleRange, type TimelineWindow } from '@/features/timeline';
 import { CONVERSATION, ORG } from '../model/frames.test-data';
 import { createReconciler } from './reconcile';
@@ -103,4 +104,55 @@ describe('reconciliation on session.ready (TRD 7.8.5)', () => {
     expect(s.client.getQueryState(other)?.isInvalidated).toBe(true);
     expect(s.requests.some((u) => u.pathname.includes(OTHER))).toBe(false);
   });
+  it('FQA-08: initial history starts before socket and snapshot misses a message', async () => {
+    const s = setup(40);
+    const normal = s.fetch.getMockImplementation();
+    if (!normal) throw new Error('fixture');
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    s.fetch.mockImplementation(async (req) => {
+      const snapshot = await normal(req);
+      await gate;
+      return snapshot;
+    });
+    const showing = s.show();
+    await vi.waitFor(() => {
+      expect(s.historyRequests()).toHaveLength(1);
+    });
+    s.messages.push(msg(41));
+    const recovery = s.reconcile();
+    release();
+    await Promise.all([showing, recovery]);
+    expect(
+      s.client.getQueryData<ConversationListState>(queryKeys.conversations(ORG))?.items[0]?.lastSeq,
+    ).toBe(41);
+    expect(
+      s.client.getQueryData<TimelineWindow>(queryKeys.timeline(ORG, CONVERSATION))?.messages.at(-1)
+        ?.seq,
+    ).toBe(41);
+  });
+
+  it.each(['/v1/me', `/v1/orgs/${ORG}/conversations`])(
+    'Q22: reports a failed %s refresh after independent repairs',
+    async (path) => {
+      const s = setup(40);
+      s.watchMe();
+      await s.show();
+      const other = queryKeys.conversations(OTHER);
+      s.client.setQueryData(other, { items: [] });
+      const normal = s.fetch.getMockImplementation();
+      if (!normal) throw new Error('fixture');
+      s.fetch.mockImplementation((req) =>
+        new URL(req.url).pathname === path
+          ? Promise.resolve(new Response(null, { status: 500 }))
+          : normal(req),
+      );
+      await expect(s.reconcile(ready())).rejects.toBeDefined();
+      expect(s.historyRequests()).toHaveLength(1);
+      expect(s.client.getQueryState(other)?.isInvalidated).toBe(true);
+      expect(s.leaveOrganization).not.toHaveBeenCalled();
+    },
+  );
 });

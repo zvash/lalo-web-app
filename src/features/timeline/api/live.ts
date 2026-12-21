@@ -174,6 +174,9 @@ export async function reconcileTimeline(
   conversationId: string,
   signal?: AbortSignal,
 ): Promise<void> {
+  // The first page may have been read before the socket connected.
+  await afterFirstLoad(api, client, orgId, conversationId);
+  if (signal?.aborted || !onScreen(entry(client, orgId, conversationId))) return;
   const before = client.getQueryData<TimelineWindow>(queryKeys.timeline(orgId, conversationId));
   if (before === undefined) return;
   if (!before.hasNewer) {
@@ -189,7 +192,7 @@ export async function reconcileTimeline(
     );
   }
   const range = visibleRangeOf(conversationId);
-  if (range === null || signal?.aborted === true) return;
+  if (range === null || signal?.aborted) return;
   const page = await readLiveHistory(
     api,
     client,

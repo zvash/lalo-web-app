@@ -11,6 +11,7 @@ import {
   membershipRemoved,
   messageCreated,
   messageUpdated,
+  messageDeleted,
 } from '../support/frames';
 import { cachedKeys, enableTestHooks, hasOrgKeys } from '../support/test-hooks';
 import { Hold } from '../support/fake-conversations';
@@ -69,6 +70,9 @@ test('FQA-08: message.updated before message.created ends with the newest versio
   api.realtime.send(messageUpdated(ACME.id, DM_AHMED, m)); // the edit arrives first
   api.realtime.send(created); // then the late create
   const timeline = page.getByTestId('timeline');
+  await expect(page.getByRole('navigation').getByRole('link', { name: AHMED_LINK })).toContainText(
+    'second text',
+  );
   await expect(timeline.getByText('second text', { exact: true })).toHaveCount(1);
   await expect(timeline.getByText('first text', { exact: true })).toHaveCount(0);
   await expect(timeline.locator(`li[data-seq="${String(m.seq)}"]`)).toContainText(
@@ -219,4 +223,65 @@ test('Q9: the polite live region says who wrote a new message', async ({ page, c
   );
   await expect(page.locator('[aria-live="polite"] bdi:dir(rtl)')).toHaveCount(1);
   expect(m.senderId).toBe(AHMED);
+});
+
+test('FQA-08: session.ready repairs an older first history response', async ({
+  page,
+  context,
+  t,
+  expectNoA11yViolations,
+}) => {
+  const api = new FakeApi();
+  api.realtime.autoReady = false;
+  await api.install(context);
+  await signInLive(page, api, t);
+  const hold = new Hold();
+  const captured = new Hold();
+  await page.route(
+    `**/conversations/${DM_AHMED}/messages?*`,
+    async (route) => {
+      const items = api.conversations.messagesOf(DM_AHMED).slice(-50).reverse();
+      captured.release();
+      await hold.done;
+      await route.fulfill({ json: { items, people: [], hasMore: true } });
+    },
+    { times: 1 },
+  );
+  try {
+    await page.getByRole('navigation').getByRole('link', { name: AHMED_LINK }).click();
+    await captured.done;
+    api.conversations.receive(DM_AHMED, 'sent before ready');
+    api.realtime.ready();
+    await expect(page.getByRole('navigation')).toContainText('sent before ready');
+  } finally {
+    hold.release();
+  }
+  await expect(
+    page.getByTestId('timeline').getByText('sent before ready', { exact: true }),
+  ).toBeVisible();
+  await expectNoA11yViolations(page);
+});
+test('FQA-08: a late create keeps the deleted label in the timeline and sidebar', async ({
+  page,
+  context,
+  t,
+  expectNoA11yViolations,
+}) => {
+  const api = new FakeApi();
+  await api.install(context);
+  await signInLive(page, api, t);
+  await openFromSidebar(page, AHMED_LINK);
+  const m = api.conversations.receive(DM_AHMED, 'removed before delivery');
+  const created = messageCreated(ACME.id, DM_AHMED, m);
+  Object.assign(m, { version: 2, text: null, deletedAt: new Date().toISOString() });
+  api.realtime.send(messageDeleted(ACME.id, DM_AHMED, m));
+  api.realtime.send(created);
+  await expect(
+    page.getByTestId('timeline').locator(`li[data-seq="${String(m.seq)}"]`),
+  ).toContainText(t('timeline.deleted'));
+  await expect(page.getByRole('navigation').getByRole('link', { name: AHMED_LINK })).toContainText(
+    t('timeline.deleted'),
+  );
+  await expect(page.getByText('removed before delivery', { exact: true })).toHaveCount(0);
+  await expectNoA11yViolations(page);
 });

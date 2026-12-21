@@ -4,7 +4,7 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.6.0 (draft for review) |
+| Version | 0.6.1 (draft for review) |
 | Date | 21 December 2026 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
@@ -786,7 +786,12 @@ On every `session.ready` (first connect and every reconnect), before going `live
 5. Mark inactive cached data stale (`invalidateQueries` without refetch): it reloads when a screen uses it.
 6. Replay the buffered events through the handlers (dedupe and version checks make this safe). Go `live`.
 
-Reconnect if more than 2,000 events wait. Report failed refresh steps safely and continue to live.
+An initial page may have been read before the socket connected. Wait for that page before fetching
+page 1 again for an active list or filling a timeline from its last row. A partial list change keeps
+any outstanding invalidation so the next open still fetches the complete first page.
+
+Reconnect if more than 2,000 events wait. A failed profile read cannot confirm loss of access.
+Finish independent refreshes and mark inactive data stale, then report a failure safely and continue to live.
 
 **Fallback polling.** When the state is not `live` for more than 30 s (for example the backend returns
 503 for tickets during a Valkey outage), poll the active conversation list and the open timeline's newest
@@ -808,9 +813,13 @@ page every 30 s. Skip offline and stop when live. Leave /me to reconciliation.
 | `conversation.joined/left/updated`, SYSTEM `message.created` (F5, backend 15) | upsert / remove / update the conversation; system rows in the timeline |
 | Unknown `type` | ignore (log the type name at debug level only) |
 
-A newer group join can restore updates after a departure once REST confirms access. Wait for an in-flight first list load before applying a change. History refreshes use the existing history mutation key so the exits in 7.9 apply.
+A newer group join can restore updates after a departure once REST confirms access.
+If the join was missed, a group restored by REST with a last sequence above the departure also
+confirms access. Ignore delayed departures through that sequence. Wait for an in-flight first list load before applying a change. History refreshes use the existing history mutation key so the exits in 7.9 apply.
 
-For an edit or delete missing within or above an active live window, fill through that sequence via REST. Ignore older changes. Drop invalid events, warn with the type alone and invalidate the affected list and timeline. Accept extra fields and new system types, strip forbidden fields and reject unsafe integers (F5 plan 4.6).
+For an edit or delete missing within or above an active live window, fill through that sequence via REST. When an edit or deletion is ahead of the cached list preview, fetch the conversation summary
+before processing the next create. Prefer a newer message already repaired by history over a late create.
+Ignore older changes. Drop invalid events, warn with the type alone and invalidate the affected list and timeline. Accept extra fields and new system types, strip forbidden fields and reject unsafe integers (F5 plan 4.6).
 
 Contract tests (F5) validate sample frames against `contracts/realtime/schemas/*.json` with Ajv in
 Vitest, and parse the same frames with the zod/mini schemas, so both stay in step with the backend.
