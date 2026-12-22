@@ -5727,7 +5727,7 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Options.** Paste literal text and link a selection when an address is pasted over it. Alternative — interpret pasted markdown.
 - **Choice and reason.** Paste literal text and link a selection when an address is pasted over it. The unattended prompt §2.2 specifies the recommended default.
 - **Downstream.** TRD §8.5 and WP4 (composer/input.spec.ts). The planned steps and tests apply unchanged.
-- **Accounted for.** TRD updated in WP1. pending in WP4.
+- **Accounted for.** TRD updated in WP1. done in WP4 (composer/input.spec.ts).
 - **Undo.** Revisit Q4, TRD §8.5 and the WP4 change above.
 
 #### D-05 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5736,7 +5736,7 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Options.** Use the primary coarse pointer to detect touch. Alternative — check all pointers.
 - **Choice and reason.** Use the primary coarse pointer to detect touch. The unattended prompt §2.2 specifies the recommended default.
 - **Downstream.** TRD §8.5 and WP4 (composer/input.spec.ts). The planned steps and tests apply unchanged.
-- **Accounted for.** TRD updated in WP1. pending in WP4.
+- **Accounted for.** TRD updated in WP1. done in WP4 (composer/input.spec.ts).
 - **Undo.** Revisit Q5, TRD §8.5 and the WP4 change above.
 
 #### D-06 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5754,7 +5754,7 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Options.** Import only plain text, including internal copies. Alternative — accept lexical clipboard data.
 - **Choice and reason.** Import only plain text, including internal copies. The unattended prompt §2.2 specifies the recommended default.
 - **Downstream.** TRD §10.6 and WP4 (composer/input.spec.ts). The planned steps and tests apply unchanged.
-- **Accounted for.** TRD updated in WP1. pending in WP4.
+- **Accounted for.** TRD updated in WP1. done in WP4 (composer/input.spec.ts).
 - **Undo.** Revisit Q7, TRD §10.6 and the WP4 change above.
 
 #### D-08 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5763,7 +5763,7 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Options.** Exclude double underscores from typing shortcuts. Alternative — include double underscores.
 - **Choice and reason.** Exclude double underscores from typing shortcuts. The unattended prompt §2.2 specifies the recommended default.
 - **Downstream.** TRD §8.5 and WP4 (composer/formatting.spec.ts). The planned steps and tests apply unchanged.
-- **Accounted for.** TRD updated in WP1. pending in WP4.
+- **Accounted for.** TRD updated in WP1. done in WP4 (composer/formatting.spec.ts).
 - **Undo.** Revisit Q8, TRD §8.5 and the WP4 change above.
 
 #### D-09 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5790,7 +5790,7 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Options.** Show one toolbar below the enabled editor. Alternative — collapse the toolbar.
 - **Choice and reason.** Show one toolbar below the enabled editor. The unattended prompt §2.2 specifies the recommended default.
 - **Downstream.** TRD §8.8 and WP4 (composer/formatting.spec.ts). The planned steps and tests apply unchanged.
-- **Accounted for.** TRD updated in WP1. pending in WP4.
+- **Accounted for.** TRD updated in WP1. done in WP4 (composer/formatting.spec.ts).
 - **Undo.** Revisit Q11, TRD §8.8 and the WP4 change above.
 
 #### D-12 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5835,7 +5835,7 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Options.** Use all twelve defaults above, including the stored Markdown count and unchanged edit rule. Alternative — count visible text only.
 - **Choice and reason.** Use all twelve defaults above, including the stored Markdown count and unchanged edit rule. The unattended prompt §2.2 specifies the recommended default.
 - **Downstream.** TRD §8.5 and WP4 (composer/input.spec.ts and edit.spec.ts). The planned steps and tests apply unchanged.
-- **Accounted for.** TRD updated in WP1. pending in WP4.
+- **Accounted for.** TRD updated in WP1. done in WP4 (composer/input.spec.ts and edit.spec.ts).
 - **Undo.** Revisit Q16, TRD §8.5 and the WP4 change above.
 
 #### D-17 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5853,7 +5853,7 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Options.** Reject rich formats after reading as planned, or register only the plain importer.
 - **Choice and reason.** Limit the local extension to plain text. The hard clipboard rule and Q7 take priority. Preserve the built-in plain handler and the code block override.
 - **Downstream.** Step 2.2, J11 and Step 5.2. Keep row 5 and add a browser check of actual reads for paste and drop, including absent plain text. No change to TRD 10.6.
-- **Accounted for.** done (composer-extension.ts and J11). Browser regression pending in WP4.
+- **Accounted for.** done (composer-extension.ts and J11). Browser regression done in WP4 (e2e/composer/input.spec.ts).
 - **Undo.** Revisit the local extension in WP2 and input.spec.ts in WP4 if Lexical changes its import API.
 
 #### D-19 · WP3 · Step 4.3 · environment · review: normal
@@ -5864,6 +5864,15 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Downstream.** No timeline or test changes. Keep the viewport assertion in WP4 and WP5 verification.
 - **Accounted for.** done (all eight tests in e2e/timeline/history.spec.ts passed in isolation).
 - **Undo.** No code to undo. See the WP3 report for the repeated check.
+
+#### D-20 · WP4 · Steps 5.1 and 5.3 · test · review: high
+
+- **Context.** The planned storage check could print all storage on failure. The link error had an accessibility scan but the initial and edit dialogs did not.
+- **Options.** Keep the planned assertions alone or check storage inside the browser and scan each dialog state.
+- **Choice and reason.** Return only whether the draft was present. Check accessibility before the error and when editing too. This follows the log rule and section 7 row 24.
+- **Downstream.** Rows 14, 18 and 24 retain their checks. No change to app code or integration.
+- **Accounted for.** done (e2e/composer/edit.spec.ts and formatting.spec.ts).
+- **Undo.** Revisit the WP4 browser assertions while keeping storage values out of failure output.
 
 <!-- Next decision goes above this line. -->
 
@@ -5976,6 +5985,35 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 │ 7       │ 'build'       │ 'passed' │ '0.6'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
 │ 9       │ 'e2e'         │ 'passed' │ '35.2'  │
+└─────────┴───────────────┴──────────┴─────────┘
+```
+
+**Open points.** No outstanding failures. The defaults in section 9.2 await owner review.
+
+#### WP4 — End-to-end specs · done · 2026-12-22 · commit "F7 WP4: End-to-end specs"
+
+**What changed.** Steps 5.1, 5.2, 5.3. Added formatting, input, edit and message-body specs plus shared helpers.
+
+**How it was done.** Used real clipboard operations, the Chromium IME protocol and a separate check of requested clipboard formats. Answers applied — Q1–Q11, Q13, Q16 (defaults).
+
+**Downstream check.** D-01 through D-11, D-13, D-16, D-18, D-20. Confirmed the WP2 importer and WP3 edit and draft flows. The browser checks storage in place and returns only a boolean.
+
+**Verification.** All 21 new tests passed in the targeted Chromium run. ESLint and TypeScript passed after expanding accessibility coverage. Full verification passed with 768 unit and component tests and 172 Chromium tests.
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '2.4'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.3'   │
+│ 2       │ 'lint'        │ 'passed' │ '11.0'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.5'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '14.7'  │
+│ 7       │ 'build'       │ 'passed' │ '0.8'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '39.7'  │
 └─────────┴───────────────┴──────────┴─────────┘
 ```
 
