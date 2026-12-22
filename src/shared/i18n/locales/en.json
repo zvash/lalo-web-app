@@ -94,9 +94,6 @@
     "moreActions": "More actions for your message",
     "edit": "Edit",
     "delete": "Delete",
-    "editTitle": "Edit message",
-    "editField": "Message",
-    "save": "Save",
     "deleteTitle": "Delete this message?",
     "deleteBody": "Everyone in this conversation will see “This message was deleted.” You cannot undo this.",
     "loadFailed": "We could not load more messages.",
@@ -118,10 +115,38 @@
   },
   "composer": {
     "label": "Message to {{name}}",
+    "editLabel": "Edit message",
     "placeholder": "Write a message",
     "send": "Send",
-    "hint": "Enter to send. Shift+Enter for a new line.",
-    "offline": "You are offline. Your messages will be sent when you are back online."
+    "save": "Save",
+    "hint": "Enter to send. Shift+Enter for a new line. Up arrow in an empty box to edit your last message. Alt+F10 for formatting.",
+    "touchHint": "Enter for a new line. Use the Send button to send.",
+    "touchEditHint": "Enter for a new line. Use the Save button to save your changes.",
+    "editHint": "Enter to save. Esc to cancel.",
+    "editing": "You are editing a message.",
+    "cancelEdit": "Cancel",
+    "offline": "You are offline. Your messages will be sent when you are back online.",
+    "counter": "{{used}} of {{max}}",
+    "nearLimit": "You are near the limit of 10,000 characters.",
+    "tooLong": "This message is too long. Make it shorter to send it.",
+    "toolbar": "Formatting",
+    "tools": {
+      "bold": "Bold",
+      "italic": "Italic",
+      "strikethrough": "Strikethrough",
+      "code": "Code",
+      "codeBlock": "Code block",
+      "link": "Link"
+    },
+    "link": {
+      "addTitle": "Add a link",
+      "editTitle": "Edit the link",
+      "address": "Address",
+      "text": "Text",
+      "invalid": "Enter a web address or an email link, for example https://example.com.",
+      "save": "Save",
+      "remove": "Remove link"
+    }
   },
   "auth": {
     "signOut": "Sign out",

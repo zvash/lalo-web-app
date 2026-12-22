@@ -258,6 +258,20 @@ export function refreshRange(current: TimelineWindow, items: readonly Message[])
 export function findMessage(w: TimelineWindow | undefined, id: string): Message | undefined {
   return w?.messages.find((m) => m.id === id);
 }
+
+/**
+ * F7: the message that ↑ in an empty composer edits (CHT-14): my newest confirmed message in the window. Null while a
+ * send waits (the person means that one, and it cannot be edited yet) and away from the live end (it is not loaded).
+ */
+export function lastOwnMessage(w: TimelineWindow | undefined, meId: string): Message | null {
+  if (w === undefined || w.hasNewer || w.pending.length > 0) return null;
+  return (
+    w.messages.findLast(
+      (m) => m.kind === 'USER' && m.senderId === meId && m.deletedAt === null && m.text !== null,
+    ) ?? null
+  );
+}
+
 function replaceMessage(
   w: TimelineWindow,
   id: string,

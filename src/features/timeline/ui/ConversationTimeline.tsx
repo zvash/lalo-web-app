@@ -1,16 +1,15 @@
 import { useState, useCallback, useMemo, useEffect, type MouseEvent, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useApiClient, queryKeys } from '@/shared/api';
+import { useQuery } from '@tanstack/react-query';
+import { useApiClient } from '@/shared/api';
 import { InlineError, ConfirmDialog } from '@/shared/ui';
 import { createTimeFormatter, createDayKey, createDayFormatter } from '@/shared/lib/datetime';
 import type { Seq } from '@/shared/lib/seq';
-import { type TimelineWindow, findMessage } from '../model/timeline-window';
+import type { TimelineWindow } from '../model/timeline-window';
 import { createRowBuilder } from '../model/timeline-rows';
 import { timelineQuery } from '../api/queries';
 import { useHistory } from '../api/history';
 import { Timeline, type ScrollTarget } from './Timeline';
-import { EditMessageDialog } from './EditMessageDialog';
 import { useMessageChange } from '../api/message-changes';
 import { reportVisibleRange, type SeqRange } from '../model/visible-range';
 
@@ -25,6 +24,9 @@ export interface ConversationTimelineProps {
   readonly onLatest: () => void; // removes ?seq= (Q13)
   readonly onReadableChange: (seq: Seq | null) => void; // newest seq while it is on screen at the live end
   readonly onSendAction: (action: 'retry' | 'discard', key: string) => void; // PR 09
+  /** F7 (Q2): the composer edits, so "Edit" in a row goes to the page. */
+  readonly onEdit: (messageId: string) => void;
+  readonly editingId: string | null;
 }
 
 export function ConversationTimeline(p: ConversationTimelineProps) {
@@ -39,6 +41,7 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
     onLatest,
     onReadableChange,
     onSendAction,
+    onEdit,
   } = p;
   const [buildRows] = useState(createRowBuilder); // one builder per mounted timeline (Step 4.1)
   // F5 (Q4): tell the reconciliation which messages are on screen; forget them when this unmounts.
@@ -105,22 +108,18 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
     onReadableChange(readable);
   }, [readable, onReadableChange]);
 
-  const queryClient = useQueryClient();
   const sectionRef = useRef<HTMLElement>(null); // passed to <Timeline sectionRef={sectionRef}>, the dialogs' focus fallback
   const change = useMessageChange(orgId, conversationId);
-  const [dialog, setDialog] = useState<{
-    readonly kind: 'edit' | 'delete';
-    readonly key: string;
-  } | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null); // the message ID in the confirmation
   const onRowAction = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
       const { action, key } = event.currentTarget.dataset;
       if (key === undefined) return;
       if (action === 'retry' || action === 'discard') onSendAction(action, key);
-
-      if (action === 'edit' || action === 'delete') setDialog({ kind: action, key });
+      if (action === 'edit') onEdit(key);
+      if (action === 'delete') setDeleting(key);
     },
-    [onSendAction],
+    [onSendAction, onEdit],
   );
 
   const highlightKey = data?.highlightKey ?? null;
@@ -170,6 +169,7 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
         conversationKey={conversationId}
         scrollTarget={scrollTarget}
         highlightKey={highlightKey}
+        editingKey={p.editingId}
         hasOlder={data.hasOlder}
         hasNewer={data.hasNewer}
         onNearStart={onNearStart}
@@ -180,24 +180,7 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
         onRangeChange={onRangeChange}
       />
 
-      {dialog?.kind === 'edit' && (
-        <EditMessageDialog
-          initialText={
-            findMessage(
-              queryClient.getQueryData(queryKeys.timeline(orgId, conversationId)),
-              dialog.key,
-            )?.text ?? ''
-          }
-          onSave={(text) => {
-            change.mutate({ kind: 'edit', messageId: dialog.key, text });
-          }}
-          onClose={() => {
-            setDialog(null);
-          }}
-          fallbackFocus={sectionRef}
-        />
-      )}
-      {dialog?.kind === 'delete' && (
+      {deleting !== null && (
         <ConfirmDialog
           open
           title={t('timeline.deleteTitle')}
@@ -206,11 +189,11 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
           pending={false} // optimistic: the dialog closes at once (E7)
           fallbackFocus={sectionRef}
           onConfirm={() => {
-            change.mutate({ kind: 'delete', messageId: dialog.key });
-            setDialog(null);
+            change.mutate({ kind: 'delete', messageId: deleting });
+            setDeleting(null);
           }}
           onClose={() => {
-            setDialog(null);
+            setDeleting(null);
           }}
         >
           {t('timeline.deleteBody')}

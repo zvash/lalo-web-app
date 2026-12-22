@@ -36,3 +36,13 @@ if (typeof Element !== 'undefined' && !('scrollIntoView' in Element.prototype)) 
     value: () => undefined,
   });
 }
+
+// jsdom has no matchMedia: no media query matches, so the pointer is not coarse. e2e tests use a real touch device.
+if (typeof window !== 'undefined' && !('matchMedia' in window)) {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (media: string) =>
+      Object.assign(new EventTarget(), { matches: false, media, onchange: null }),
+  });
+}

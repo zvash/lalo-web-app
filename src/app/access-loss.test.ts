@@ -2,6 +2,7 @@ import { it, expect, vi } from 'vitest';
 import { ApiError, queryKeys } from '@/shared/api';
 import { createQueryClient } from './query-client';
 import { createOrgExit } from './access-loss';
+import { drafts } from '@/shared/lib/drafts';
 
 const failure = (status = 403, code = 'NOT_A_MEMBER') =>
   new ApiError({ status, code, title: 'error' });
@@ -74,4 +75,12 @@ it('ORG-10: leaving once clears all data and announces the organization', async 
     key: 'access.left',
     values: { org: 'Acme' },
   });
+});
+
+it('ID-11: losing an organization forgets its drafts, not those of another one', async () => {
+  drafts.set('a', 'c', 'x');
+  drafts.set('b', 'c', 'y');
+  await setup('/o/b').handle(failure(), key);
+  expect([drafts.get('a', 'c'), drafts.get('b', 'c')]).toEqual(['', 'y']);
+  drafts.clear();
 });

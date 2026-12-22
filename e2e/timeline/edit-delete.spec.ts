@@ -24,10 +24,13 @@ test('CHT-14: an edit shows at once and "(edited)" after the answer', async ({
   await last.hover();
   await last.getByRole('button', { name: t('timeline.moreActions') }).click();
   await last.getByRole('button', { name: t('timeline.edit') }).click();
-  const dialog = page.getByRole('dialog', { name: t('timeline.editTitle') });
+  const editor = page.getByRole('textbox', { name: t('composer.editLabel') });
+  await expect(editor).toBeFocused();
+  await expect(last.locator('[data-editing]')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: t('composer.save') })).toBeDisabled(); // nothing changed yet
   await expectNoA11yViolations(page);
-  await dialog.getByRole('textbox').fill('سلام، ویرایش شد');
-  await dialog.getByRole('button', { name: t('timeline.save') }).click();
+  await editor.fill('سلام، ویرایش شد');
+  await page.getByRole('button', { name: t('composer.save') }).click();
   const paragraph = page
     .getByTestId('timeline')
     .locator('.message-body p', { hasText: 'سلام، ویرایش شد' });
@@ -79,8 +82,8 @@ test('CHT-14: a refused edit rolls back', async ({ page, context, t, allowConsol
   allowConsoleErrors(/status of 429/);
   api.conversations.problemNext = { status: 429, code: 'RATE_LIMITED' };
   await last.getByRole('button', { name: t('timeline.edit') }).click();
-  await page.getByRole('dialog').getByRole('textbox').fill('changed');
-  await page.getByRole('button', { name: t('timeline.save') }).click();
+  await page.getByRole('textbox', { name: t('composer.editLabel') }).fill('changed');
+  await page.getByRole('button', { name: t('composer.save') }).click();
   await expect.poll(() => api.conversations.writes.length).toBe(1);
   await expect.poll(() => last.locator('.message-body').innerText()).toBe(original);
 });
@@ -101,8 +104,8 @@ test('CHT-14: MESSAGE_DELETED replaces the row and preview', async ({
   const last = api.conversations.list.find((c) => c.id === DM_SARA)?.messages.at(-1);
   if (last)
     Object.assign(last, { version: last.version + 1, deletedAt: last.createdAt, text: null });
-  await page.getByRole('dialog').getByRole('textbox').fill('new edit');
-  await page.getByRole('button', { name: t('timeline.save') }).click();
+  await page.getByRole('textbox', { name: t('composer.editLabel') }).fill('new edit');
+  await page.getByRole('button', { name: t('composer.save') }).click();
   await expect(row).toContainText(t('timeline.deleted'));
   await expect(page.locator('a[aria-current=page]')).toContainText(t('timeline.deleted'));
 });

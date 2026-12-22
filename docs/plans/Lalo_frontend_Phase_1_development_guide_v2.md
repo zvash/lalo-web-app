@@ -55,7 +55,7 @@ When the plan and the TRD disagree, the TRD wins, unless you agree on a change a
 | F4 | Direct messages over REST | F3 | 11–12 (done) | **Done** (branch `mf4/agent`, 2026-12-21) |
 | F5 | Real-time | F4 | 13 (done) + BC-02 (merged) | **Done** (branch `mf5/agent`, 2026-12-21) |
 | F6 | Groups | F5 | 14, 15 (done, contract synced in F3) | **Done** (branch `mf6/agent`, 2026-12-22) |
-| F7 | Rich composer and message polish | F4 | — | |
+| F7 | Rich composer and message polish | F4 | — | **Done** (branch `mf7/agent`, 2026-12-22) |
 | F8 | Search | F4, F6 | 16–17 + BC-05 | |
 | F9 | Account lifecycle and admin screens; the username on "Create organization" (F3 Q18) | F3 | 7 (done), 20; CO1 (done) for the username | |
 | F10 | Hardening and web product-ready gate | F1–F9 | 21 for the final run | |
@@ -93,8 +93,7 @@ flowchart LR
     B20(["backend 20"]) -.-> F9
 ```
 
-**Order for one developer:** F1 → F2 → F3 → F4 → F5 → F7 → F6 → F8 → F9 → F10. F7 needs only F4, so it
-can fill the time while you wait for backend milestones 14–17. Expect 2–3 weeks for F1, F4 and F5 each
+**Order for one developer:** F1 → F2 → F3 → F4 → F5 → F6 → F7 → F8 → F9 → F10. F7 depends only on F4. F5 and F6 were completed first. Expect 2–3 weeks for F1, F4 and F5 each
 while you learn; 1–2 weeks for the others.
 
 ## Rules for every milestone
@@ -848,6 +847,12 @@ the TRD is unclear, and ask me instead of assuming. Stop after the plan and wait
 
 ### F7: Rich composer and message polish
 
+**Decisions.** [F7 plan, sections 8–9](f7_prs.md#8-open-questions) records all 17 assumed defaults.
+F5 and F6 ran first. Read and write with the shared Markdown grammar, preserve spaces, edit in the composer,
+use one visible toolbar and clear drafts on access loss. Keep sidebar Markdown, system fonts and bundle limits.
+
+**Agent prompt.** [Unattended F7 run](prompts/milestone_f7.md)
+
 **Goal:** the composer supports the Markdown subset of CHT-04 with shortcuts and a small toolbar, editing
 uses the same editor, and input works well with IMEs, touch devices and both text directions.
 
@@ -860,11 +865,11 @@ plain text field (F4 Q14); F7 moves editing to the Lexical editor.
   italic, strikethrough, inline code, code block, link); serialize to Markdown on send; load Markdown back
   for editing; keyboard shortcuts (Ctrl/Cmd+B, I, E for code, K for link) and a toolbar with accessible
   toggle buttons.
-- Paste as plain text only; links typed or pasted become Markdown links.
+- Paste as plain text only; typed link syntax or pasting an address over a selection makes a link.
 - Counter from 9,000 code points; Send disabled above 10,000.
 - Edit the last own message with ↑ in an empty composer; `Esc` cancels.
-- Touch devices (`(pointer: coarse)` and no hardware keyboard): Enter = new line, Send button sends.
-- Drafts per conversation in memory (FQ-11 decides persistence).
+- Touch devices (`(pointer: coarse)`): Enter = new line, Send button sends.
+- Drafts per conversation in memory (only forced sign-in saves the open draft).
 - Visual polish of message bodies: code blocks, links with full URL in `title`, long words wrap.
 
 **Deliverable**
@@ -1179,7 +1184,7 @@ The first column is the latest milestone that can start without the answer. Deta
 | W1 | FQ-03 / BC-04: required properties in the OpenAPI contract (F4 Q25: strict models by hand until then) | Backend |
 | F5 | FQ-02 / BC-02: local `allowed-origins` for the WebSocket | Tech lead |
 | F6 | FQ-10 answered in F6 Q2 (TRD 8.4 and `en.json`) | Product, design |
-| F7 | FQ-05: Vazirmatn font (OFL-1.1); FQ-11: draft persistence | Legal; product |
+| F7 | FQ-05: Vazirmatn font (OFL-1.1) remains outside F7. FQ-11 resolved for Phase 1 (memory only with forced re-sign-in recovery) | Legal |
 | F8 | FQ-09 / BC-05: search snippet format | Backend |
 | F10 | FQ-08: browser support matrix | Product |
 | W2 | FQ-01 / BC-03: same-origin `/v1`; FQ-12: production domains | Platform |

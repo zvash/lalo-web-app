@@ -14,7 +14,9 @@ import {
   updateConversationList,
   removeConversation,
 } from '@/features/conversations';
+import { drafts } from '@/shared/lib/drafts';
 import type { NoticeInput } from '@/shared/lib/notifications';
+import { whenUnobserved } from './when-unobserved';
 
 export interface ConversationExitDeps {
   readonly queryClient: QueryClient;
@@ -59,10 +61,13 @@ export async function leaveConversation(
     );
 
   async function cleanup() {
-    if (conversationInPath(deps.currentPath()) === conversationId)
+    if (conversationInPath(deps.currentPath()) === conversationId) {
       await deps.navigate(`/o/${orgId}`);
+      await whenUnobserved(queryClient, queryKeys.conversation(orgId, conversationId));
+    }
     await queryClient.cancelQueries({ queryKey: queryKeys.conversation(orgId, conversationId) });
     queryClient.removeQueries({ queryKey: queryKeys.conversation(orgId, conversationId) }); // detail, timeline, members
+    drafts.forget(orgId, conversationId); // F7: no text of mine waits for a conversation I cannot see
     // A REST page may have confirmed a rejoin while navigation was pending.
     const current = listedConversation(queryClient, orgId, conversationId);
     if (!current || !restoredAfterDeparture(queryClient, orgId, current))

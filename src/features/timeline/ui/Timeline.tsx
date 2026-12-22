@@ -88,6 +88,8 @@ export interface TimelineProps {
   readonly conversationKey: string;
   readonly scrollTarget?: ScrollTarget;
   readonly highlightKey?: string | null;
+  /** F7: the message that the composer edits. */
+  readonly editingKey?: string | null;
   readonly hasOlder?: boolean;
   readonly hasNewer?: boolean;
   readonly onNearStart?: () => void;
@@ -109,6 +111,7 @@ export function Timeline({
   conversationKey,
   scrollTarget = END,
   highlightKey = null,
+  editingKey = null,
   hasOlder = false,
   hasNewer = false,
   onNearStart = noop,
@@ -156,6 +159,12 @@ export function Timeline({
     if (index >= 0) virtualizer.scrollToIndex(index, { align: 'center', onSettled: done });
     else virtualizer.scrollToEnd({ onSettled: done });
   }, [virtualizer, conversationKey, targetKey]);
+
+  // F7: show the message that the composer edits. 'auto' scrolls only when it is not on screen.
+  useLayoutEffect(() => {
+    const index = rowsRef.current.findIndex((row) => row.key === editingKey);
+    if (editingKey !== null && index >= 0) virtualizer.scrollToIndex(index, { align: 'auto' });
+  }, [virtualizer, editingKey]);
 
   // The page needs to know whether the newest row is on screen (mark as read, Q24).
   const atEnd = virtualizer.isAtEnd(END_THRESHOLD_PX);
@@ -296,6 +305,7 @@ export function Timeline({
                       row={row}
                       formatTime={formatTime}
                       highlighted={row.key === highlightKey}
+                      editing={row.key === editingKey}
                       onAction={onRowAction}
                     />
                   )}

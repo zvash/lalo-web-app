@@ -16,6 +16,8 @@ export interface MessageRowProps {
   readonly row: TimelineMessageRow;
   readonly formatTime: (iso: string) => string;
   readonly highlighted: boolean; // a primitive, not the highlight state (E3)
+  /** F7: the composer edits this message now. */
+  readonly editing?: boolean;
   readonly onAction: MouseEventHandler<HTMLButtonElement>; // ONE stable handler for all rows (F3 D10), PR 09/10
 }
 
@@ -26,6 +28,7 @@ export const MessageRow = memo(function MessageRow({
   row,
   formatTime,
   highlighted,
+  editing = false,
   onAction,
 }: MessageRowProps) {
   const { t } = useTranslation();
@@ -43,9 +46,10 @@ export const MessageRow = memo(function MessageRow({
   return (
     <RenderProbe id={`message:${row.key}`}>
       <div
-        className="group flex gap-3 px-4 py-1 hover:bg-surface-muted data-[highlighted]:bg-accent-soft"
+        className="group flex gap-3 px-4 py-1 hover:bg-surface-muted data-[editing]:bg-accent-soft data-[highlighted]:bg-accent-soft"
         data-status={row.status}
         data-highlighted={highlighted ? '' : undefined}
+        data-editing={editing ? '' : undefined}
       >
         <div className="w-9 shrink-0">
           {!row.continuesGroup && (

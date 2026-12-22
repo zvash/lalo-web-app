@@ -48,11 +48,16 @@ address. The account and accepted invitation record remain until the local stack
 
 Open Members and choose Message next to an active member. You can also open a conversation
 from the sidebar. Use Alt+Up or Alt+Down to move between conversations. Scroll up to load older
-messages. You can edit or delete your own messages. Failed sends stay in this tab until you retry,
+messages. Write with Markdown (`**bold**`, `_italic_`, `` `code` ``, a line with three backticks for a code block) or with the
+toolbar. Press Up in an empty box to edit your last message; Esc cancels. Unsent text stays in this tab, per conversation, until
+you send it, sign out or reload. You can edit or delete your own messages. Failed sends stay in this tab until you retry,
 discard them or leave the app. Messages and changes from other browsers appear live. If the connection drops, the app reconnects and checks for missed changes.
 
 Each of the direct message and live delivery tests adds one message to the seeded Mehmet–Ines conversation per run (two for the full suite).
 Run either flow with `npm run test:integration -- messages.spec.ts` or `npm run test:integration -- realtime.spec.ts`.
+
+The composer test adds one formatted message to the same conversation per run. Run it alone with
+`npm run test:integration -- composer.spec.ts`.
 
 The group test creates one group per run, `Release team <id>`, and leaves it with Mehmet as creator and Ahmed as a member.
 Sara can create 20 groups per hour. Run this flow alone with `npm run test:integration -- groups.spec.ts`.

@@ -29,7 +29,7 @@ test('TRD 8.8: the page behind an open dialog cannot be used', async ({ page, t 
   if (box === null) throw new Error('The opener has no box.');
   await opener.click();
   // showModal() was used (not a non-modal <dialog open>) …
-  expect(await page.locator('dialog').evaluate((node) => node.matches(':modal'))).toBe(true);
+  expect(await page.getByRole('dialog').evaluate((node) => node.matches(':modal'))).toBe(true);
   // … and a click where the opener is lands on the dialog or its backdrop, never on the page behind.
   const blocked = await page.evaluate(
     ({ x, y }) => (document.elementFromPoint(x, y)?.closest('dialog') ?? null) !== null,

@@ -116,6 +116,8 @@ async function setup(open: string) {
         onLatest={vi.fn()}
         onReadableChange={vi.fn()}
         onSendAction={vi.fn()}
+        onEdit={vi.fn()}
+        editingId={null}
       />
     </MemoryRouter>,
     { wrapper },

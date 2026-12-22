@@ -4,8 +4,8 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.7.1 (draft for review) |
-| Date | 22 December 2026 |
+| Version | 0.8.1 (draft for review) |
+| Date | 2026-12-22 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
 | Owner | Tech lead (Siavash) until a front-end lead is hired |
@@ -73,6 +73,7 @@ The web app follows the backend. On 21 December 2026 the backend has:
 | 11–12 | DMs over REST, list, read state, edit, delete | Done locally | F4 can use the real API now |
 | 13 | Real-time delivery | Done locally (16 December 2026) | F5 **Done** (branch `mf5/agent`, 2026-12-21) |
 | 14–15 | Groups and group events | Done locally (19 December 2026) | F6 **Done** (branch `mf6/agent`, 2026-12-22) |
+| No backend change | Rich composer and message polish | Existing send and edit API | F7 **Done** (branch `mf7/agent`, 2026-12-22) |
 | CO1 | English-only interface and membership names: `username` and `nickname` per membership, organization responses without profile names (backend TRD 0.3.26) | Done locally (19 December 2026) | F3 PR 00 synced this contract. The app shows usernames and nicknames (8.11) |
 | CO2 | Contract updates for BC-09 through BC-12 (backend TRD 0.3.28) | Done locally (20 December 2026) | Synced OpenAPI from `co2/pr03` and regenerated the web app’s API types. |
 | 16–17 | Search | Not started | F8 waits for the response shape (FQ-09) |
@@ -213,6 +214,8 @@ ESLint 9, not 10: `eslint-plugin-jsx-a11y` does not support ESLint 10 yet.
 
 ---
 
+F7 Q17. Direct Lexical packages at 0.54.0 include lexical and @lexical/{a11y,clipboard,code-core,extension,history,link,markdown,react,rich-text}.
+
 ## 6. Module and folder layout
 
 ### 6.1 Folders
@@ -238,7 +241,7 @@ lalo-web-app/
       invitations/              F3: manage invitations, /invite flow
       conversations/            F4: conversation list model, DM open, read state
       timeline/                 F4: timeline window model, virtualized Timeline UI and F6 system rows
-      composer/                 F4/F7: Lexical composer, send pipeline
+      composer/                 Lexical composer with editor/ for non-React code
       realtime/                 F5: transport/, model/, api/, ui/. app/realtime/ loads it on first start
       groups/                   F6: create, members, add/remove/leave/rename
       search/                   F8
@@ -247,10 +250,10 @@ lalo-web-app/
       api/                      client, Problem Details, models, retry policy, query keys, generated/,
                                 the people entry and the page helper (F3, 7.4, 8.11)
       config/                   runtime config schema, loader, provider
-      content/                  Markdown → SafeHtml (the only HTML sink)
+      content/                  Markdown grammar, reader, writer → SafeHtml (the only HTML sink)
       i18n/                     i18next setup, locales/en.json (the only catalog)
       lib/                      ids, seq, backoff, storage, datetime, text, username rule (F3),
-                                message text rule, instants, page attention (F4)
+                                message text rule, instants, page attention (F4), draft store (F7)
       ui/                       design-system primitives (Button, Dialog, Avatar, ...), RenderProbe
                                 (test-only render counter, F4)
     mocks/                      sample data for /dev/preview and tests
@@ -288,6 +291,8 @@ features/conversations/
     ConversationList.test.tsx
 ```
 
+F7 Q16. An optional folder can hold code for a library, such as composer/editor/ for Lexical.
+
 ### 6.4 Naming
 
 - Files: `kebab-case.ts` for modules, `PascalCase.tsx` for components. Tests sit next to the file:
@@ -313,7 +318,7 @@ membership changes?
 | Connection state | `RealtimeClient` (F5) | nine phases (7.8.2), UI reads six statuses from it with `useSyncExternalStore` | `idle`, `connecting`, `live`, `reconnecting`, `offline`, `stopped` |
 | URL state | React Router | address bar | current org, conversation, `?seq=`, search query, list status filters (`?status=`, F3) |
 | UI state | components | `useState` | open dialogs, input values, scroll position |
-| Drafts | composer (F7) | memory, per conversation | Never persisted except during a forced re-sign-in (7.2.5) |
+| Drafts | shared/lib (F7 Q9) | memory, per organization and conversation | Never persisted except during a forced re-sign-in (7.2.5) |
 | Notices | `shared/lib/notifications` | memory | Clear at sign-out |
 | Remembered organization | `features/organizations` | `lalo.ui.lastOrg.v1` | See 10.7 |
 | Pending invitation token | `app/boot` (capture), the `/invite` page (read, clear), sign-out (clear) | `localStorage` key `lalo.invite.pending`, at most 30 minutes | See 10.5 and 10.7 (F3 Q5) |
@@ -404,7 +409,7 @@ The session ends when Keycloak rejects a refresh with `invalid_grant`, when the 
 days idle, the 30-day maximum, sign-out in another tab or device, password change, account disabled
 by an operator (ID-12), or a detected replay.
 
-Read the open draft before teardown. Then follow these steps.
+Read the open new-message draft before teardown. Teardown clears drafts on sign-out, session end or user change. Reload loses drafts. The callback loader restores the saved draft for the same user only (F7 Q9). Then follow these steps.
 
 1. Stop the RealtimeClient (no reconnect).
 2. Cancel queries, clear the query cache (no data of the old session stays in memory).
@@ -656,8 +661,7 @@ Rules:
    after the person left the conversation. A confirmed send moves the conversation to the top of the list and sets
    my read position to its `seq` (7.5), and goes into the timeline by 7.6 "send confirmed".
 
-**Edit and delete** (CHT-14, CHT-15): optimistic update with rollback on error. F4 edits in a `Dialog` with a
-multi-line field and the send rules (F4 Q14); each own, sent, not deleted message has one "More actions" button that
+**Edit and delete** (CHT-14, CHT-15): optimistic update with rollback on error. F7 Q2. The composer edits a highlighted row while keeping the new-message draft. Each own, sent, not deleted message has one "More actions" button that
 expands Edit and Delete inside the row (disclosure, F4 Q15); Delete asks first (`ConfirmDialog`). The optimistic change
 keeps the `version`, so the answer (`version + 1`) passes the version gate; the rollback restores the snapshot only
 while the cached `version` is still the snapshot's. Edit and delete share the scope `change:<conversationId>`. The
@@ -879,6 +883,8 @@ English month names even in a browser set to another language. Relative times ("
 
 ---
 
+F7 Q9, Q13. On access loss, forget the affected drafts. Navigate away and wait up to one second for even disabled observers to release the old queries before removing the data.
+
 ## 8. UI, layout, content direction and rich text
 
 ### 8.1 Screens and routes
@@ -954,6 +960,8 @@ F6 Q2. Use the approved English templates in plan 4.7 and `en.json`. Use Trans a
 Never derive content direction from the UI. The UI is English, but people write Persian, Arabic, English
 or a mix, sometimes in one message. Content e2e checks run inside the English UI (9.6).
 
+F7 Q3. The composer gives each ordinary line its own paragraph. Isolate code and links from surrounding text and allow long words to wrap.
+
 ### 8.5 Rich text: Lexical in, Markdown on the wire, DOMPurify out (FE-ADR-005, FE-ADR-006)
 
 The backend stores the message text exactly as written and does not render it (CHT-04). The wire format
@@ -963,7 +971,7 @@ links. No headings, images, tables, raw HTML.
 ```mermaid
 flowchart LR
     subgraph Write
-        K["Keyboard, IME, paste"] --> L["Lexical editor<br/>plain text in F4<br/>Markdown shortcuts in F7"]
+        K["Keyboard, IME, paste"] --> L["Lexical editor<br/>rich text and shortcuts"]
         L -->|"getTextContent or convertToMarkdownString"| T["Markdown text"]
     end
     T -->|"POST clientMessageId + text"| S[("Backend")]
@@ -977,21 +985,21 @@ flowchart LR
 
 **Write path (composer)**
 
-- **Level 1 (F0/F4, done):** `LexicalExtensionComposer` with `PlainTextExtension`, `HistoryExtension`,
-  `ClearEditorExtension`. Enter sends; Shift+Enter inserts a line break; `event.isComposing` (IME)
-  never sends. The extension object is defined at module scope (stable), or the editor resets.
-- **Editing (F4):** a `Dialog` with a multi-line field (`dir="auto"`) and the rules of `prepareMessageText`, which
-  moves to `shared/lib` so the timeline can use it (F4 Q14, Q20). F7 may move editing into the row with Lexical.
-- **Level 2 (F7):** `RichTextExtension` + Markdown shortcuts with a **restricted transformer list**
-  (bold, italic, strikethrough, inline code, code block, link). Serialize with
-  `$convertToMarkdownString(TRANSFORMERS)` on send. Edit = load the Markdown back with
-  `$convertFromMarkdownString`.
-- **Paste:** plain text only in Phase 1 (`text/plain` from the clipboard). Pasted HTML never enters the
-  editor, so there is no HTML import path to attack. Rich paste later goes through DOMPurify first.
-- **Touch devices** (`(pointer: coarse)` without a hardware keyboard): Enter inserts a line break; the
-  Send button sends (F7).
-- **Limits:** the counter appears at 9,000 code points; Send is disabled above 10,000 or when the text is
-  blank by the server's rule (`prepareMessageText`, which mirrors backend TRD 12.7).
+- F7 Q1, Q3, Q14. Use LexicalExtensionComposer with RichTextExtension. Use Lexical transformers only for typing.
+  Load with `parseMessage()` and write with `writeMessage()`. Both use the timeline grammar. Preserve spaces and
+  line breaks, including leading, repeated and trailing blank lines in the timeline. Read back the candidate, escaping ambiguous syntax as needed. When formats conflict, preserve text
+  even if formatting must be dropped. Keep stored Markdown in sidebar previews.
+- F7 Q4, Q7, Q8. Paste literal plain text. A safe address pasted over selected text makes a link outside code blocks. Inside code blocks it replaces the selection as literal text. Bare addresses
+  stay bare. Typing supports ** and *** for bold and combined emphasis, single * or _ for italic, ~~ for strike,
+  backticks for inline and fenced code, and [text](address) links. Double underscores work only on read.
+- F7 Q5, Q6. Leave composition keys to the IME. Ignore Send and Save while composition is active. Ctrl/Cmd+Enter sends or saves. Enter or Shift+Enter on a fence
+  opens or closes code. In code keep indentation on new lines and allow leaving after two empty lines.
+  Shift+Enter adds a line. Enter adds one on a coarse primary pointer or in code and otherwise sends or saves.
+- F7 Q15, Q16. Reject blank visible text, including empty code blocks. Count normalized Markdown code points from 9,000 and block over 10,000. Undo cannot
+  restore sent text. Disable Save for unchanged edits. Enter closes them without writing. Switching conversations
+  discards unsaved edits. Return focus to the new message after editing, without stealing focus on navigation.
+  Hide the toolbar when disabled but allow editing older messages. Keep code language without coloring.
+  Keep the 170 KiB chunk and 450 KiB total budgets. F10 owns the mobile browser matrix.
 
 **Read path (rendering)**
 
@@ -1068,7 +1076,10 @@ Check the normalized name on submit (1–80 code points, no maxlength). Assume 1
   Focus the first invalid field on a form error.
 - Keyboard: `Alt+↑/↓` previous/next conversation in the sidebar order; on the organization home `Alt+↓` opens the
   first (F4 Q21). `Esc` closes dialogs and the row actions disclosure (focus returns to its button). `↑` in an empty
-  composer edits the last own message (F7).
+  composer edits the newest confirmed, undeleted own message only at the live end with no waiting or failed send
+  (F7 Q10). Esc cancels an edit and leaves a new message alone. F7 Q11. On narrow screens the counter and action button wrap together below the toolbar. Touch edit hints explain that Enter adds a line and Save applies the edit. One toolbar below the enabled editor
+  on all devices has one Tab stop, arrow navigation, Alt+F10 to enter and Esc to return. Ctrl/Cmd+B, I, Shift+X,
+  E and K control bold, italic, strike, code and link. A button also toggles a code block.
 - Contrast: tokens meet 4.5:1 for text, 3:1 for UI parts. axe checks it in every e2e test, with left-to-right and right-to-left content.
 - Motion: respect `prefers-reduced-motion` (no smooth scrolling then).
 - Manual checks in F10: VoiceOver (macOS, iOS) and NVDA (Windows) smoke tests of send, receive, and
@@ -1391,10 +1402,14 @@ token-leak test of the whole flow and the PRD F2 integration test, which opens t
 | Allowlist sanitizer, no `class`/`style`, safe URL schemes | DOMPurify private instance in `shared/content/markdown.ts` |
 | One HTML sink with a branded input type | `SafeHtml` + ESLint `no-restricted-syntax` |
 | No `eval`, no `new Function`, no inline script | CSP + ESLint |
-| No HTML paste into the composer | plain-text paste (F4/F7) |
+| No HTML paste into the composer | F7 Q7. ClipboardImportExtension accepts only text/plain for paste and drop |
 | Links | `rel="noopener noreferrer nofollow"`, `target="_blank"`, full URL in `title` |
 | Names and group names | React text nodes only (escaped), `<bdi>` |
 | XSS corpus test | `markdown.test.ts` (script, img onerror, javascript:/data:/vbscript: links, svg, iframe, style overlay) |
+
+F7 Q4, Q16. Use toSafeHref for links. Add https:// for a bare host in the dialog. The link title shows the actual address.
+
+F7 Q9. No new storage keys. The only persisted draft uses the existing re-sign-in record.
 
 ### 10.7 Browser storage inventory
 
@@ -1503,13 +1518,13 @@ backend (development guide v2).
 | FQ-02 | Answered on `web/local-client` (F1 Q10) | Tech lead | F1, F5 |
 | FQ-03 | When does the backend mark required response properties (BC-04)? F4 keeps strict models by hand until then (F4 Q25) | Backend | W-phase |
 | FQ-04 | Answered 19 December 2026 (backend PRD Q12): English only, left to right; user content keeps both directions | Product | F2 |
-| FQ-05 | May the web app bundle the Vazirmatn font (OFL-1.1) for Persian content? Proposal: allow OFL-1.1 for fonts only | Legal | F7 |
+| FQ-05 | F7 Q12. Keep system fonts. Vazirmatn still needs license approval. | Legal | Later |
 | FQ-06 Review F1 §4 and Q2–Q4, Q8 before PR 09 (package sent by owner). | Security sign-off for FE-ADR-002 (public client, tokens in `localStorage`, rotation, Web Locks) Review F1 §4 and Q2–Q4, Q8 before PR 09 (package sent by owner). | Security | F1 |
 | FQ-07 | Where do client error reports and privacy-safe product events go (OTel Collector OTLP/HTTP or a backend route)? | Platform, product | W3 |
 | FQ-08 | Browser support matrix (FQA-11): confirm "last 2 versions + Firefox ESR + Samsung Internet" | Product | F10 |
 | FQ-09 | Message search snippet format (BC-05) | Backend | F8 |
 | FQ-10 | Answered in the F6 plan, Q2 (copy in TRD 8.4 and `en.json`) | Product, design | F6 |
-| FQ-11 | Draft persistence across reloads (Phase 2?) and its privacy rule | Product | F7 |
+| FQ-11 | F7 Q9. Memory only with the forced sign-in exception (§7.2.5). | Product | Resolved for Phase 1 |
 | FQ-12 | Production domain names (app, API, auth) on one registrable domain | Platform | W2 |
 | FQ-13 | Should the app list the signed-in person's pending invitations (`GET /v1/me/invitations`, join by invitation ID), so an invitation also works on another device or after 30 minutes? Backend PRD Q14 (F3 Q5 follow-up; about 2–3 backend days, contract change) | Product, backend | Not planned (after beta feedback) |
 
@@ -1570,7 +1585,7 @@ accepted it on 16 December 2026; "Proposed" needs the named owner.
 
 ### FE-ADR-005: Markdown with markdown-it and DOMPurify into one SafeHtml sink
 
-- **Decision:** markdown-it (`html: false`, subset rules) → DOMPurify (strict allowlist, no `class`/`style`)
+- **Decision:** One grammar for loading, writing and rendering (F7 Q1). markdown-it (`html: false`, subset rules) → DOMPurify (strict allowlist, no `class`/`style`)
   → LRU cache → `SafeHtml`.
 - **Why:** fast for many rows, small, two independent safety layers, one audited sink.
 - **Alternatives:** react-markdown/remark (React elements, larger and slower), marked + DOMPurify, render
@@ -1579,8 +1594,7 @@ accepted it on 16 December 2026; "Proposed" needs the named owner.
 
 ### FE-ADR-006: Lexical composer with the extension API; Markdown on the wire
 
-- **Decision:** Lexical 0.54 `LexicalExtensionComposer`, plain text first (Enter sends, Shift+Enter new
-  line), Markdown shortcuts later; the message is Markdown text.
+- **Decision:** Lexical 0.54 `LexicalExtensionComposer`, RichTextExtension with transformers only for typing (F7 Q1). Use the shared reader and writer (§8.5); the message is Markdown text.
 - **Why:** robust IME and mobile input, accessible contenteditable, per-paragraph `dir="auto"`, MIT license.
 - **Alternatives:** `<textarea>` (no inline formatting), TipTap/ProseMirror (larger), Slate.
 - **Status:** Accepted.
