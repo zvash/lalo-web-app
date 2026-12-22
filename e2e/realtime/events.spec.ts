@@ -220,10 +220,9 @@ test('Q9: the polite live region says who wrote a new message', async ({ page, c
   await openFromSidebar(page, AHMED_LINK);
   const m = api.conversations.receive(DM_AHMED, 'hello');
   api.realtime.send(messageCreated(ACME.id, DM_AHMED, m));
-  await expect(page.locator('[aria-live="polite"]')).toHaveText(
-    t('timeline.newMessageFrom', { name: 'احمد' }),
-  );
-  await expect(page.locator('[aria-live="polite"] bdi:dir(rtl)')).toHaveCount(1);
+  const region = page.getByTestId('main').locator('[aria-live="polite"]'); // Lexical has its own one in <body>
+  await expect(region).toHaveText(t('timeline.newMessageFrom', { name: 'احمد' }));
+  await expect(region.locator('bdi:dir(rtl)')).toHaveCount(1);
   expect(m.senderId).toBe(AHMED);
 });
 

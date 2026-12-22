@@ -353,7 +353,7 @@ composition before the Enter key event); Lexical handles it. We test Chromium on
 `text/plain`, `text/html`, sometimes a private one such as `application/x-lexical-editor`. The program that pastes
 chooses. Any web page can put anything there, for example `text/html` with `<img onerror=…>`, so clipboard HTML is
 untrusted input. Lexical tries its private type first, then HTML, then plain text. We configure one place
-(`ClipboardImportExtension`) so that the first two always answer "not me, try the next". The same place serves paste
+(`ClipboardImportExtension`) so only plain text is registered (D-18). The same place serves paste
 **and** drag and drop. There is no HTML import to attack.
 
 **Backend analogy.** Content negotiation: the client offers several representations, and our endpoint accepts only
@@ -4994,8 +4994,7 @@ test.describe('touch device', () => {
 });
 ```
 
-**How to check it yourself.** Run the file. Then remove the `'text/html'` line in `composer-extension.ts`, build, and
-run it again: the paste test fails, because the word arrives in bold. By hand on a Mac: add the Japanese keyboard in
+**How to check it yourself.** Run the file. Check that the clipboard tests pass even when plain text is absent (D-18). By hand on a Mac: add the Japanese keyboard in
 System Settings, type "nihon" and press Enter once: the word is accepted, nothing is sent; the second Enter sends.
 
 **Common mistakes.** Typing Japanese characters with `keyboard.type`: no composition happens, and the test passes
@@ -5746,7 +5745,7 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Options.** Enter adds a line inside code. Alternative — enter sends inside code.
 - **Choice and reason.** Enter adds a line inside code. The unattended prompt §2.2 specifies the recommended default.
 - **Downstream.** TRD §8.5 and WP2 (composer/editor). The planned steps and tests apply unchanged.
-- **Accounted for.** TRD updated in WP1. pending in WP2.
+- **Accounted for.** TRD updated in WP1. done in WP2 (composer/editor).
 - **Undo.** Revisit Q6, TRD §8.5 and the WP2 change above.
 
 #### D-07 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5848,6 +5847,15 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Accounted for.** TRD updated in WP1. done (AGENTS.md and guide).
 - **Undo.** Revisit Q17, TRD §5–8 and the WP1 change above.
 
+#### D-18 · WP2 · Step 2.2 · behavior · review: high
+
+- **Context.** Lexical 0.54 reads every registered format before middleware runs (ClipboardImportExtension.ts, $runImport). Returning false discards the value too late and leaves the URI list fallback active.
+- **Options.** Reject rich formats after reading as planned, or register only the plain importer.
+- **Choice and reason.** Limit the local extension to plain text. The hard clipboard rule and Q7 take priority. Preserve the built-in plain handler and the code block override.
+- **Downstream.** Step 2.2, J11 and Step 5.2. Keep row 5 and add a browser check of actual reads for paste and drop, including absent plain text. No change to TRD 10.6.
+- **Accounted for.** done (composer-extension.ts and J11). Browser regression pending in WP4.
+- **Undo.** Revisit the local extension in WP2 and input.spec.ts in WP4 if Lexical changes its import API.
+
 <!-- Next decision goes above this line. -->
 
 ### 9.3 Work package reports
@@ -5901,6 +5909,35 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 │ 7       │ 'build'       │ 'passed' │ '0.5'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
 │ 9       │ 'e2e'         │ 'passed' │ '35.1'  │
+└─────────┴───────────────┴──────────┴─────────┘
+```
+
+**Open points.** No outstanding failures. The defaults in section 9.2 await owner review.
+
+#### WP2 — The editor and the composer · done · 2026-12-22 · commit "F7 WP2: The editor and the composer"
+
+**What changed.** Steps 2.1, 2.2, 2.3, 3.1, 3.2. Added the editor, keyboard shortcuts, toolbar, link dialog and counter.
+
+**How it was done.** Connected Lexical to the shared reader and writer. Limited the importer to plain text before it asks the browser for data. Answers applied — Q1, Q3–Q8, Q11, Q16 (defaults).
+
+**Downstream check.** D-01, D-03 through D-08, D-11, D-16, D-18. The two existing browser selectors now target the app live region and open dialog. WP4 checks clipboard reads.
+
+**Verification.** TypeScript and 35 focused composer tests passed, including message-nodes.test.ts and Composer.test.tsx. Repeated full verification after D-18. Full verification passed with 760 unit and component tests and 151 Chromium tests.
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '2.3'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.3'   │
+│ 2       │ 'lint'        │ 'passed' │ '11.5'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.5'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '11.8'  │
+│ 7       │ 'build'       │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '35.0'  │
 └─────────┴───────────────┴──────────┴─────────┘
 ```
 
