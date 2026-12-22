@@ -848,6 +848,12 @@ the TRD is unclear, and ask me instead of assuming. Stop after the plan and wait
 
 ### F7: Rich composer and message polish
 
+**Decisions.** [F7 plan, sections 8–9](f7_prs.md#8-open-questions) records all 17 assumed defaults.
+F5 and F6 ran first. Read and write with the shared Markdown grammar, preserve spaces, edit in the composer,
+use one visible toolbar and clear drafts on access loss. Keep sidebar Markdown, system fonts and bundle limits.
+
+**Agent prompt.** [Unattended F7 run](prompts/milestone_f7.md)
+
 **Goal:** the composer supports the Markdown subset of CHT-04 with shortcuts and a small toolbar, editing
 uses the same editor, and input works well with IMEs, touch devices and both text directions.
 
@@ -860,11 +866,11 @@ plain text field (F4 Q14); F7 moves editing to the Lexical editor.
   italic, strikethrough, inline code, code block, link); serialize to Markdown on send; load Markdown back
   for editing; keyboard shortcuts (Ctrl/Cmd+B, I, E for code, K for link) and a toolbar with accessible
   toggle buttons.
-- Paste as plain text only; links typed or pasted become Markdown links.
+- Paste as plain text only; typed link syntax or pasting an address over a selection makes a link.
 - Counter from 9,000 code points; Send disabled above 10,000.
 - Edit the last own message with ↑ in an empty composer; `Esc` cancels.
-- Touch devices (`(pointer: coarse)` and no hardware keyboard): Enter = new line, Send button sends.
-- Drafts per conversation in memory (FQ-11 decides persistence).
+- Touch devices (`(pointer: coarse)`): Enter = new line, Send button sends.
+- Drafts per conversation in memory (only forced sign-in saves the open draft).
 - Visual polish of message bodies: code blocks, links with full URL in `title`, long words wrap.
 
 **Deliverable**

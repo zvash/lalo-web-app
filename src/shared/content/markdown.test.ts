@@ -40,6 +40,18 @@ describe('message Markdown (CHT-04)', () => {
     expect(link?.getAttribute('rel')).toBe('noopener noreferrer nofollow');
   });
 
+  it('F7: the title of a link is its full address, never a title that the sender wrote', () => {
+    const link = render('[bank](https://evil.example/x "https://bank.example")').querySelector('a');
+    expect(link?.getAttribute('title')).toBe('https://evil.example/x');
+    expect(render('[x](/relative "t")').querySelector('a')?.hasAttribute('title')).toBe(false);
+  });
+
+  it('F7: spaces at the start and the end of a line are text; they never add a second line break', () => {
+    const html = render('- a\n  - b  \n    c\\\nd');
+    expect(html.querySelector('br')).toBeNull();
+    expect(html.querySelector('p')?.textContent).toBe('- a\n  - b  \n    c\\\nd');
+  });
+
   it('allows mailto links', () => {
     expect(render('[mail](mailto:ines@acme.test)').querySelector('a')?.getAttribute('href')).toBe(
       'mailto:ines@acme.test',

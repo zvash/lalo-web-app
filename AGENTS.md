@@ -41,17 +41,17 @@ A step is done only when `npm run verify:fast` passes. A pull request is ready o
 These libraries changed a lot. Training data often shows old APIs. Check `package.json` and the
 code that already exists.
 
-| Library          | Version           | Use                                                                                                                                   | Do not use                                                                            |
-| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| React            | 19.3              | function components, `use()`, `<Context value>`                                                                                       | class components (except error boundaries), `defaultProps`, `forwardRef` for new code |
-| React Router     | 8.5 (data mode)   | `import { ... } from 'react-router'`, `RouterProvider` from `'react-router/dom'`, `createBrowserRouter`, `lazy` routes                | `react-router-dom`, v5/v6 APIs such as `<Switch>` or `useHistory`                     |
-| Tailwind CSS     | 4.3, CSS-first    | `@theme` tokens in `src/styles/app.css`, `bg-accent/50`                                                                               | `tailwind.config.js`, `@tailwind base`, `bg-opacity-*`, `text-opacity-*`              |
-| TanStack Query   | 5                 | object syntax `useQuery({ queryKey, queryFn })`, `gcTime`, query key factories, `queryClient.query()` (5.108 deprecates `fetchQuery`) | v4 `cacheTime`, positional arguments, `onSuccess` on `useQuery`                       |
-| TanStack Virtual | 3.15              | `useVirtualizer` with `measureElement`, `getItemKey`, `anchorTo: 'end'`, `followOnAppend`                                             | fixed row heights for messages, index keys                                            |
-| Lexical          | 0.54              | `LexicalExtensionComposer` + `defineExtension` + `PlainTextExtension`                                                                 | `LexicalComposer` (deprecated)                                                        |
-| zod              | 4, **`zod/mini`** | `z.string().check(z.minLength(1))`                                                                                                    | `import { z } from 'zod'` (too big for the bundle)                                    |
-| TypeScript       | 5.9 strict        | `noUncheckedIndexedAccess`, `erasableSyntaxOnly` (no `enum`, no parameter properties)                                                 | `any`, `as` casts to silence errors, `// @ts-ignore`                                  |
-| ESLint           | 9 flat config     | `eslint.config.js`                                                                                                                    | `.eslintrc*`                                                                          |
+| Library          | Version           | Use                                                                                                                                   | Do not use                                                                               |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| React            | 19.3              | function components, `use()`, `<Context value>`                                                                                       | class components (except error boundaries), `defaultProps`, `forwardRef` for new code    |
+| React Router     | 8.5 (data mode)   | `import { ... } from 'react-router'`, `RouterProvider` from `'react-router/dom'`, `createBrowserRouter`, `lazy` routes                | `react-router-dom`, v5/v6 APIs such as `<Switch>` or `useHistory`                        |
+| Tailwind CSS     | 4.3, CSS-first    | `@theme` tokens in `src/styles/app.css`, `bg-accent/50`                                                                               | `tailwind.config.js`, `@tailwind base`, `bg-opacity-*`, `text-opacity-*`                 |
+| TanStack Query   | 5                 | object syntax `useQuery({ queryKey, queryFn })`, `gcTime`, query key factories, `queryClient.query()` (5.108 deprecates `fetchQuery`) | v4 `cacheTime`, positional arguments, `onSuccess` on `useQuery`                          |
+| TanStack Virtual | 3.15              | `useVirtualizer` with `measureElement`, `getItemKey`, `anchorTo: 'end'`, `followOnAppend`                                             | fixed row heights for messages, index keys                                               |
+| Lexical          | 0.54              | `LexicalExtensionComposer` + `defineExtension` + `RichTextExtension`, plain-text paste through `ClipboardImportExtension`             | `LexicalComposer` (deprecated), `$convertToMarkdownString`, `$convertFromMarkdownString` |
+| zod              | 4, **`zod/mini`** | `z.string().check(z.minLength(1))`                                                                                                    | `import { z } from 'zod'` (too big for the bundle)                                       |
+| TypeScript       | 5.9 strict        | `noUncheckedIndexedAccess`, `erasableSyntaxOnly` (no `enum`, no parameter properties)                                                 | `any`, `as` casts to silence errors, `// @ts-ignore`                                     |
+| ESLint           | 9 flat config     | `eslint.config.js`                                                                                                                    | `.eslintrc*`                                                                             |
 
 ## Folder structure and module boundaries (TRD §6)
 
@@ -109,6 +109,8 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - Read state is private: never show or send another person's read position.
 
 ## Security rules (TRD §10)
+
+- Write Markdown only with `writeMessage()`. Read it with `parseMessage()` from `@/shared/content`. Make links only from `toSafeHref()`.
 
 - Render HTML **only** through `<SafeHtml>` / `<MessageText>` from `@/shared/content`. Never use
   `dangerouslySetInnerHTML`, `innerHTML` or `insertAdjacentHTML` anywhere else.

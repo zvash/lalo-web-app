@@ -1,5 +1,5 @@
 import DOMPurify from 'dompurify';
-import MarkdownIt from 'markdown-it';
+import { createMessageMarkdown } from './message-markdown';
 
 /**
  * Message text → safe HTML (TRD section 8.5, FE-ADR-005).
@@ -17,22 +17,7 @@ import MarkdownIt from 'markdown-it';
  */
 export type SanitizedHtml = string & { readonly __brand: 'SanitizedHtml' };
 
-const markdown = new MarkdownIt('zero', {
-  html: false,
-  linkify: true,
-  breaks: false, // Keep "\n" in the text; CSS shows it (white-space: pre-wrap). See TRD 8.4.
-  typographer: false,
-}).enable([
-  'newline',
-  'escape',
-  'backticks',
-  'emphasis',
-  'strikethrough',
-  'link',
-  'autolink',
-  'linkify',
-  'fence',
-]);
+const markdown = createMessageMarkdown({ exactText: false });
 
 const ALLOWED_TAGS = ['p', 'br', 'strong', 'em', 's', 'code', 'pre', 'a'];
 const ALLOWED_ATTR = ['href', 'title', 'dir', 'target', 'rel'];
@@ -45,9 +30,12 @@ purifier.addHook('afterSanitizeAttributes', (node) => {
     const href = node.getAttribute('href') ?? '';
     if (!SAFE_URL.test(href)) {
       node.removeAttribute('href');
+      node.removeAttribute('title');
     } else {
       node.setAttribute('target', '_blank');
       node.setAttribute('rel', 'noopener noreferrer nofollow');
+      // The whole address, whatever the link text says. It replaces a title that the sender wrote.
+      node.setAttribute('title', href);
     }
   }
   if (node.tagName === 'P' || node.tagName === 'PRE') {

@@ -11,6 +11,7 @@ import {
   type Organization,
 } from '@/shared/api';
 import type { NoticeInput } from '@/shared/lib/notifications';
+import { whenUnobserved } from './when-unobserved';
 
 export interface AccessLossDeps {
   readonly queryClient: QueryClient;
@@ -46,7 +47,10 @@ export function createOrgExit(deps: AccessLossDeps) {
         pages: queryClient.getQueryData<InfiniteData<CursorPage<MyOrganization>>>(queryKeys.orgs())
           ?.pages,
       });
-      if (orgIdInPath(deps.currentPath()) === orgId) await deps.navigate('/orgs');
+      if (orgIdInPath(deps.currentPath()) === orgId) {
+        await deps.navigate('/orgs');
+        await whenUnobserved(queryClient, queryKeys.org(orgId));
+      }
       await queryClient.cancelQueries({ queryKey: queryKeys.org(orgId) });
       queryClient.removeQueries({ queryKey: queryKeys.org(orgId) });
       deps.forgetLastOrg(orgId);
