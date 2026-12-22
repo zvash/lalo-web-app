@@ -9,8 +9,10 @@ import {
   applyLocalEdit,
   restoreMessage,
   refreshRange,
+  lastOwnMessage,
 } from './timeline-window';
 import { message, page } from './fixtures.test-data';
+import { newClientMessageId } from '@/shared/lib/ids';
 const w = openWindow(page(3, 2));
 it('CHT-08: history is in sequence order', () => {
   expect(prependOlder(w, page(1), 2).messages.map((m) => m.seq)).toEqual([1, 2, 3]);
@@ -60,5 +62,29 @@ describe('refreshRange (F5, TRD 7.8.5 step 4)', () => {
   it('TRD 7.8.5: messages outside the window are not inserted (no holes after a jump)', () => {
     const w = openWindow(page(3, 2));
     expect(refreshRange(w, [message(1), message(4)])).toBe(w);
+  });
+});
+
+describe('CHT-14: the message that ↑ edits', () => {
+  const mine = { ...message(5), senderId: 'me' };
+  const base = openWindow({ ...page(), items: [message(7), message(6), mine, message(4)] });
+  it('is my newest confirmed message', () => {
+    expect(lastOwnMessage(base, 'me')).toBe(mine);
+    expect(lastOwnMessage(base, 'nobody')).toBeNull();
+    expect(lastOwnMessage(undefined, 'me')).toBeNull();
+  });
+  it('is not a deleted message, and nothing while a send waits or away from the live end', () => {
+    expect(lastOwnMessage(applyLocalDelete(base, '5', 'now'), 'me')).toBeNull();
+    expect(lastOwnMessage({ ...base, hasNewer: true }, 'me')).toBeNull();
+    const pending = [
+      {
+        clientMessageId: newClientMessageId(),
+        text: 'x',
+        createdAt: 'now',
+        state: 'sending' as const,
+        error: null,
+      },
+    ];
+    expect(lastOwnMessage({ ...base, pending }, 'me')).toBeNull();
   });
 });

@@ -13,9 +13,10 @@ export * from './model/seq-param';
 export * from './ui/ConversationTimeline';
 
 export * from './model/pending';
-export type { TimelineWindow } from './model/timeline-window';
+export { findMessage, lastOwnMessage, type TimelineWindow } from './model/timeline-window';
 export * from './api/history';
 export * from './api/sent';
+export { useMessageChange } from './api/message-changes'; // F7: the composer edits
 
 export { timelineQuery } from './api/queries';
 

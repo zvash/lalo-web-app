@@ -8,6 +8,7 @@ import {
   writeConversation,
 } from '@/features/conversations';
 import { createConversationExit, exitGroup } from './conversation-exit';
+import { drafts } from '@/shared/lib/drafts';
 it('TRD 7.9: leave before clearing only the missing conversation', async () => {
   const queryClient = new QueryClient();
   const key = queryKeys.timeline('o', 'c');
@@ -116,4 +117,21 @@ describe('GRP-08: leaving a group', () => {
     expect(deps.notify).toHaveBeenCalledOnce();
     expect(deps.navigate).not.toHaveBeenCalled();
   });
+});
+
+it('TRD 7.9: a conversation that is gone takes only its own draft with it', async () => {
+  drafts.set('o', 'c', 'x');
+  drafts.set('o', 'b', 'y');
+  const exit = createConversationExit({
+    queryClient: new QueryClient(),
+    currentPath: () => '/o/o',
+    navigate: vi.fn(),
+    notify: vi.fn(),
+  });
+  await exit(
+    new ApiError({ status: 404, code: 'CONVERSATION_NOT_FOUND', title: 'x' }),
+    queryKeys.timeline('o', 'c'),
+  );
+  expect([drafts.get('o', 'c'), drafts.get('o', 'b')]).toEqual(['', 'y']);
+  drafts.clear();
 });

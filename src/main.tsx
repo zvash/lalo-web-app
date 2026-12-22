@@ -17,6 +17,7 @@ import { createQueryClient } from '@/app/query-client';
 import { createAppRouter } from '@/app/router';
 import { loadRuntimeConfig, type RuntimeConfig } from '@/shared/config';
 import { removeRetiredKeys } from '@/shared/lib/storage';
+import { drafts } from '@/shared/lib/drafts';
 import { notifications } from '@/shared/lib/notifications';
 import { NotificationArea } from '@/shared/ui';
 import { initI18n } from '@/shared/i18n';
@@ -125,6 +126,7 @@ async function start(): Promise<void> {
     void queryClient.cancelQueries();
     queryClient.clear();
     notifications.clear();
+    drafts.clear(); // F7: the re-sign-in draft was read before this (TRD 7.2.5)
   });
   auth.start(); // storage watch, wake events; refreshes at once if the stored token is due
 

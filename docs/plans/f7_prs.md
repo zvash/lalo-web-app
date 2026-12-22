@@ -5709,7 +5709,7 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Options.** Edit in the composer and highlight the row. Alternative — edit in the row.
 - **Choice and reason.** Edit in the composer and highlight the row. The unattended prompt §2.2 specifies the recommended default.
 - **Downstream.** TRD §7.7 and WP3 (composer/edit.spec.ts). The planned steps and tests apply unchanged.
-- **Accounted for.** TRD updated in WP1. pending in WP3.
+- **Accounted for.** TRD updated in WP1. done in WP3 (composer/edit.spec.ts).
 - **Undo.** Revisit Q2, TRD §7.7 and the WP3 change above.
 
 #### D-03 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5772,7 +5772,7 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Options.** Keep drafts in memory and restore the open one on forced re-sign-in. Alternative — drop drafts on re-sign-in.
 - **Choice and reason.** Keep drafts in memory and restore the open one on forced re-sign-in. The unattended prompt §2.2 specifies the recommended default.
 - **Downstream.** TRD §7.1 and WP3 (shared/lib/drafts.test.ts). The planned steps and tests apply unchanged.
-- **Accounted for.** TRD updated in WP1. pending in WP3.
+- **Accounted for.** TRD updated in WP1. done in WP3 (shared/lib/drafts.test.ts).
 - **Undo.** Revisit Q9, TRD §7.1 and the WP3 change above.
 
 #### D-10 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5781,7 +5781,7 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Options.** Use the newest confirmed own message at the live end when no send is pending or failed. Alternative — skip pending messages.
 - **Choice and reason.** Use the newest confirmed own message at the live end when no send is pending or failed. The unattended prompt §2.2 specifies the recommended default.
 - **Downstream.** TRD §8.8 and WP3 (timeline-window.test.ts). The planned steps and tests apply unchanged.
-- **Accounted for.** TRD updated in WP1. pending in WP3.
+- **Accounted for.** TRD updated in WP1. done in WP3 (timeline-window.test.ts).
 - **Undo.** Revisit Q10, TRD §8.8 and the WP3 change above.
 
 #### D-11 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5855,6 +5855,15 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Downstream.** Step 2.2, J11 and Step 5.2. Keep row 5 and add a browser check of actual reads for paste and drop, including absent plain text. No change to TRD 10.6.
 - **Accounted for.** done (composer-extension.ts and J11). Browser regression pending in WP4.
 - **Undo.** Revisit the local extension in WP2 and input.spec.ts in WP4 if Lexical changes its import API.
+
+#### D-19 · WP3 · Step 4.3 · environment · review: normal
+
+- **Context.** CHT-09 failed its viewport assertion during WP3 verification. The plan records intermittent failures of this same 5,000-message jump on main.
+- **Options.** Change the history test or isolate the file and leave the test intact.
+- **Choice and reason.** Follow prompt §3.5. Run the file alone and repeat the full gate on the same code.
+- **Downstream.** No timeline or test changes. Keep the viewport assertion in WP4 and WP5 verification.
+- **Accounted for.** done (all eight tests in e2e/timeline/history.spec.ts passed in isolation).
+- **Undo.** No code to undo. See the WP3 report for the repeated check.
 
 <!-- Next decision goes above this line. -->
 
@@ -5938,6 +5947,35 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 │ 7       │ 'build'       │ 'passed' │ '0.5'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
 │ 9       │ 'e2e'         │ 'passed' │ '35.0'  │
+└─────────┴───────────────┴──────────┴─────────┘
+```
+
+**Open points.** No outstanding failures. The defaults in section 9.2 await owner review.
+
+#### WP3 — Drafts and editing · done · 2026-12-22 · commit "F7 WP3: Drafts and editing"
+
+**What changed.** Steps 4.1, 4.2, 4.3. Added conversation drafts and moved editing from the dialog into the composer.
+
+**How it was done.** Separated the draft and edit editors so undo cannot mix their contents. Connected sign-in and access loss to the draft store. Answers applied — Q2, Q9, Q10, Q13, Q16 (defaults).
+
+**Downstream check.** D-02, D-09, D-10, D-13, D-16, D-19. Kept the F4 save mutation, both render counts and the sign-in teardown order. Entry 158.9 KiB, composer 109.4 KiB.
+
+**Verification.** Focused Vitest passed 44 tests across nine files including drafts.test.ts and MessageComposer.test.tsx. CHT-09 failed once, all eight history tests passed alone and the full rerun passed. Full verification passed with 768 unit and component tests and 151 Chromium tests.
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '2.3'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.5'   │
+│ 2       │ 'lint'        │ 'passed' │ '11.3'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.1'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.5'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '11.9'  │
+│ 7       │ 'build'       │ 'passed' │ '0.6'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '35.2'  │
 └─────────┴───────────────┴──────────┴─────────┘
 ```
 

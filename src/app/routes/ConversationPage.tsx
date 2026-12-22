@@ -1,17 +1,32 @@
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback, useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { InlineError } from '@/shared/ui';
-import { useApiClient, isApiError, ErrorCodes, personName } from '@/shared/api';
+import { useApiClient, isApiError, ErrorCodes, personName, queryKeys } from '@/shared/api';
 import { isUuid } from '@/shared/lib/ids';
 import { NotFoundPage } from './NotFoundPage';
 import { ConversationHeader, conversationQuery, useMarkRead } from '@/features/conversations';
 import { useTranslation } from 'react-i18next';
 import { meQuery } from '@/features/profile';
 import { usePerson, useLabelString } from '@/features/members';
-import { ConversationTimeline, parseSeqParam, timelineQuery } from '@/features/timeline';
+import {
+  ConversationTimeline,
+  findMessage,
+  lastOwnMessage,
+  parseSeqParam,
+  timelineQuery,
+  useMessageChange,
+  type TimelineWindow,
+} from '@/features/timeline';
 import type { Seq } from '@/shared/lib/seq';
-import { Composer, ComposerNote, useSendMessage } from '@/features/composer';
+import {
+  ComposerNote,
+  MessageComposer,
+  useSendMessage,
+  type EditedMessage,
+} from '@/features/composer';
+import { useAuthSession } from '@/features/auth';
+import { drafts } from '@/shared/lib/drafts';
 import { GroupDetails } from '@/features/groups';
 import { useGroupExit } from '../conversation-exit';
 
@@ -88,6 +103,59 @@ function ConversationView({
     [retry, discard],
   );
 
+  // F7 (Q2): the composer edits the message. `editing` holds the text of the moment the edit started.
+  const queryClient = useQueryClient();
+  const { mutate: change } = useMessageChange(orgId, conversationId);
+  const [editing, setEditing] = useState<EditedMessage | null>(null);
+  const editingId = editing?.messageId ?? null;
+  const cachedWindow = useCallback(
+    () => queryClient.getQueryData<TimelineWindow>(queryKeys.timeline(orgId, conversationId)),
+    [queryClient, orgId, conversationId],
+  );
+  const onEdit = useCallback(
+    (messageId: string) => {
+      const text = findMessage(cachedWindow(), messageId)?.text;
+      if (typeof text === 'string') setEditing({ messageId, text });
+    },
+    [cachedWindow],
+  );
+  const meId = me?.userId ?? '';
+  const onEditLast = useCallback(() => {
+    const message = lastOwnMessage(cachedWindow(), meId);
+    if (message === null) return false;
+    onEdit(message.id);
+    return true;
+  }, [cachedWindow, meId, onEdit]);
+  const stopEditing = useCallback(() => {
+    setEditing(null);
+  }, []);
+  const onSaveEdit = useCallback(
+    (messageId: string, text: string) => {
+      change({ kind: 'edit', messageId, text });
+      setEditing(null);
+    },
+    [change],
+  );
+  // The message was deleted meanwhile (here or on another device): there is nothing left to edit.
+  const editedIsGone = useQuery({
+    ...timelineQuery(api, orgId, conversationId),
+    enabled: false,
+    select: (w) => editingId !== null && (findMessage(w, editingId)?.deletedAt ?? null) !== null,
+  }).data;
+  if (editing !== null && editedIsGone === true) setEditing(null);
+
+  // TRD 7.2.5: a forced re-sign-in keeps the draft of the open conversation.
+  const session = useAuthSession();
+  useEffect(() => {
+    session.setDraftSource(() => {
+      const text = drafts.get(orgId, conversationId);
+      return text === '' ? null : { orgId, conversationId, text };
+    });
+    return () => {
+      session.setDraftSource(null);
+    };
+  }, [session, orgId, conversationId]);
+
   if (me === undefined) return null;
   return (
     <>
@@ -130,14 +198,22 @@ function ConversationView({
         onLatest={onLatest}
         onReadableChange={setReadable}
         onSendAction={onSendAction}
+        onEdit={onEdit}
+        editingId={editingId}
       />
       {ready && (isDirect || isGroup) && (
         <div className="border-t border-line bg-surface p-3">
           <ComposerNote peerLeft={peerLeft} />
-          <Composer
+          <MessageComposer
+            orgId={orgId}
+            conversationId={conversationId}
             label={t('composer.label', { name: isGroup ? groupName : name })}
             onSend={onSend}
             disabled={peerLeft}
+            editing={editing}
+            onSaveEdit={onSaveEdit}
+            onCancelEdit={stopEditing}
+            onEditLast={onEditLast}
           />
         </div>
       )}

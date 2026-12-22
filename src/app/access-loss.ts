@@ -10,6 +10,7 @@ import {
   type MyOrganization,
   type Organization,
 } from '@/shared/api';
+import { drafts } from '@/shared/lib/drafts';
 import type { NoticeInput } from '@/shared/lib/notifications';
 import { whenUnobserved } from './when-unobserved';
 
@@ -54,6 +55,7 @@ export function createOrgExit(deps: AccessLossDeps) {
       await queryClient.cancelQueries({ queryKey: queryKeys.org(orgId) });
       queryClient.removeQueries({ queryKey: queryKeys.org(orgId) });
       deps.forgetLastOrg(orgId);
+      drafts.forget(orgId); // F7
       void queryClient.invalidateQueries({ queryKey: queryKeys.me() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.orgs() });
       deps.notify(exitNotice(reason, name));

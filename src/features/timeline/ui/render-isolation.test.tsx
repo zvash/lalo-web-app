@@ -92,6 +92,8 @@ function renderSidebarAndTimeline(wrapper: ComponentType<{ children: ReactNode }
         onLatest={noop}
         onReadableChange={noop}
         onSendAction={noop}
+        onEdit={noop}
+        editingId={null}
       />
     </MemoryRouter>,
     { wrapper },
