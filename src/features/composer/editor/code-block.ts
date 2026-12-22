@@ -63,6 +63,15 @@ export function $openFence(): boolean {
 export function $closeFence(): boolean {
   const code = $currentCodeBlock();
   if (code === null) return false;
+  const selection = $getSelection();
+  if (!$isRangeSelection(selection) || !selection.isCollapsed()) return false;
+  const { anchor } = selection;
+  const node = anchor.getNode();
+  if (node.is(code)) {
+    if (anchor.offset !== code.getChildrenSize()) return false;
+  } else if (!node.is(code.getLastDescendant()) || anchor.offset !== node.getTextContentSize()) {
+    return false;
+  }
   const text = code.getTextContent();
   const end = /(?:^|\n)```$/.exec(text);
   if (end === null) return false;

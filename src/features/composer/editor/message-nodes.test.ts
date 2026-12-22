@@ -102,3 +102,26 @@ it('CHT-14: $setMarkdown replaces the content', () => {
   });
   expect(markdownOf(editor)).toBe('_new_');
 });
+
+it.each(['tel:123', 'sms:123', '/relative', 'example.org'])(
+  'TRD 10.6: an inert destination %s stays inert during editing',
+  (address) => {
+    const editor = editorWith(`[label](${address})`);
+    expect(editor.read($readMessage)).toEqual(parseMessage('label'));
+    expect(markdownOf(editor)).toBe('label');
+  },
+);
+
+it('CHT-04: Enter earlier in code or over a selection leaves a final literal fence alone', () => {
+  const source = '````\nfirst\n```\n````';
+  const editor = editorWith(source);
+  change(editor, () => {
+    const code = $getRoot().getFirstChildOrThrow();
+    code.selectStart();
+    expect($closeFence()).toBe(false);
+    if (!$isCodeNode(code)) throw new Error('Expected code');
+    code.select(0, code.getChildrenSize());
+    expect($closeFence()).toBe(false);
+  });
+  expect(markdownOf(editor)).toBe(source);
+});

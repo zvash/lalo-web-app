@@ -211,3 +211,10 @@ describe('toSafeHref (TRD 10.6)', () => {
     expect(toSafeHref(input)).toBe(expected);
   });
 });
+
+it('CHT-04: a long group of separate tabs keeps the formatting of both neighbours', () => {
+  const tabs = Array.from({ length: 9000 }, () => run('\t', B));
+  expect(writeMessage(line(run('a', B), ...tabs, run('b', B)))).toBe(
+    '**a' + '\t'.repeat(tabs.length) + 'b**',
+  );
+});

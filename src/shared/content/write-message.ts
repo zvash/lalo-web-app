@@ -124,15 +124,6 @@ interface Piece {
   readonly edge: boolean;
 }
 
-/** The formats of the nearest piece that is not an edge, to the left (-1) or to the right (1). */
-function neighbour(pieces: readonly Piece[], from: number, step: -1 | 1): Omit<MessageRun, 'text'> {
-  for (let i = from + step; i >= 0 && i < pieces.length; i += step) {
-    const piece = pieces[i];
-    if (piece?.edge === false) return piece.run;
-  }
-  return PLAIN;
-}
-
 /** How many UTF-16 units at the start (or the end) of `text` match `edge`. Linear: the text can be 10,000 dashes. */
 function edgeLength(chars: readonly string[], edge: RegExp): number {
   let length = 0;
@@ -157,10 +148,19 @@ function moveEdgesOut(line: Line, edge: RegExp): Line {
       { run: { ...run, text: text.slice(end) }, edge: true },
     ].filter((piece) => piece.run.text !== '');
   });
+  // Separate tab nodes can form a long stretch of edges. Scan each stretch just once.
+  let before: Omit<MessageRun, 'text'> = PLAIN;
+  let next = 0;
   return pieces.map(({ run, edge: isEdge }, i) => {
-    if (!isEdge) return run;
-    const before = neighbour(pieces, i, -1);
-    const after = neighbour(pieces, i, 1);
+    if (!isEdge) {
+      before = run;
+      return run;
+    }
+    if (next <= i) {
+      next = i + 1;
+      while (pieces[next]?.edge) next++;
+    }
+    const after = pieces[next]?.run ?? PLAIN;
     return {
       text: run.text,
       bold: run.bold && before.bold && after.bold,

@@ -1,7 +1,6 @@
 # Milestone F7 — Rich composer and message polish: PR plan
 
-Status: **planning** — waits for your answers in [section 8](#8-open-questions). No code of F7 is in the repository
-yet.
+Status: **Done** on the branch `mf7/agent` (2026-12-22), not merged.
 
 Sources read: `AGENTS.md`, `CLAUDE.md`; `docs/TRD.md` (0.7.1) sections 1.3, 3, 5, 6, 7.1, 7.2.5, 7.3–7.7, 7.9,
 8.1–8.11, 9.4–9.8, 10.4, 10.6–10.9, 11, 12, 13 (FE-ADR-005, -006); `docs/TRD-changelog.md`;
@@ -5655,7 +5654,41 @@ The agent writes this last. Form: **Status** · **Read first** (every "review: h
 **Answers** · **Open items** · **Deliverable → test** (the rows of section 7 with the result) · **Documents** ·
 **Integration** (what was found, started and stopped) · **Commits** · **Backend requests**.
 
-<!-- Milestone summary goes here. -->
+**Status.** Done on `mf7/agent`, 2026-12-22. Local commits only.
+
+**Read first.** 24 decisions, 22 marked high for review.
+
+- D-18, D-21, D-20 and D-24 cover clipboard reads, link safety and keeping storage and message text out of failure reports.
+- D-22 keeps a literal closing fence when Enter is pressed earlier in code.
+- D-01, D-03, D-04, D-07 and D-08 cover exact text, Markdown and paste.
+- D-09 and D-13 cover draft privacy, re-sign-in and page exit.
+- D-02, D-05, D-06, D-10, D-11 and D-16 cover editing, keys, toolbar and the twelve small defaults.
+- D-12, D-14, D-15 and D-17 keep system fonts, Markdown previews and budgets and update the guidance.
+
+**Answers.** All 17 fields were blank. Q1–Q14 use A and Q15–Q17 use the listed defaults (OK), all assumed under prompt §2.2.
+
+**Open items.** No outstanding F7 failures. Review the assumptions above. CHT-09 failed once in WP3 and passed in isolation and on rerun (D-19). The optional font still needs legal approval. F10 owns the mobile matrix.
+
+**Deliverable → test.** Every row in section 7 passed. No skips or changed corpus expectations.
+
+| Rows | Evidence | Result |
+| --- | --- | --- |
+| 1–4 | Editor and Markdown corpus including Persian, rendered text, escaping and all 2,000 generated documents | Passed |
+| 5–10 | HTML and plain paste, drop reads, IME, line direction, counter and touch in input.spec.ts | Passed |
+| 11–14 | Formatting, keys, toolbar, link dialog and address validation | Passed |
+| 15–19 | Edit, cancel, rollback, remote deletion, drafts, access loss and forced sign-in | Passed |
+| 20–22 | Message wrapping and direction, page exit and both render isolation suites | Passed |
+| 23 | See WP5 for measured gzip sizes against the unchanged 170/450 KiB limits | Passed |
+| 24 | Accessibility scans of toolbar, link dialogs, invalid address, edit mode and over-limit state | Passed |
+| 25 | Real POST and PATCH, exact stored Markdown and versions 1 and 2 | Passed |
+
+**Documents.** TRD 0.8.0 and changelog, AGENTS.md, guide and README updated. Fresh review led to D-21 through D-24. The contract copies match the backend.
+
+**Integration.** All five local services were already running. The backend was absent. Started it with `make run`, waited for 401, ran `make seed`, then the new spec alone and the full F1–F7 suite (18 passed). Rechecked the focused spec after review. Each of the three composer runs added one sample message and edited it. Stopped only the backend process started here. Containers and data volumes stayed in place.
+
+**Commits.** WP1 `ad56a48`, WP2 `0ce0b52`, WP3 `e6f30ed`, WP4 `a188572`. WP5 is the commit containing this summary, `F7 WP5: Integration test and milestone close`.
+
+**Backend requests.** None.
 
 ### 9.2 Decision log
 
@@ -5709,7 +5742,7 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Options.** Edit in the composer and highlight the row. Alternative — edit in the row.
 - **Choice and reason.** Edit in the composer and highlight the row. The unattended prompt §2.2 specifies the recommended default.
 - **Downstream.** TRD §7.7 and WP3 (composer/edit.spec.ts). The planned steps and tests apply unchanged.
-- **Accounted for.** TRD updated in WP1. done in WP3 (composer/edit.spec.ts).
+- **Accounted for.** TRD updated in WP1. done in WP3 (MessageComposer.tsx and timeline/edit-delete.spec.ts), checked in WP4 (composer/edit.spec.ts).
 - **Undo.** Revisit Q2, TRD §7.7 and the WP3 change above.
 
 #### D-03 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5826,7 +5859,7 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Options.** Keep the existing chunk and total limits. Alternative — increase budgets.
 - **Choice and reason.** Keep the existing chunk and total limits. The unattended prompt §2.2 specifies the recommended default.
 - **Downstream.** TRD §8.5 and WP5 (check:bundle). The planned steps and tests apply unchanged.
-- **Accounted for.** TRD updated in WP1. pending in WP5.
+- **Accounted for.** TRD updated in WP1. done in WP5 (check:bundle).
 - **Undo.** Revisit Q15, TRD §8.5 and the WP5 change above.
 
 #### D-16 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5873,6 +5906,42 @@ Markdown that is sent, and any `behavior` or `test` entry that changes what a se
 - **Downstream.** Rows 14, 18 and 24 retain their checks. No change to app code or integration.
 - **Accounted for.** done (e2e/composer/edit.spec.ts and formatting.spec.ts).
 - **Undo.** Revisit the WP4 browser assertions while keeping storage values out of failure output.
+
+#### D-21 · WP5 · Step 1.2 · behavior · review: high
+
+- **Context.** Fresh review found that existing Markdown could load relative or telephone destinations as active editor links even though the timeline removes those addresses.
+- **Options.** Accept all parsed addresses or keep only explicit safe destinations.
+- **Choice and reason.** Use toSafeHref on explicit schemes and retain just the label for other destinations. This enforces the link rule on load.
+- **Downstream.** WP5 corrects src/shared/content/message-doc.ts from an earlier package. Recheck rows 1, 2, 14 and 15 without changing the corpus or expected results. No contract or TRD change.
+- **Accounted for.** done (src/shared/content/message-doc.ts and composer/editor/message-nodes.test.ts).
+- **Undo.** Revisit the WP5 change in those two files together.
+
+#### D-22 · WP5 · Step 2.1 · behavior · review: high
+
+- **Context.** Fresh review found that a final literal fence could disappear when Enter was pressed earlier in a code block or over a selection.
+- **Options.** Check only the last line or also check the caret.
+- **Choice and reason.** Require a collapsed caret at the end of the block to close it. Preserve code elsewhere as required by Q6.
+- **Downstream.** WP5 corrects src/features/composer/editor/code-block.ts from an earlier package. Recheck rows 1 and 11 without changing the corpus or expected results. No contract or TRD change.
+- **Accounted for.** done (src/features/composer/editor/code-block.ts and composer/editor/message-nodes.test.ts).
+- **Undo.** Revisit the WP5 change in those two files together.
+
+#### D-23 · WP5 · Step 1.3 · interface · review: normal
+
+- **Context.** Review found repeated scans for the same adjacent words when an editor line contains many tabs.
+- **Options.** Search from every tab or reuse the next word until the end of each group.
+- **Choice and reason.** Advance a single index for the next word and remember the previous word. This keeps the scan linear without changing the format rule.
+- **Downstream.** Replace the WP1 neighbour helper inside moveEdgesOut. Rows 2–4 and all existing corpus expectations stay unchanged.
+- **Accounted for.** done (write-message.ts and a long tab sequence in message-doc.test.ts).
+- **Undo.** Restore the Step 1.3 neighbour helper and its two calls.
+
+#### D-24 · WP5 · Step 6.1 · test · review: high
+
+- **Context.** A failed object comparison could print the newest server message. An unrelated PATCH could release the wait.
+- **Options.** Compare complete objects or compare a private equality result and version for the created ID.
+- **Choice and reason.** Use the created ID in the wait and both stored-message checks. Expose only booleans and version to assertions. The log rule takes priority.
+- **Downstream.** Row 25 still requires exact stored Markdown before and after the edit. Repeat the focused integration check on the final build.
+- **Accounted for.** done (e2e-integration/composer.spec.ts).
+- **Undo.** Revisit the comparison helper and response predicate together. Keep text out of diagnostics.
 
 <!-- Next decision goes above this line. -->
 
@@ -6014,6 +6083,35 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 │ 7       │ 'build'       │ 'passed' │ '0.8'   │
 │ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
 │ 9       │ 'e2e'         │ 'passed' │ '39.7'  │
+└─────────┴───────────────┴──────────┴─────────┘
+```
+
+**Open points.** No outstanding failures. The defaults in section 9.2 await owner review.
+
+#### WP5 — Integration test and milestone close · done · 2026-12-22 · commit "F7 WP5: Integration test and milestone close"
+
+**What changed.** Steps 6.1, 6.2. Added the backend composer spec, updated README and closed the milestone in the guide, plan and TRD.
+
+**How it was done.** Compared both contract trees, checked the existing containers and started only the backend. Addressed all four fresh review findings. Answers applied — Q15, Q17 (defaults).
+
+**Downstream check.** D-15, D-17, D-21 through D-24. Corrected WP1 link loading and repeated scans of tabs, WP2 fence handling and WP5 integration checks. Added six unit cases and kept all existing expectations.
+
+**Verification.** The focused integration test passed, then all 18 integration tests passed. After review, 127 focused unit tests, TypeScript, ESLint and the tightened integration test passed. Gzip sizes were 109.5 KiB for the composer, 158.9 KiB for the entry and 406.3 KiB total. Full verification passed with 774 unit and component tests and 172 Chromium tests.
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '2.5'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '3.5'   │
+│ 2       │ 'lint'        │ 'passed' │ '11.7'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.1'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.5'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '11.5'  │
+│ 7       │ 'build'       │ 'passed' │ '0.5'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '37.7'  │
 └─────────┴───────────────┴──────────┴─────────┘
 ```
 

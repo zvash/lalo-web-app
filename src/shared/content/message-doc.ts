@@ -145,9 +145,11 @@ function inlineLines(tokens: Tokens): MessageRun[][] {
       depth.bold += token.nesting;
     else if (token.type === 'em_open' || token.type === 'em_close') depth.italic += token.nesting;
     else if (token.type === 's_open' || token.type === 's_close') depth.strike += token.nesting;
-    else if (token.type === 'link_open' && token.info !== 'auto')
-      href = String(token.attrGet('href') ?? ''); // an address without […](…) stays text
-    else if (token.type === 'link_close') href = null;
+    else if (token.type === 'link_open' && token.info !== 'auto') {
+      // Only the link dialog may add a scheme. Keep inert timeline links inert during edits.
+      const address = String(token.attrGet('href') ?? '');
+      href = SAFE_SCHEME.test(address) ? toSafeHref(address) : null;
+    } else if (token.type === 'link_close') href = null;
   }
   return lines;
 }
