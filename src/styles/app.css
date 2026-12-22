@@ -68,9 +68,6 @@
     unicode-bidi: plaintext;
     text-align: start;
   }
-  .message-body p + p {
-    margin-block-start: 0.5rem;
-  }
   .message-body > :first-child {
     margin-block-start: 0;
   }

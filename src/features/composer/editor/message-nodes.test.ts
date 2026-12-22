@@ -18,9 +18,11 @@ const change = (editor: LexicalEditor, run: () => void) => {
 const renderedLines = (markdown: string) => {
   const container = document.createElement('div');
   container.innerHTML = renderMessageMarkdown(markdown);
-  return [...container.children]
-    .flatMap((block) => block.textContent.replace(/\n$/, '').split('\n'))
-    .filter((line) => line.trim() !== '');
+  return [...container.children].flatMap((block) =>
+    (block.tagName === 'PRE' ? block.textContent.replace(/\n$/, '') : block.textContent).split(
+      '\n',
+    ),
+  );
 };
 
 describe('F7: editor → Markdown → message', () => {
@@ -30,11 +32,7 @@ describe('F7: editor → Markdown → message', () => {
     const sent = markdownOf(editor);
     expect(parseMessage(sent)).toEqual(parseMessage(markdown));
     if (!markdown.includes('%D8'))
-      expect(renderedLines(sent)).toEqual(
-        docText(parseMessage(markdown))
-          .split('\n')
-          .filter((line) => line.trim() !== ''),
-      );
+      expect(renderedLines(sent)).toEqual(docText(parseMessage(markdown)).split('\n'));
   });
 
   it('an empty message is one empty line', () => {

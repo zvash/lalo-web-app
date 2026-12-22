@@ -170,7 +170,11 @@ export function createComposerExtension(initialMarkdown: string) {
       }),
       configExtension(LinkExtension, {
         // An address pasted over selected text makes that text a link.
-        validateUrl: (url) => /^(?:https?|mailto):/i.test(url) && toSafeHref(url) !== null,
+        // Let the plain-text importer replace selected code, even when the paste is a URL.
+        validateUrl: (url) =>
+          $currentCodeBlock() === null &&
+          /^(?:https?|mailto):/i.test(url) &&
+          toSafeHref(url) !== null,
       }),
       configExtension(plainClipboard, {
         $importMimeType: {

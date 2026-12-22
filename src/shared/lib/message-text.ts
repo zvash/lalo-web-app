@@ -27,11 +27,14 @@ export interface PreparedText {
   readonly canSend: boolean;
 }
 
-export function prepareMessageText(raw: string): PreparedText {
+// Formatting markers count toward the wire limit, but cannot make an empty editor sendable.
+export function prepareMessageText(raw: string, visibleText?: string): PreparedText {
   const text = raw.replace(/\r\n?/g, '\n');
   const serverView = text.replace(REMOVED_CONTROLS, '').normalize('NFC');
   const codePoints = Array.from(serverView).length; // code points, as the server counts
-  const isBlank = JAVA_WHITESPACE.test(serverView);
+  const isBlank =
+    JAVA_WHITESPACE.test(serverView) ||
+    (visibleText !== undefined && JAVA_WHITESPACE.test(visibleText.replace(REMOVED_CONTROLS, '')));
   const isTooLong = codePoints > MAX_MESSAGE_CODE_POINTS;
   return { text, codePoints, isBlank, isTooLong, canSend: !isBlank && !isTooLong };
 }

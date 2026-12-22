@@ -28,3 +28,18 @@ it('CHT-12: a disabled composer has no toolbar and cannot send its draft', () =>
   expect(screen.getByRole('textbox')).toHaveAttribute('contenteditable', 'false');
   expect(screen.getByRole('textbox')).toHaveTextContent('draft');
 });
+
+it.each([
+  ['```\n```', false],
+  ['```sql\n \t\n```', false],
+  ['```\n```\nسلام', true],
+  ['```\ncode\n```', true],
+  ['```\n' + 'x'.repeat(9993) + '\n```', false],
+])(
+  'CHT-03: visible text controls blank checks and fences count toward the limit (case %#)',
+  (initialText, enabled) => {
+    render(<Composer label="x" onSend={vi.fn()} initialText={initialText} />);
+    if (enabled) expect(send(en.composer.send)).toBeEnabled();
+    else expect(send(en.composer.send)).toBeDisabled();
+  },
+);

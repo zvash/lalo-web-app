@@ -12,7 +12,7 @@ import {
 } from 'lexical';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { parseMessage, writeMessage } from '@/shared/content';
+import { docText, parseMessage, writeMessage } from '@/shared/content';
 import {
   COUNTER_THRESHOLD,
   MAX_MESSAGE_CODE_POINTS,
@@ -21,7 +21,7 @@ import {
 import { useCoarsePointer } from '@/shared/ui';
 import { registerComposerKeys } from '../editor/composer-keys';
 import { createComposerExtension } from '../editor/composer-extension';
-import { $getMarkdown } from '../editor/message-nodes';
+import { $readMessage } from '../editor/message-nodes';
 import { ComposerToolbar } from './ComposerToolbar';
 import { LinkDialog } from './LinkDialog';
 
@@ -89,16 +89,16 @@ function ComposerBody({
   const nearLimit = codePoints >= COUNTER_THRESHOLD;
 
   const submit = useCallback(() => {
-    const markdown = editor.getEditorState().read($getMarkdown);
+    if (disabled || editor.isComposing()) return;
+    const { markdown, prepared } = editor.getEditorState().read($readSubmission);
     if (markdown === unchanged) {
       onCancelEdit?.(); // Enter without a change: close, send nothing
       return;
     }
-    const prepared = prepareMessageText(markdown);
     if (!prepared.canSend) return;
     onSend(prepared.text);
     if (!editing) clear(editor);
-  }, [editor, editing, unchanged, onSend, onCancelEdit]);
+  }, [disabled, editor, editing, unchanged, onSend, onCancelEdit]);
 
   useEffect(() => {
     editor.setEditable(!disabled);
@@ -133,31 +133,34 @@ function ComposerBody({
         />
       </div>
       <p id={hintId} className="sr-only">
-        {t(editing ? 'composer.editHint' : touch ? 'composer.touchHint' : 'composer.hint')}
+        {editing
+          ? t(touch ? 'composer.touchEditHint' : 'composer.editHint')
+          : t(touch ? 'composer.touchHint' : 'composer.hint')}
       </p>
-      <div className="flex items-center gap-2 pt-1">
+      <div className="flex flex-wrap items-center gap-2 pt-1">
         {!disabled && <ComposerToolbar />}
-        <span className="flex-1" />
-        {nearLimit && (
-          <span className={`text-sm ${tooLong ? 'font-semibold text-danger' : 'text-ink-muted'}`}>
-            {t('composer.counter', {
-              used: formatNumber(codePoints),
-              max: formatNumber(MAX_MESSAGE_CODE_POINTS),
-            })}
-          </span>
-        )}
-        <button
-          type="button"
-          onMouseDown={(event) => {
-            event.preventDefault(); // keep the focus, and the phone keyboard, in the text
-          }}
-          onClick={submit}
-          disabled={!canSend || disabled}
-          className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-muted"
-        >
-          {!editing && <SendIcon />}
-          {t(editing ? 'composer.save' : 'composer.send')}
-        </button>
+        <div className="ms-auto flex items-center gap-2">
+          {nearLimit && (
+            <span className={`text-sm ${tooLong ? 'font-semibold text-danger' : 'text-ink-muted'}`}>
+              {t('composer.counter', {
+                used: formatNumber(codePoints),
+                max: formatNumber(MAX_MESSAGE_CODE_POINTS),
+              })}
+            </span>
+          )}
+          <button
+            type="button"
+            onMouseDown={(event) => {
+              event.preventDefault(); // keep the focus, and the phone keyboard, in the text
+            }}
+            onClick={submit}
+            disabled={!canSend || disabled}
+            className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-muted"
+          >
+            {!editing && <SendIcon />}
+            {t(editing ? 'composer.save' : 'composer.send')}
+          </button>
+        </div>
       </div>
       {/* The region exists before its text, so a screen reader announces each new sentence once. */}
       <p role="status" className={tooLong ? 'px-2 pt-1 text-sm text-danger' : 'sr-only'}>
@@ -181,6 +184,12 @@ function clear(editor: LexicalEditor): void {
   });
 }
 
+function $readSubmission() {
+  const doc = $readMessage();
+  const markdown = writeMessage(doc);
+  return { markdown, prepared: prepareMessageText(markdown, docText(doc)) };
+}
+
 interface MessageStatus {
   readonly canSend: boolean;
   /** The length as the server counts it, from the counter threshold on; 0 below it, so typing re-renders nothing. */
@@ -194,8 +203,10 @@ function useMessageStatus(
   onChange: (text: string) => void,
 ): MessageStatus {
   const statusOf = useCallback(
-    (markdown: string): MessageStatus => {
-      const { canSend, codePoints } = prepareMessageText(markdown);
+    ({
+      markdown,
+      prepared: { canSend, codePoints },
+    }: ReturnType<typeof $readSubmission>): MessageStatus => {
       return {
         canSend: canSend && markdown !== unchanged,
         codePoints: codePoints >= COUNTER_THRESHOLD ? codePoints : 0,
@@ -203,19 +214,26 @@ function useMessageStatus(
     },
     [unchanged],
   );
-  const [status, setStatus] = useState(() => statusOf(unchanged ?? initialText));
+  // Lexical may not have committed its initial state on the first render.
+  const [status, setStatus] = useState(() => {
+    const markdown = unchanged ?? initialText;
+    return statusOf({
+      markdown,
+      prepared: prepareMessageText(markdown, docText(parseMessage(initialText))),
+    });
+  });
   useEffect(
     () =>
       editor.registerUpdateListener(({ editorState, dirtyElements, dirtyLeaves }) => {
         if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return; // only the caret moved
-        const markdown = editorState.read($getMarkdown);
-        const next = statusOf(markdown);
+        const submission = editorState.read($readSubmission);
+        const next = statusOf(submission);
         setStatus((previous) =>
           previous.canSend === next.canSend && previous.codePoints === next.codePoints
             ? previous
             : next,
         );
-        onChange(markdown);
+        onChange(submission.markdown);
       }),
     [editor, statusOf, onChange],
   );

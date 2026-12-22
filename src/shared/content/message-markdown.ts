@@ -42,10 +42,34 @@ export function createMessageMarkdown({
   // give the inline parser the source lines of the paragraph again …
   markdown.core.ruler.after('block', 'message_lines', (state) => {
     const lines = state.src.split('\n');
+    // Markdown drops blank lines between blocks. Restore each gap as one pre-wrapped paragraph
+    // for the timeline. The editor already reconstructs gaps from the original token maps.
+    const rendered: typeof state.tokens = [];
+    let next = 0;
+    const gap = (end: number) => {
+      if (end <= next) return;
+      const text = new state.Token('text', '', 0);
+      text.content = lines.slice(next, end).join('\n');
+      rendered.push(new state.Token('paragraph_open', 'p', 1), text);
+      // A trailing newline alone does not give the last empty line any height.
+      if (lines[end - 1] === '') rendered.push(new state.Token('br', 'br', 0));
+      rendered.push(new state.Token('paragraph_close', 'p', -1));
+    };
     state.tokens.forEach((token) => {
+      if (!exactText) {
+        if (token.map && (token.type === 'paragraph_open' || token.type === 'fence')) {
+          gap(token.map[0]);
+          next = token.map[1];
+        }
+        rendered.push(token);
+      }
       if (token.type === 'inline' && token.map !== null)
         token.content = lines.slice(token.map[0], token.map[1]).join('\n');
     });
+    if (!exactText) {
+      gap(lines.length);
+      state.tokens = rendered;
+    }
   });
   // … and end a line without trimming it. Two spaces or a backslash before the line end are text, not a second break.
   markdown.inline.ruler.at('newline', (state, silent) => {

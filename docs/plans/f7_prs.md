@@ -5363,38 +5363,6 @@ compatible with "Markdown loaded back for editing".
 
 **Answer:**
 
-Applied: OK (assumed). Update the project rules, package list, editing notes and guide.
-
-Applied: OK (assumed). Use all twelve defaults above, including the stored Markdown count and unchanged edit rule.
-
-Applied: OK (assumed). Keep the existing chunk and total limits.
-
-Applied: A (assumed). Keep Markdown in sidebar previews.
-
-Applied: A (assumed). Wait for the old page to release its queries before removing data.
-
-Applied: A (assumed). Keep system fonts pending legal approval.
-
-Applied: A (assumed). Show one toolbar below the enabled editor.
-
-Applied: A (assumed). Use the newest confirmed own message at the live end when no send is pending or failed.
-
-Applied: A (assumed). Keep drafts in memory and restore the open one on forced re-sign-in.
-
-Applied: A (assumed). Exclude double underscores from typing shortcuts.
-
-Applied: A (assumed). Import only plain text, including internal copies.
-
-Applied: A (assumed). Enter adds a line inside code.
-
-Applied: A (assumed). Use the primary coarse pointer to detect touch.
-
-Applied: A (assumed). Paste literal text and link a selection when an address is pasted over it.
-
-Applied: A (assumed). Keep line edges and line breaks exactly.
-
-Applied: A (assumed). Edit in the composer and highlight the row.
-
 Applied: A (assumed). Use parseMessage and writeMessage with the same grammar as the timeline.
 
 ### Q2 — Where you edit a message (TRD unclear)
@@ -5415,6 +5383,8 @@ keeps the edited row, focus rules and two more e2e tests (+150 lines); `MessageC
 
 **Answer:**
 
+Applied: A (assumed). Edit in the composer and highlight the row.
+
 ### Q3 — Spaces at the start and end of a line (Suggestion)
 
 Our renderer treats a message like a document. It removes spaces at the start of a line, so a list that somebody
@@ -5429,6 +5399,8 @@ typed. The deliverable says "text equals the original text".
 loses three texts; edits of indented messages lose their indentation.
 
 **Answer:**
+
+Applied: A (assumed). Keep line edges and line breaks exactly.
 
 ### Q4 — What pasted text and addresses become (TRD unclear)
 
@@ -5446,6 +5418,8 @@ become Markdown links", but a bare address in a message is already a link for ev
 
 **Answer:**
 
+Applied: A (assumed). Paste literal text and link a selection when an address is pasted over it.
+
 ### Q5 — "A touch device without a hardware keyboard" (TRD unclear)
 
 Browsers do not tell a page whether a keyboard is connected.
@@ -5461,6 +5435,8 @@ Browsers do not tell a page whether a keyboard is connected.
 
 **Answer:**
 
+Applied: A (assumed). Use the primary coarse pointer to detect touch.
+
 ### Q6 — Enter inside a code block (TRD unclear)
 
 - **A (recommended):** a new line. Code has many lines, and a half-finished query is easy to send by accident.
@@ -5471,6 +5447,8 @@ Browsers do not tell a page whether a keyboard is connected.
 **Effect:** A — as written. B — remove one condition in `composer-keys.ts`; change `CHT-04: a code block with…`.
 
 **Answer:**
+
+Applied: A (assumed). Enter adds a line inside code.
 
 ### Q7 — Copy and paste inside the composer (Suggestion)
 
@@ -5483,6 +5461,8 @@ Browsers do not tell a page whether a keyboard is connected.
 **Effect:** A — as written. B — a filter function for that type in Step 2.2 (+40 lines, two security tests).
 
 **Answer:**
+
+Applied: A (assumed). Import only plain text, including internal copies.
 
 ### Q8 — Which spellings format while you type (Suggestion)
 
@@ -5497,6 +5477,8 @@ TRD 8.5 names the formats. Lexical has more than one spelling for some of them.
 **Effect:** one line of the list in Step 2.2, and one line in `CHT-04: headings, lists and quotes stay text…`.
 
 **Answer:**
+
+Applied: A (assumed). Exclude double underscores from typing shortcuts.
 
 ### Q9 — Drafts: how long, and the re-sign-in (Product: FQ-11)
 
@@ -5514,6 +5496,8 @@ a storage adapter, a new key, TRD 10.7 (+60 lines).
 
 **Answer:**
 
+Applied: A (assumed). Keep drafts in memory and restore the open one on forced re-sign-in.
+
 ### Q10 — "The last own message" (TRD unclear)
 
 - **A (recommended):** my newest **confirmed**, not deleted message among the loaded messages. ↑ does nothing while a
@@ -5528,6 +5512,8 @@ test.
 
 **Answer:**
 
+Applied: A (assumed). Use the newest confirmed own message at the live end when no send is pending or failed.
+
 ### Q11 — The toolbar (Suggestion)
 
 - **A (recommended):** one row under the text, always visible, on phones too: Bold, Italic, Strikethrough, Code, Code
@@ -5539,6 +5525,8 @@ test.
 "stay at the end" runs on every focus.
 
 **Answer:**
+
+Applied: A (assumed). Show one toolbar below the enabled editor.
 
 ### Q12 — The Vazirmatn font (Legal: FQ-05)
 
@@ -5552,6 +5540,8 @@ The guide puts FQ-05 into the scope of F7. Legal has not answered, and OFL-1.1 i
 **Effect:** A — TRD 12.2, "Needed by F10". B — one more step in PR 01, a budget line for fonts, TRD 10.9.
 
 **Answer:**
+
+Applied: A (assumed). Keep system fonts pending legal approval.
 
 ### Q13 — A race when a conversation or organization goes away (Scope; found while planning)
 
@@ -5577,6 +5567,8 @@ the timeline on slow devices, so it needs its own look (F10).
 
 **Answer:**
 
+Applied: A (assumed). Wait for the old page to release its queries before removing data.
+
 ### Q14 — Markdown in the sidebar preview (TRD unclear)
 
 TRD 7.5 calls it a "plain-text preview", but it shows the source: `**Deploy done.** See …`. With a toolbar, more
@@ -5591,6 +5583,8 @@ messages have markers.
 
 **Answer:**
 
+Applied: A (assumed). Keep Markdown in sidebar previews.
+
 ### Q15 — The JavaScript budget (Process; answer "OK")
 
 The app's JavaScript grows from 368.5 to 406.3 of 450 KiB, almost all of it Lexical's rich text packages in the
@@ -5601,6 +5595,8 @@ KiB left together; F6 needed 10. F10 can look for savings (for example load the 
 and FQA-01 in the TRD.
 
 **Answer:**
+
+Applied: OK (assumed). Keep the existing chunk and total limits.
 
 ### Q16 — Small defaults (Suggestion; answer "OK" or change a line)
 
@@ -5625,6 +5621,8 @@ and FQA-01 in the TRD.
 
 **Answer:**
 
+Applied: OK (assumed). Use all twelve defaults above, including the stored Markdown count and unchanged edit rule.
+
 ### Q17 — Document drift (Process; answer "OK")
 
 Doc fixes in Step 0.1: `AGENTS.md` names `PlainTextExtension` for Lexical; TRD 8.5 "Level 2 (F7)" becomes the present
@@ -5634,6 +5632,8 @@ only F4" is right, but F5 and F6 are done first; TRD 5 lists the Lexical package
 **Effect:** documents only.
 
 **Answer:**
+
+Applied: OK (assumed). Update the project rules, package list, editing notes and guide.
 
 ---
 
@@ -5655,6 +5655,8 @@ The agent writes this last. Form: **Status** · **Read first** (every "review: h
 **Integration** (what was found, started and stopped) · **Commits** · **Backend requests**.
 
 **Status.** Done on `mf7/agent`, 2026-12-22. Local commits only.
+
+**Review follow-up.** All seven findings are resolved. [Section 9.4](#94-review-follow-up) records the fixes, the 782 unit and component tests, 180 Chromium tests and focused integration result.
 
 **Read first.** 24 decisions, 22 marked high for review.
 
@@ -5682,11 +5684,11 @@ The agent writes this last. Form: **Status** · **Read first** (every "review: h
 | 24 | Accessibility scans of toolbar, link dialogs, invalid address, edit mode and over-limit state | Passed |
 | 25 | Real POST and PATCH, exact stored Markdown and versions 1 and 2 | Passed |
 
-**Documents.** TRD 0.8.0 and changelog, AGENTS.md, guide and README updated. Fresh review led to D-21 through D-24. The contract copies match the backend.
+**Documents.** TRD 0.8.1 and changelog, AGENTS.md, guide and README updated. Fresh review led to D-21 through D-24. The contract copies match the backend.
 
 **Integration.** All five local services were already running. The backend was absent. Started it with `make run`, waited for 401, ran `make seed`, then the new spec alone and the full F1–F7 suite (18 passed). Rechecked the focused spec after review. Each of the three composer runs added one sample message and edited it. Stopped only the backend process started here. Containers and data volumes stayed in place.
 
-**Commits.** WP1 `ad56a48`, WP2 `0ce0b52`, WP3 `e6f30ed`, WP4 `a188572`. WP5 is the commit containing this summary, `F7 WP5: Integration test and milestone close`.
+**Commits.** WP1 `ad56a48`, WP2 `0ce0b52`, WP3 `e6f30ed`, WP4 `a188572`. WP5 `1399edb`. The review fixes follow WP5 in a separate commit.
 
 **Backend requests.** None.
 
@@ -6116,3 +6118,42 @@ changelog reflect the answers and every `design change` decision; the guide's "A
 ```
 
 **Open points.** No outstanding failures. The defaults in section 9.2 await owner review.
+
+### 9.4 Review follow-up
+
+**Done on `mf7/agent` · 2026-12-22.** All seven findings from the review against main are closed. The five original reports above record the milestone run. This section records the checks after the fixes.
+
+| Finding | What changed | Regression coverage |
+| --- | --- | --- |
+| H1 · Unfinished composition | Send and Save check whether the input method is still composing before reading or clearing the text. The same check blocks disabled submissions. | `input.spec.ts` and `edit.spec.ts` click each button during composition and after commit. |
+| H2 · URL paste in code | The link handler leaves code selections to the plain-text importer. Outside code, a pasted address can still wrap selected text. | `input.spec.ts` checks the literal replacement, absence of links and resulting sent code. |
+| M1 · Empty code | The editor checks visible content for blanks and counts normalized Markdown for the server limit. | `Composer.test.tsx` checks five initial documents. `input.spec.ts` checks the button and keyboard shortcut. |
+| M2 · Narrow screens | The counter and action button wrap together below the toolbar when space runs out. | `input.spec.ts` checks 320 and 360 px at 9,000, 10,000 and 10,001 characters. `edit.spec.ts` checks Save at 320 px. |
+| M3 · Blank lines | The renderer restores gaps between source blocks before sanitizing. Each gap uses one paragraph with preserved whitespace. Removed the fixed paragraph gap. | Both corpus comparisons now include blank lines. `message-doc.test.ts` checks leading, trailing, repeated and whitespace-only lines. `message-body.spec.ts` measures the gap between Persian and English text. |
+| L1 · Touch edit hint | The accessible description explains Enter and Save on touch devices. | `edit.spec.ts` checks the hint, Enter, Save and accessibility. |
+| L2 · Answer placement | Moved the 17 assumed defaults to their own questions in section 8. | A document check confirmed one matching Applied line after each blank answer, with A for Q1–Q14 and OK for Q15–Q17. |
+
+**Design and scope.** TRD 0.8.1 §§8.5 and 8.8 and the changelog record the clarifications. No new dependencies, storage keys, endpoints, budget changes or owner answers.
+
+**Verification.** Added eight unit and component cases and eight Chromium cases. Focused runs passed 135 unit and component tests and 29 browser tests. `npm run verify:fast` and `npm run verify` passed. The full gate ran 782 unit and component tests and 180 Chromium tests. Gzip sizes were 109.5 KiB for the composer, 159 KiB for the entry and 406.5 KiB in total.
+
+```text
+┌─────────┬───────────────┬──────────┬─────────┐
+│ (index) │ step          │ result   │ seconds │
+├─────────┼───────────────┼──────────┼─────────┤
+│ 0       │ 'format'      │ 'passed' │ '6.5'   │
+│ 1       │ 'typecheck'   │ 'passed' │ '7.2'   │
+│ 2       │ 'lint'        │ 'passed' │ '11.5'  │
+│ 3       │ 'rtl-classes' │ 'passed' │ '0.0'   │
+│ 4       │ 'api-types'   │ 'passed' │ '0.3'   │
+│ 5       │ 'licenses'    │ 'passed' │ '0.5'   │
+│ 6       │ 'unit-tests'  │ 'passed' │ '11.8'  │
+│ 7       │ 'build'       │ 'passed' │ '0.6'   │
+│ 8       │ 'bundle-size' │ 'passed' │ '0.1'   │
+│ 9       │ 'e2e'         │ 'passed' │ '38.6'  │
+└─────────┴───────────────┴──────────┴─────────┘
+```
+
+**Integration.** `npm run test:integration -- composer.spec.ts` passed (1/1). The existing local backend was ready. The test created and edited one seeded conversation message, checking stored Markdown and versions. No services were started or stopped manually. This follow-up ran only the requested composer integration spec.
+
+**Open points.** None from this review.

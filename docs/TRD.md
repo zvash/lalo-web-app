@@ -4,7 +4,7 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.8.0 (draft for review) |
+| Version | 0.8.1 (draft for review) |
 | Date | 2026-12-22 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
@@ -987,15 +987,15 @@ flowchart LR
 
 - F7 Q1, Q3, Q14. Use LexicalExtensionComposer with RichTextExtension. Use Lexical transformers only for typing.
   Load with `parseMessage()` and write with `writeMessage()`. Both use the timeline grammar. Preserve spaces and
-  line breaks. Read back the candidate, escaping ambiguous syntax as needed. When formats conflict, preserve text
+  line breaks, including leading, repeated and trailing blank lines in the timeline. Read back the candidate, escaping ambiguous syntax as needed. When formats conflict, preserve text
   even if formatting must be dropped. Keep stored Markdown in sidebar previews.
-- F7 Q4, Q7, Q8. Paste literal plain text. A safe address pasted over selected text makes a link. Bare addresses
+- F7 Q4, Q7, Q8. Paste literal plain text. A safe address pasted over selected text makes a link outside code blocks. Inside code blocks it replaces the selection as literal text. Bare addresses
   stay bare. Typing supports ** and *** for bold and combined emphasis, single * or _ for italic, ~~ for strike,
   backticks for inline and fenced code, and [text](address) links. Double underscores work only on read.
-- F7 Q5, Q6. Leave composition keys to the IME. Ctrl/Cmd+Enter sends or saves. Enter or Shift+Enter on a fence
+- F7 Q5, Q6. Leave composition keys to the IME. Ignore Send and Save while composition is active. Ctrl/Cmd+Enter sends or saves. Enter or Shift+Enter on a fence
   opens or closes code. In code keep indentation on new lines and allow leaving after two empty lines.
   Shift+Enter adds a line. Enter adds one on a coarse primary pointer or in code and otherwise sends or saves.
-- F7 Q15, Q16. Count normalized Markdown code points from 9,000 and block blank or over 10,000. Undo cannot
+- F7 Q15, Q16. Reject blank visible text, including empty code blocks. Count normalized Markdown code points from 9,000 and block over 10,000. Undo cannot
   restore sent text. Disable Save for unchanged edits. Enter closes them without writing. Switching conversations
   discards unsaved edits. Return focus to the new message after editing, without stealing focus on navigation.
   Hide the toolbar when disabled but allow editing older messages. Keep code language without coloring.
@@ -1077,7 +1077,7 @@ Check the normalized name on submit (1–80 code points, no maxlength). Assume 1
 - Keyboard: `Alt+↑/↓` previous/next conversation in the sidebar order; on the organization home `Alt+↓` opens the
   first (F4 Q21). `Esc` closes dialogs and the row actions disclosure (focus returns to its button). `↑` in an empty
   composer edits the newest confirmed, undeleted own message only at the live end with no waiting or failed send
-  (F7 Q10). Esc cancels an edit and leaves a new message alone. F7 Q11. One toolbar below the enabled editor
+  (F7 Q10). Esc cancels an edit and leaves a new message alone. F7 Q11. On narrow screens the counter and action button wrap together below the toolbar. Touch edit hints explain that Enter adds a line and Save applies the edit. One toolbar below the enabled editor
   on all devices has one Tab stop, arrow navigation, Alt+F10 to enter and Esc to return. Ctrl/Cmd+B, I, Shift+X,
   E and K control bold, italic, strike, code and link. A button also toggles a code block.
 - Contrast: tokens meet 4.5:1 for text, 3:1 for UI parts. axe checks it in every e2e test, with left-to-right and right-to-left content.

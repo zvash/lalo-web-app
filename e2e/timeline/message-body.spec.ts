@@ -43,3 +43,22 @@ test('F7: long words and long addresses wrap inside the row on a narrow screen',
     .evaluate((area) => area.scrollWidth - area.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('CHT-04: blank lines keep their height between Persian and English paragraphs', async ({
+  page,
+  t,
+}) => {
+  const composer = await openPreviewComposer(page, t);
+  await page.keyboard.insertText('سلام');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('English');
+  const body = await sendWithEnter(page, composer);
+  const lines = body.locator('p');
+  await expect(lines).toHaveCount(3);
+  await expect(body.locator('p:dir(rtl)')).toHaveText('سلام');
+  await expect(body.locator('p:dir(ltr)').last()).toHaveText('English');
+  const heights = await lines.evaluateAll((nodes) =>
+    nodes.map((node) => node.getBoundingClientRect().height),
+  );
+  expect(heights[1]).toBe(3 * (heights[0] ?? 0));
+});

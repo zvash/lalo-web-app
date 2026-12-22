@@ -144,3 +144,50 @@ test('TRD 7.2.5: a forced re-sign-in keeps the draft of the open conversation', 
   await expect(newMessage(page, t, 'Sara').locator('.composer-bold')).toHaveText('thought');
   expect(await page.evaluate(() => sessionStorage.getItem('lalo.reauth.v1'))).toBeNull();
 });
+
+test('CHT-14: clicking Save waits for the IME to commit', async ({ page, context, t }) => {
+  const api = new FakeApi();
+  api.conversations.edit(DM_SARA, 60, 'start');
+  await api.install(context);
+  await openConversation(page, api, t, DM_SARA);
+  await newMessage(page, t, 'Sara').click();
+  await page.keyboard.press('ArrowUp');
+  await expect(editor(page, t)).toBeFocused();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Input.imeSetComposition', { text: 'にほん', selectionStart: 3, selectionEnd: 3 });
+  const save = page.getByRole('button', { name: t('composer.save'), exact: true });
+  await save.click();
+  await expect(editor(page, t)).toContainText('にほん');
+  expect(api.conversations.writes).toHaveLength(0);
+  await cdp.send('Input.insertText', { text: '日本' });
+  await expect(editor(page, t)).toContainText('日本');
+  await save.click();
+  await expect.poll(() => api.conversations.writes.length).toBe(1);
+  expect(api.conversations.messagesOf(DM_SARA).at(-1)?.text).toBe('start日本');
+});
+
+test.describe('touch editing', () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 740 } });
+  test('TRD 8.8: the edit hint explains Enter and Save on touch', async ({
+    page,
+    context,
+    t,
+    expectNoA11yViolations,
+  }) => {
+    const api = new FakeApi();
+    api.conversations.edit(DM_SARA, 60, 'start');
+    await api.install(context);
+    await openConversation(page, api, t, DM_SARA);
+    await newMessage(page, t, 'Sara').tap();
+    await page.keyboard.press('ArrowUp');
+    await expect(editor(page, t)).toHaveAccessibleDescription(t('composer.touchEditHint'));
+    await page.keyboard.press('Enter');
+    await expect(editor(page, t).locator('p')).toHaveCount(2);
+    await page.keyboard.insertText('x'.repeat(9000));
+    const save = page.getByRole('button', { name: t('composer.save'), exact: true });
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await expectNoA11yViolations(page);
+    await save.tap();
+    await expect.poll(() => api.conversations.writes.length).toBe(1);
+  });
+});

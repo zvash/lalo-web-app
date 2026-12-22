@@ -21,14 +21,12 @@ const I = { italic: true };
 function renderedText(markdown: string): string {
   const container = document.createElement('div');
   container.innerHTML = renderMessageMarkdown(markdown);
-  return [...container.children].map((block) => block.textContent.replace(/\n$/, '')).join('\n');
-}
-const withoutBlankLines = (text: string) =>
-  text
-    .split('\n')
-    .filter((part) => part.trim() !== '')
+  return [...container.children]
+    .map((block) =>
+      block.tagName === 'PRE' ? block.textContent.replace(/\n$/, '') : block.textContent,
+    )
     .join('\n');
-
+}
 describe('F7: message Markdown round trip (CHT-04)', () => {
   it.each(CORPUS)('CHT-04: %j → editor document → Markdown reads the same', (markdown) => {
     const doc = parseMessage(markdown);
@@ -41,9 +39,7 @@ describe('F7: message Markdown round trip (CHT-04)', () => {
     'CHT-04: %j shows the same text as the editor',
     (markdown) => {
       const doc = parseMessage(markdown);
-      expect(withoutBlankLines(renderedText(writeMessage(doc)))).toBe(
-        withoutBlankLines(docText(doc)),
-      );
+      expect(renderedText(writeMessage(doc))).toBe(docText(doc));
     },
   );
 
@@ -218,3 +214,11 @@ it('CHT-04: a long group of separate tabs keeps the formatting of both neighbour
     '**a' + '\t'.repeat(tabs.length) + 'b**',
   );
 });
+
+it.each(['\nسلام\n\n\nEnglish\n', 'one\n \t\n\nthree', '\n\n```\na\n\n```\n\n\nend\n\n'])(
+  'CHT-04: preserve leading, internal and trailing blank lines (case %#)',
+  (source) => {
+    const doc = parseMessage(source);
+    expect(renderedText(writeMessage(doc))).toBe(docText(doc));
+  },
+);

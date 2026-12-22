@@ -3,6 +3,14 @@
 Add one entry for every change to [`TRD.md`](TRD.md), newest first. Give the version, the date, the
 sections that changed, the reason, and any effect on code that already exists.
 
+## 0.8.1 — 2026-12-22 — F7 review
+
+Sections 8.5 and 8.8 clarify composition, paste in code, blank messages, blank lines, narrow screens and touch editing.
+
+**Effect on existing code.** Send and Save wait for composition to end. Pasted addresses replace selected code
+literally. The editor checks visible content for blanks and counts Markdown for length. The timeline restores blank
+lines. The action button and counter can wrap below the toolbar, and the touch edit hint explains Save.
+
 ## 0.8.0 — 2026-12-22 — F7 rich composer
 
 Sections 5–8, 10.6–10.7, 12.2 and FE-ADR-005/006 record the F7 defaults (Q1–Q17 assumed).

@@ -121,6 +121,7 @@
     "save": "Save",
     "hint": "Enter to send. Shift+Enter for a new line. Up arrow in an empty box to edit your last message. Alt+F10 for formatting.",
     "touchHint": "Enter for a new line. Use the Send button to send.",
+    "touchEditHint": "Enter for a new line. Use the Save button to save your changes.",
     "editHint": "Enter to save. Esc to cancel.",
     "editing": "You are editing a message.",
     "cancelEdit": "Cancel",

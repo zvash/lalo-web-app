@@ -193,3 +193,69 @@ test('TRD 10.6: paste and drop read only plain text even when it is absent', asy
     }
   }
 });
+
+test('CHT-03: clicking Send waits for the IME to commit', async ({ page, t }) => {
+  const composer = await openPreviewComposer(page, t);
+  const send = page.getByRole('button', { name: t('composer.send') });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.imeSetComposition', { text: 'にほん', selectionStart: 3, selectionEnd: 3 });
+  await expect(composer).toHaveText('にほん');
+  await send.click();
+  await expect(composer).toHaveText('にほん');
+  await expect(lastBody(page)).not.toHaveText('にほん');
+  await cdp.send('Input.insertText', { text: '日本' });
+  await expect(composer).toHaveText('日本');
+  await send.click();
+  await expect(lastBody(page)).toHaveText('日本');
+});
+
+test('CHT-03: an empty code block cannot be sent by button or shortcut', async ({ page, t }) => {
+  const composer = await openPreviewComposer(page, t);
+  await page.keyboard.type('```sql');
+  await page.keyboard.press('Enter');
+  const code = composer.locator('.composer-code-block');
+  await expect(code).toBeVisible();
+  const send = page.getByRole('button', { name: t('composer.send') });
+  await expect(send).toBeDisabled();
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(code).toBeVisible();
+  await page.keyboard.type('  ');
+  await expect(send).toBeDisabled();
+  await page.keyboard.type('x');
+  await expect(send).toBeEnabled();
+});
+
+test('CHT-04: pasting a URL replaces selected code literally', async ({ page, t }) => {
+  const composer = await openPreviewComposer(page, t);
+  await page.keyboard.type('```');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('abc');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await pasteTypes(page, { 'text/plain': 'https://example.org' });
+  await expect(composer.locator('.composer-code-block')).toHaveText('abhttps://example.org');
+  await expect(composer.locator('a')).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(lastBody(page).locator('pre')).toHaveText('abhttps://example.org');
+});
+
+for (const width of [320, 360]) {
+  test(`TRD 8.2: toolbar, counter and Send fit at ${width}px`, async ({ page, t }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await openPreviewComposer(page, t);
+    const send = page.getByRole('button', { name: t('composer.send') });
+    let previous = 0;
+    for (const size of [9000, 10000, 10001]) {
+      await page.keyboard.insertText('a'.repeat(size - previous));
+      previous = size;
+      const counter = page.getByText(
+        t('composer.counter', { used: size.toLocaleString('en'), max: '10,000' }),
+      );
+      await expect(counter).toBeVisible();
+      for (const element of [send, counter, page.getByRole('toolbar')])
+        await expect(element).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    }
+  });
+}
