@@ -86,7 +86,7 @@ export function PeoplePicker({
     [members.data],
   );
   const search = useMemberSearch(orgId, query);
-  const paused = useSearchPause() > 0;
+  const paused = useSearchPause() > 0 && search.pending;
   const found = search.members;
   const options = useMemo(() => {
     if (found === undefined)
@@ -255,11 +255,11 @@ export function PeoplePicker({
       >
         {members.isPending ? (
           <p className="px-3 py-2 text-sm text-ink-muted">{t('groups.picker.loading')}</p>
-        ) : members.isError && !members.data && found === undefined ? null : options.length ===
-          0 ? (
+        ) : (members.isError && !members.data && found === undefined) ||
+          (options.length === 0 && search.error !== null) ? null : options.length === 0 ? (
           <p className="px-3 py-2 text-sm text-ink-muted">
             {t(
-              paused && search.active
+              paused
                 ? 'search.paused'
                 : search.pending
                   ? 'members.find.searching'

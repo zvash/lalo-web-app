@@ -12,8 +12,8 @@ interface Hit {
 }
 
 /**
- * The two search endpoints, as backend TRD 8.9, 9.2 and 11.3 (0.3.31) describe them, in the shape of
- * src/shared/api/search-paths.ts. Compare both with the real contract when it arrives (Step 5.2).
+ * The two search endpoints, as backend TRD 8.9, 9.2 and 11.3 describe them, in the shape of contracts/openapi.json
+ * (MemberSearchResponse, MessageSearchResponse).
  */
 export class FakeSearch {
   /** Every search request that arrived, in order, also the ones answered with 429. */

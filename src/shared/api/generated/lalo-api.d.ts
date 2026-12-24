@@ -410,6 +410,46 @@ export interface paths {
         patch: operations["changeRole"];
         trace?: never;
     };
+    "/v1/orgs/{orgId}/search/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find members of this organization
+         * @description Finds active members whose username, nickname or email address starts with the words in q (SRC-01). Nicknames also match with small spelling errors (SRC-08). Only Owners and Admins get email addresses and email highlights. Results never contain profile names (ORG-19). Requires the SEARCH_USE permission (Owner, Admin, Member).
+         */
+        get: operations["searchMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/search/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search messages
+         * @description Finds messages only in the DMs and groups that you are in now, in this organization (SRC-02, SRC-07). Each hit has conversationId and seq. Open it with GET /v1/orgs/{orgId}/conversations/{conversationId}/messages ?afterSeq={seq − 1}. A page can hold fewer items than limit; continue while nextCursor is not null. Requires the SEARCH_USE permission (Owner, Admin, Member).
+         */
+        get: operations["searchMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/realtime/tickets": {
         parameters: {
             query?: never;
@@ -622,6 +662,23 @@ export interface components {
             /** @enum {string} */
             status?: "ACTIVE" | "LEFT" | "REMOVED";
         };
+        MemberHighlightsResponse: {
+            email?: components["schemas"]["TextPartResponse"][];
+            /** @description Nickname highlights. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
+            nickname?: components["schemas"]["TextPartResponse"][];
+            username?: components["schemas"]["TextPartResponse"][];
+        };
+        /** @description Show the nickname, or @username when the nickname is null or has fewer than 2 visible characters. */
+        MemberHitResponse: {
+            /** @description Only for Owners and Admins (ORG-07). */
+            email?: string;
+            highlights?: components["schemas"]["MemberHighlightsResponse"];
+            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
+            nickname?: string | null;
+            /** Format: uuid */
+            userId?: string;
+            username?: string;
+        };
         MemberNamesResponse: {
             /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
             nickname?: string | null;
@@ -637,6 +694,26 @@ export interface components {
             /** Format: uuid */
             userId?: string;
             username?: string;
+        };
+        MemberSearchResponse: {
+            items?: components["schemas"]["MemberHitResponse"][];
+            nextCursor?: string;
+        };
+        MessageHitResponse: {
+            /** Format: uuid */
+            conversationId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            editedAt?: string | null;
+            /** Format: uuid */
+            messageId?: string;
+            /** Format: uuid */
+            senderId?: string;
+            /** Format: int64 */
+            seq?: number;
+            /** @description About 120 characters of the message. Parts with match=true hold the search words. */
+            snippet?: components["schemas"]["TextPartResponse"][];
         };
         MessagePageResponse: {
             hasMore?: boolean;
@@ -686,6 +763,11 @@ export interface components {
             text?: string | null;
             /** Format: int32 */
             version?: number;
+        };
+        MessageSearchResponse: {
+            items?: components["schemas"]["MessageHitResponse"][];
+            nextCursor?: string;
+            people?: components["schemas"]["SearchPersonResponse"][];
         };
         MyMembershipResponse: {
             name?: string;
@@ -759,6 +841,14 @@ export interface components {
         RenameGroupRequest: {
             name: string;
         };
+        SearchPersonResponse: {
+            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
+            nickname?: string | null;
+            status?: string;
+            /** Format: uuid */
+            userId?: string;
+            username?: string;
+        };
         SendMessageRequest: {
             /** Format: uuid */
             clientMessageId: string;
@@ -772,6 +862,10 @@ export interface components {
             /** @description groupCreated, membersAdded, memberRemoved, memberLeft, memberLeftOrganization, creatorChanged or groupRenamed. Clients must accept new values. */
             type?: string;
             userIds?: string[];
+        };
+        TextPartResponse: {
+            match?: boolean;
+            text?: string;
         };
         /** @description Missing and null fields stay unchanged. Change your email in Keycloak. */
         UpdateMeRequest: {
@@ -2372,6 +2466,127 @@ export interface operations {
             };
             413: components["responses"]["PAYLOAD_TOO_LARGE"];
             500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    searchMembers: {
+        parameters: {
+            query: {
+                /** @description 1 to 100 characters. Blank or missing gives NOT_BLANK. Longer text gives SIZE. */
+                q: string;
+                /** @description Use nextCursor from the previous page. */
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                orgId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Best match first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberSearchResponse"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
+            /** @description RATE_LIMITED. Wait before trying again. */
+            429: {
+                headers: {
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["INTERNAL_ERROR"];
+            /** @description SEARCH_UNAVAILABLE. Try again after Retry-After seconds. */
+            503: {
+                headers: {
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    searchMessages: {
+        parameters: {
+            query?: {
+                /** @description Words and "exact phrases". Filter words: from:@username, before:YYYY-MM-DD and after:YYYY-MM-DD (UTC days; after includes the day, before excludes it). Up to 200 characters. May be empty when another filter is set. */
+                q?: string | null;
+                /** @description Sender user ID. */
+                from?: string;
+                /** @description Only the DM with this user ID. */
+                with?: string;
+                /** @description Only this DM or group. */
+                conversationId?: string;
+                /** @description Messages created before this time. */
+                before?: string;
+                /** @description Messages created at or after this time. */
+                after?: string;
+                sort?: "relevance" | "date";
+                /** @description Use nextCursor from the previous page. */
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                orgId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching messages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSearchResponse"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
+            /** @description RATE_LIMITED. Wait before trying again. */
+            429: {
+                headers: {
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["INTERNAL_ERROR"];
+            /** @description SEARCH_UNAVAILABLE. Try again after Retry-After seconds. */
+            503: {
+                headers: {
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     issue: {

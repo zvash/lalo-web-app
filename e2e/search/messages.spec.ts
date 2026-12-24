@@ -209,6 +209,31 @@ test('TRD 8.4: a Persian snippet reads right to left inside the English page; ma
   expect(Math.abs(marked - plain)).toBeLessThan(0.5);
 });
 
+test('TRD 8.4: an English snippet reads left to right, also in a group with a Persian name', async ({
+  page,
+  context,
+  t,
+}) => {
+  const api = new FakeApi();
+  api.conversations.find(GROUP_RELEASE).name = 'تیم انتشار';
+  api.conversations.receive(GROUP_RELEASE, 'The budget is ready.');
+  await api.install(context);
+  await openAcmeAs(page, api, t, 'MEMBER', '/search?q=budget');
+  await expect(hits(page, t)).toHaveCount(1);
+  const directionOf = (selector: string) =>
+    hits(page, t)
+      .locator(selector)
+      .last()
+      .evaluate((element) => getComputedStyle(element).direction);
+  expect(await directionOf('p')).toBe('ltr');
+  await expect(hits(page, t).locator('bdi', { hasText: 'تیم انتشار' })).toHaveCount(1);
+  expect(
+    await hits(page, t)
+      .locator('bdi', { hasText: 'تیم انتشار' })
+      .evaluate((name) => name.matches(':dir(rtl)')),
+  ).toBe(true);
+});
+
 test('TRD 10.6: HTML in a found message shows as text; the page gets no element from it', async ({
   page,
   context,

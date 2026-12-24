@@ -27,7 +27,9 @@ export function SearchResults({ orgId, meId, timeZone, query, onSort }: SearchRe
   const seconds = useSearchPause();
   const paused = seconds > 0 && search.isFetching;
   const formatDateTime = useMemo(() => createDateTimeFormatter(timeZone), [timeZone]);
-  const hits = search.data === undefined ? [] : hitsOf(search.data);
+  // Asking again failed: nobody can say that I may still see the old hits (SRC-07, F8 D-22). A failed "Show more" keeps
+  // them, because nothing questioned the loaded pages.
+  const hits = search.data === undefined || search.isRefetchError ? [] : hitsOf(search.data);
   const failed = search.isError && !paused;
   // No pages: lost access emptied this search, and its new answer is on the way (message-hits.ts).
   const loading =

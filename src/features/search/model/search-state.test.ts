@@ -92,3 +92,10 @@ it('SRC-03: an empty search, a long text and dates in the wrong order are refuse
   ]);
   expect(checkSearch(full)).toEqual([]);
 });
+
+it('SRC-03: a year with two or five digits is refused, not ignored', () => {
+  expect(checkSearch({ ...full, after: '0026-11-01', before: '20266-12-01' })).toEqual([
+    { field: 'after', reason: 'INVALID_FORMAT' },
+    { field: 'before', reason: 'INVALID_FORMAT' },
+  ]);
+});

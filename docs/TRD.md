@@ -76,7 +76,7 @@ The web app follows the backend. On 25 December 2026 the backend has:
 | No backend change | Rich composer and message polish | Existing send and edit API | F7 **Done** (branch `mf7/agent`, 2026-12-22) |
 | CO1 | English-only interface and membership names: `username` and `nickname` per membership, organization responses without profile names (backend TRD 0.3.26) | Done locally (19 December 2026) | F3 PR 00 synced this contract. The app shows usernames and nicknames (8.11) |
 | CO2 | Contract updates for BC-09 through BC-12 (backend TRD 0.3.28) | Done locally (20 December 2026) | Synced OpenAPI from `co2/pr03` and regenerated the web app’s API types. |
-| 16–17 | Search index, member and message search | Done on backend `main` (24 December 2026) | F8 in progress on `mf8/agent` |
+| 16–17 | Search index, member and message search | Done on backend `main` (24 December 2026) | F8 **Done** (branch `mf8/agent`, 2026-12-25) |
 | 18–21 | Operations, observability, lifecycle, product gate | Not started | F9 waits for USR-06/07 endpoints |
 
 **Rule:** the web app never invents an endpoint or a field. When a needed contract is missing, the
@@ -473,7 +473,7 @@ this decision (FQ-06)**.
 | POST realtime ticket | Never by the API layer | the RealtimeClient decides (7.8) |
 | Any 4xx except 408/409-in-use/429 | Never | show the error |
 | 429 on any request | Reads wait for `Retry-After` | Show the error for user actions, except message sends (row above) |
-| F8: member and message search | Same as GET, behind **one gate** | Both share 30 requests a minute. A 429 on either closes the gate for `Retry-After`; nothing goes out meanwhile, then the newest search runs by itself (F8 Q9). A replaced search is aborted, also while it waits. Sign-out opens the gate |
+| F8: member and message search | Same as GET, behind **one gate** | Both share 30 requests a minute. A 429 on either closes the gate for `Retry-After`; no search starts meanwhile, then the newest search of each box runs by itself (F8 Q9). A request that was already past the gate can still go out. The gate belongs to one tab. A replaced search is aborted, also while it waits. Sign-out opens the gate |
 
 F8 Q8. Member search starts from 2 characters, 250 ms after the last key. Message search starts only with Enter, "Search"
 or a new sort order, never while typing.
@@ -542,7 +542,7 @@ on purpose (Q10). A repeated leave after a lost response treats a missing conver
 - `queryKeys.membersAll(orgId)` and `invitationsAll(orgId)` are the prefixes of every filter of a list.
 - **Search (F8).** Both searches merge the names they get into the people entry; an email never goes there. Old rows
   stay as a placeholder: in member search only while the person refines the same text, in message search within the
-  same organization, marked as "Searching…". "Search" pressed again always asks the server. The name of a hit’s
+  same organization, marked as "Searching…". "Search" pressed again always asks the server. When asking again fails, the old hits hide (F8 D-22). The name of a hit’s
   conversation comes from the conversation list, else from one read of its detail (F8 Q5).
 - F3 writes have no optimistic updates (F3 Q15). A write either puts the server's answer into the cache (role change,
   resend, own names) or invalidates (remove, revoke, invite). Screens show a pending state meanwhile.
@@ -804,7 +804,7 @@ On every `session.ready` (first connect and every reconnect), before going `live
 2. Compare `organizationIds` with the cached memberships. On differences refresh `GET /v1/me`. Only REST confirms loss (7.9). Refresh the organization list.
 3. For each organization that has an active (rendered) conversation list: fetch page 1 and merge (7.5).
    Check message searches again too (SRC-07, F8 D-17): remove those that no screen shows and refetch the one on screen,
-   because a lost `conversation.left` cannot say which hits must go. Do not wait for the answer.
+   because a lost `conversation.left` cannot say which hits must go. Abort a first answer that is on its way. Do not wait for the answer.
 4. For each mounted timeline at the live end: gap fill with `afterSeq=<last seq>` (at most 5 pages, else
    keep the reader’s place and offer “Jump to latest”). Refresh the rendered range including overscan in one request of up to 100 rows (`afterSeq = first visible − 1`,
    `beforeSeq = last visible + 1`) because edits and deletes keep their `seq` and gap detection does not
@@ -1451,7 +1451,7 @@ F7 Q9. No new storage keys. The only persisted draft uses the existing re-sign-i
 | `lalo.ui.lastOrg.v1` | localStorage | Last opened organization `{ userId, orgId }` | Until changed or access is lost | No. Use only for the same user and a current membership. |
 | `oidc.*` (library state) | localStorage | PKCE verifier and state during a redirect via prefix store | 15 min | yes |
 | `lalo.invite.pending` | localStorage (F0–F2: sessionStorage; F3 Q5) | invitation token + time | ≤ 30 min; the start removes an older value; cleared on every final result (10.5) | yes |
-| `lalo.reauth.v1` | sessionStorage | user ID, `returnTo` and draft for the same user only | ≤ 10 min | yes |
+| `lalo.reauth.v1` | sessionStorage | user ID, `returnTo` (with the query, so also search text) and draft for the same user only. The "sign in again" screen itself passes only the path to `oidc.*` (F8 D-23) | ≤ 10 min | yes |
 
 No IndexedDB, Cache Storage or service worker in Phase 1. A new key needs a row here and an entry in
 `StorageKeys`. The retired key `lalo.ui.locale` (language picker, F0–F1) is removed once at start (F2 PR 00).
@@ -1513,7 +1513,7 @@ backend (development guide v2).
 | BC-02 | Merged on backend main (`2c3946f`). Set `lalo.realtime.allowed-origins: [http://127.0.0.1:3000]` in `application-local.yaml` | backend repo | F5 integration | The server rejects a browser WebSocket whose `Origin` is not listed (backend TRD 10.1). |
 | BC-03 | Same-origin edge routing: `/v1/*` on the app host to the backend, or CORS with `Access-Control-Max-Age` if not | platform (P3) / ADR | W2 | Avoids a CORS preflight before every bearer request (FE-ADR-009) |
 | BC-04 | Mark always-present response properties `required` in OpenAPI (springdoc customizer) | backend, before milestone 21 | W-phase (must). F4 keeps hand-written strict models (F4 Q25) | Generated types are all-optional today (FQ-03) |
-| BC-05 | Done in backend TRD 0.3.31 and merged (`acccc57`): parts `{text, match}`, plain text (F8 Q1). Not synced into `contracts/` yet | backend milestone 17 | F8 | Snippets must not need a second HTML sink (FQ-09) |
+| BC-05 | Done in backend TRD 0.3.31 and merged (`acccc57`): parts `{text, match}`, plain text (F8 Q1). Synced into `contracts/` on 25 December 2026 | backend milestone 17 | F8 | Snippets must not need a second HTML sink (FQ-09) |
 | BC-06 | Done in 0.3.19. Update backend TRD 12.1 "Web clients (later)" to point to FE-ADR-002 | backend docs | F1 | The decision moves from "BFF later" to "public client now, BFF option kept" |
 | BC-07 | Per-environment `lalo-web` redirect URIs and web origins in the realm code | platform (P3) | W2 | Exact redirect URIs per environment (backend TRD 12.1) |
 | BC-08 | Withdrawn 19 December 2026: the UI is English only (backend PRD Q12), so realm `lalo` keeps only `en` | — | — | — |
@@ -1524,7 +1524,7 @@ backend (development guide v2).
 | BC-13 | Allow any string for system.type in message.created.json | Backend contract | F5 Q15 | Match REST |
 | BC-15 | OpenAPI should reference ValidationProblem with errors for 422 NOT_ACTIVE_MEMBERS on create and add and 403 REMOVED_BY_CREATOR on add | Backend contract | F6 Q7 | Backend TRD 9.4 specifies indexed errors missing from the schemas. |
 | BC-14 | Remove additionalProperties: false for SYSTEM in that schema | Backend contract | F5 Q15 | Allow new fields |
-| BC-16 | The rest of the search contract of backend TRD 0.3.31 §9.2 (parameters, hits, `people`, 429 and 503). Merged on backend `main`, not synced into `contracts/` yet | backend milestone 17 | F8 Q2 | Until the sync, `shared/api/search-paths.ts` holds a provisional copy |
+| BC-16 | Done. The rest of the search contract of backend TRD §9.2 (parameters, hits, `people`, 429 and 503), synced into `contracts/` on 25 December 2026. Still open: `SearchPersonResponse.username` should allow null, as `PersonResponse` does | backend milestone 17 | F8 Q2 | The typed client checks every search call; the app already handles a null name |
 
 ---
 

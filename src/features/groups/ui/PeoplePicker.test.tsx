@@ -180,3 +180,24 @@ it('SRC-01: typed text also finds people beyond the loaded pages, through member
   expect(box).toHaveValue(''); // the box is empty again: the member pages are back
   expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(3);
 });
+
+it('SRC-01: a failed member search shows its error, not "nobody matches"', async () => {
+  const { wrapper } = withQuery((request) =>
+    Promise.resolve(
+      request.url.includes('/search/members')
+        ? new Response('{"code":"SEARCH_UNAVAILABLE"}', {
+            status: 503,
+            headers: { 'Content-Type': 'application/problem+json' },
+          })
+        : Response.json(PAGE),
+    ),
+  );
+  render(
+    <PeoplePicker orgId="o" meId="me" label="People" selected={[]} onChange={vi.fn()} max={9} />,
+    { wrapper },
+  );
+  await screen.findAllByRole('option', { hidden: true });
+  fireEvent.change(screen.getByRole('combobox', { name: 'People' }), { target: { value: 'zo' } });
+  expect(await screen.findByRole('alert')).toHaveTextContent(en.errors.SEARCH_UNAVAILABLE);
+  expect(screen.queryByText(en.groups.picker.noMatches)).toBeNull();
+});

@@ -1,6 +1,6 @@
 # Milestone F8 — Search: PR plan
 
-Status: **in progress** on `mf8/agent`. The questions in [section 8](#8-open-questions) had no answers; option A was applied (D-02 to D-16).
+Status: **Done** (branch `mf8/agent`, 2026-12-25), not merged. The questions in [section 8](#8-open-questions) had no answers; option A was applied (D-02 to D-16).
 
 Sources read: `AGENTS.md`, `CLAUDE.md`; `docs/TRD.md` (0.8.1) sections 1.3, 3, 5, 6, 7.1–7.6, 7.8.6, 7.9–7.11, 8.1–8.4,
 8.7, 8.8, 8.10, 8.11, 9.4–9.8, 10.4, 10.6–10.9, 11 (BC-05), 12; `docs/TRD-changelog.md`;
@@ -5596,7 +5596,52 @@ The agent writes this last. Form: **Status** · **Read first** (every "review: h
 section 4.7) · **Deliverable → test** (the rows of section 7 with the result) · **Documents** · **Integration** (what
 was found, started and stopped; passed or skipped) · **Commits** · **Backend requests**.
 
-<!-- Milestone summary goes here. -->
+**Status.** Done on `mf8/agent`, 2026-12-25. Case C: the real contract. Local commits only, not merged, not pushed.
+
+**Read first.** 23 decisions, 20 marked high for review.
+
+1. **All 15 answers in section 8 were empty.** Option A was applied to each (D-02 to D-16). Look at Q3 (the day starts in
+   the profile time zone), Q9 (wait and search again after a `429`), Q10 (results stay fresh for 30 seconds) and Q11 (an
+   edited or deleted message stays in the results until the next search) first: they shape what a person sees.
+2. **D-17, D-22 (lost access, SRC-07).** The plan did not cover a group that I lose while the socket is down. Each
+   `session.ready` now checks searches again. This costs up to one search per loaded page for each connection on the
+   search page.
+3. **D-18.** Losing the group of the “In” filter gave a second, wrong notice. The exit now remembers what is gone.
+4. **D-23.** The “sign in again” screen passed search text to whoever signs in next. It now passes only the path.
+5. **D-20.** The real contract replaced our copy without any change of logic.
+
+**Answers.** None were recorded. Assumed: Q1 to Q15 = A (or “OK”).
+
+**Open items.**
+
+- While the socket stays down, nothing tells the app that I lost a group: its hits stay until the reconnect or the next
+  search (D-22). After the reconnect they stay until the server answers, at most about a minute after a `429` (D-17).
+- A group that I join again and that is not among the loaded sidebar rows has no name in results until the next page load
+  (D-18).
+- `e2e/realtime/events.spec.ts` › `ID-11: membership.removed leaves…` failed once in 255 tests under load, with an
+  unexpected console error. It then passed 100 of 100. The cause is not proven (D-21).
+
+**Contract.** Backend `main` at `f22a67e` (milestone 17 merged with `acccc57`). Both search paths are there and synced.
+Differences from section 4.7: `nextCursor` and `SearchPersonResponse.username` are typed as plain strings.
+
+**Deliverable → test.** Rows 1 to 23 and 25 pass; no `fixme`, no skip. Row 24 ended by itself, as planned: the check
+failed after the sync and went away with the provisional file. The rows that the owner named (1, 7, 12, 13 to 15, 16) pass.
+More tests than planned for row 13: a lost event, a first answer and a “Show more” on their way, a failed check.
+
+**Documents.** TRD 0.9.0 (answers) and 0.9.1 (D-17, D-18, D-22, D-23), changelog, `AGENTS.md`, guide, README.
+
+**Integration.** Found: all containers running, the backend stopped. Started: the backend (`make run`), twice; both
+stopped again. `make seed` had nothing to do. The containers run as before. The whole suite passed (19 of 19, the new
+search test included) before the fixes of D-22 and D-23; after them the search, sign-in and organization specs passed
+again (11 of 11). The search test needed two better waits: the page loads on demand, so typing has to wait for the caret,
+and the marks are read again until the last click has its answer. Each run left one message from Ines to Mehmet, and the
+full run one group and one invited account, in the local data.
+
+**Commits.** WP1 `c783047`, WP2 `867d9f8`, WP3 `8f4ace4`, WP4: the commit that contains this summary.
+
+**Backend requests.** `SearchPersonResponse.username` should be `string | null` in OpenAPI, as in `PersonResponse`: a sender
+who left has no username (D-20). Optional: names of conversations in the search page (Q5, option B) would save up to 20
+small requests for a page of old hits.
 
 ### 9.2 Decision log
 
@@ -5641,7 +5686,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** Case M (mocks only) or Case C (build as planned, sync in Step 5.2).
 - **Choice and reason.** **Case C.** I compared both paths and their schemas with section 4.7: the parameters, the field names, the parts `{text, match}`, the sort values, the instants, `people`, the optional `q` and the 429 and 503 answers are the same. Nothing changes the logic, so WP1 to WP3 use the plan’s code unchanged.
 - **Downstream.** Step 5.2 (sync, delete `search-paths.ts`), Step 5.1 (the integration test must pass, not skip), section 7 row 25.
-- **Accounted for.** pending in WP4 (Step 5.2, Step 5.1, row 25).
+- **Accounted for.** done in WP4 (Step 5.2, Step 5.1, row 25).
 - **Undo.** Nothing to undo; this records what was found.
 
 #### D-02 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5758,7 +5803,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** Start now (A), behind a flag (B), wait (C).
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. A. The backend is merged already (D-01), so Step 5.2 belongs to this run and no flag is needed.
 - **Downstream.** Step 5.2; the status lines.
-- **Accounted for.** pending in WP4 (Step 5.2, status lines).
+- **Accounted for.** done in WP4 (Step 5.2, status lines).
 - **Undo.** Nothing to undo.
 
 #### D-15 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5776,7 +5821,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** Fix it or leave it.
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. Fixed. Milestone 17 is now merged too, so TRD 1.3 says that instead of “in progress”.
 - **Downstream.** TRD 1.3, 6.2, 7.4, 11 (BC-16); the guide (F8 section, learning path).
-- **Accounted for.** done (TRD); pending in WP4 (the guide’s F8 decisions, status and learning path).
+- **Accounted for.** done (TRD); done in WP4 (the guide’s F8 decisions, status and learning path).
 - **Undo.** Documents only.
 
 #### D-17 · WP2 · Step 3.1 · design change · review: high
@@ -5827,6 +5872,69 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Accounted for.** done (`openSearchLive()`; every assertion about parameters and counts is unchanged, and the first
   search is now compared as a whole object instead of as a count).
 - **Undo.** Use `openAcmeAs()` again in both tests, together with undoing D-17.
+
+#### D-20 · WP4 · Step 5.2 · contract · review: high
+
+- **Context.** `npm run contracts:sync && npm run api:generate` from backend `main` (`f22a67e`) brought exactly the two
+  search paths and their schemas (442 added lines in `openapi.json`, nothing removed). The type check then failed at
+  `search-paths.test.ts`, as planned.
+- **Options.** Keep the provisional file beside the contract, or follow the seven points of Step 5.2.
+- **Choice and reason.** Step 5.2. `search-paths.ts` and its test are deleted, `client.ts` uses `paths`, `models.ts` names
+  the generated schemas, and nothing else had to change. Compared by eye with section 4.7: `after` is inclusive and
+  `before` exclusive, `q` can be left out for messages, `email` is “Only for Owners and Admins”, the snippet is
+  “about 120 characters”. Differences: `nextCursor` and `SearchPersonResponse.username` are plain strings in the contract
+  but can be null or missing. The app handles both.
+- **Downstream.** `client.ts`, `models.ts`, the comment in `fake-search.ts`, section 7 row 24, TRD 11 (BC-05, BC-16),
+  `AGENTS.md`, the integration test.
+- **Accounted for.** done (all of these). Row 24 has ended by itself: `git grep "search-paths" src` finds nothing.
+- **Undo.** Revert the WP4 commit. **Backend request:** `SearchPersonResponse.username` should be `string | null`, as in
+  `PersonResponse`.
+
+#### D-21 · WP4 · Step 5.1 · environment · review: normal
+
+- **Context.** (1) The containers ran, the backend did not. `make run` found no Java, because SDKMAN is loaded only by a
+  login shell. (2) `ID-11: membership.removed leaves…` logged an unexpected console error once in WP3, in a run of 255
+  tests under load.
+- **Options.** (1) Skip the integration run, or set `JAVA_HOME` for one process. (2) Change the test, or measure.
+- **Choice and reason.** (1) `JAVA_HOME` for my process only; no file or setting changed. (2) Measured: 60 of 60 passed
+  alone, 40 of 40 under heavier load, 8 of 8 on `main`. The trace of the one failure was overwritten, so the cause is
+  not proven. The test removes the membership as soon as the socket opens, so a request of the page load can still get
+  a `403`; F8 adds no request to that page. The test is unchanged.
+- **Downstream.** The integration results in 9.1. `e2e/realtime/events.spec.ts`: nothing.
+- **Accounted for.** done (integration run); open (watch the `ID-11` test, see 9.1).
+- **Undo.** Nothing to undo.
+
+#### D-22 · WP4 · Step 5.3 · behavior · review: high
+
+- **Context.** A fresh review of the whole branch (prompt section 6, point 6) found places where the code of the plan or
+  of D-17 did not do enough. (1) A reconnect did not abort a search that had no answer yet, so an answer checked before
+  my removal could still arrive. (2) When asking again failed, the old hits stayed beside the error. (3) A date field
+  accepts the year 26 as `0026-11-01`; the address dropped it, and the page showed unfiltered results under a visible
+  filter. (4) The people box said “Lalo searches again when the wait is over” also when no search was waiting. (5) The
+  group picker said “nobody matches” when the search had failed.
+- **Options.** Log them as open, or fix them.
+- **Choice and reason.** Fixed; each is a few lines. (1) “No page yet” as in the exit. (2) Hits hide after a failed
+  refetch and come back with “Try again”; a failed “Show more” keeps them. (3) `INVALID_FORMAT` at the field. (4) and
+  (5) follow the state of the search.
+- **Downstream.** `message-hits.ts` (WP2), `SearchResults.tsx`, `search-state.ts`, `MemberCombobox.tsx`,
+  `PeoplePicker.tsx` (WP1); the 429 test of `MemberCombobox.test.tsx` first expects the error and then, for the next
+  text, the wait; TRD 7.3, 7.4 and 7.8.5.
+- **Accounted for.** done (code; tests in `queries.test.ts`, `MessageSearch.test.tsx`, `search-state.test.ts`,
+  `MemberCombobox.test.tsx`, `PeoplePicker.test.tsx`, `messages.spec.ts`; TRD 0.9.1). open (while the socket stays down,
+  nothing tells the app about a lost group: old hits stay until the reconnect or the next search, see 9.1).
+- **Undo.** Each point is one condition in the named file.
+
+#### D-23 · WP4 · Step 5.3 · design change · review: high
+
+- **Context.** Since F8 the address can hold search text. When a session ends, the “sign in again” screen passed the whole
+  address to the sign-in. The re-sign-in record is for the same person only, but this second copy was not: another person
+  who signs in there would open the search of the person before.
+- **Options.** (1) Leave it. (2) Never keep the query of a search page. (3) Pass only the path from this screen; the
+  record still brings the whole address back for the same person within 10 minutes.
+- **Choice and reason.** Option 3: nothing is lost for the same person, and search text does not reach another one.
+- **Downstream.** `SessionEndedScreen.tsx` (F1), `RootLayout.test.tsx`, TRD 10.7.
+- **Accounted for.** done (all of these).
+- **Undo.** Add `location.search` again in `SessionEndedScreen.tsx`.
 
 <!-- Next decision goes above this line. -->
 
@@ -5971,3 +6079,39 @@ is its own lazy chunk and is not named in `dist/index.html`.
 | e2e | passed | 42.9 |
 
 **Open points.** WP4 compares that `ID-11` run with `main` under the same load.
+
+#### WP4 — Integration, contract check and close · done · 2026-12-25 · commit "F8 WP4: Integration, contract check and close"
+
+**What changed.** Steps 5.1, 5.2, 5.3.
+
+- `e2e-integration/search.spec.ts` (PRD flow F6 on the real backend) and the README section.
+- The real contract is synced; `search-paths.ts` and its test are deleted (D-20).
+- Fixes after a fresh review of the whole branch (D-22, D-23), each with a test.
+- The guide, the TRD and the status lines.
+
+**How it was done.** Sync and swap first, then the integration tests, then a review by an agent that had not seen the
+work. It reported one important and four minor findings and three nits. Seven are fixed. One is documented instead: a
+request that is already past the gate can still go out (TRD 7.3). Its last nit is fixed in part: “Show more” during an
+exit has a test now, a rejoin has none. Small fixes to the plan’s spec without a decision: two waits, and text
+comparisons became counts and booleans, so a failure prints no text of a real backend.
+
+**Downstream check.** D-01, D-14 and D-16 are done. D-22 changed code of WP1 (`MemberCombobox.tsx`, `PeoplePicker.tsx`),
+WP2 (`message-hits.ts`, `search-state.ts`) and WP3 (`SearchResults.tsx`). No `pending in` item is left.
+
+**Verification.** 889 Vitest tests and 198 Playwright tests pass. Search and auth specs passed five times each. Entry
+chunk 158.3 KiB of 170, all JavaScript 415.4 KiB of 450. Integration: 19 of 19, then 11 of 11 (search, sign-in, organizations) on the final code.
+
+| Step | Result | Seconds |
+| --- | --- | --- |
+| format | passed | 2.4 |
+| typecheck | passed | 3.2 |
+| lint | passed | 11.1 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.3 |
+| unit-tests | passed | 11.2 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 41.1 |
+
+**Open points.** See 9.1.

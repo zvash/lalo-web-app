@@ -9,6 +9,9 @@ sections that changed, the reason, and any effect on code that already exists.
   lost while the socket was down do not stay on the screen or in the cache (SRC-07).
 - D-18, section 7.9: the conversation exit remembers which conversations are gone, so a name lookup does not ask for one
   again and one loss gives one notice.
+- D-22, sections 7.3, 7.4 and 7.8.5: a reconnect also aborts a first answer on its way; hits hide when asking again
+  fails; what the search gate does not cover.
+- D-23, section 10.7: the "sign in again" screen passes only the path, because the query can hold search text.
 
 **Effect on existing code.** `reconcile.ts` calls `recheckMessageSearches()`. A connection on the search page sends one
 search for each loaded page. `leaveConversation()` calls `markGone()`.

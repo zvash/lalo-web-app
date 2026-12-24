@@ -64,7 +64,7 @@ it('ID-03: gates protected routes and keeps the callback available after session
     { mode: 'signUp', returnTo: '/private?q=1' },
   ]);
   await act(async () => {
-    await router.navigate('/public');
+    await router.navigate('/public?q=secret');
   });
   expect(screen.getByText('public')).toBeVisible();
   await act(async () => {
@@ -73,7 +73,7 @@ it('ID-03: gates protected routes and keeps the callback available after session
   });
   expect(screen.getByText(en.auth.sessionEnded.title)).toBeVisible();
   await click(en.home.signIn);
-  expect(protocol.signInUrls.at(-1)?.returnTo).toBe('/public');
+  expect(protocol.signInUrls.at(-1)?.returnTo).toBe('/public'); // no query: another person may sign in (F8 D-23)
   await act(async () => {
     await router.navigate('/callback');
   });

@@ -126,8 +126,11 @@ it('TRD 7.9: after a 429 the box says so, sends nothing more, and searches the n
     }),
   );
   await pass(0);
-  expect(screen.getByRole('status')).toHaveTextContent(en.search.paused);
+  // Retries are off in this test client: this search will not run again by itself, so the box must not promise it.
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  expect(screen.getByRole('button', { name: en.common.retry })).toBeVisible();
   type(box, 'mart');
+  expect(screen.getByRole('status')).toHaveTextContent(en.search.paused);
   await pass(10_000);
   type(box, 'marta');
   await pass(9_000);

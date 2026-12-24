@@ -101,8 +101,7 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
   action gets a new key.
 - **Writes:** every mutation takes its retry rule from TRD 7.3 (never retry leave). Organization admin writes have no
   optimistic updates: store the server's answer or invalidate (TRD 7.4).
-- **Search:** send every search through `throughSearchGate()` with the query’s `signal`. `src/shared/api/search-paths.ts` is a
-  provisional contract until the sync: add no second one without an open question.
+- **Search:** send every search through `throughSearchGate()` with the query’s `signal`.
 - **Permissions:** `can(role, action)` only hides or disables controls. The server decides; handle every
   `403 FORBIDDEN` (TRD 7.9).
 - The REST API is the source of truth. Real-time events only update or invalidate the cache through

@@ -53,11 +53,14 @@ export function forgetConversationHits(
 /**
  * The socket was down, so a `conversation.left` may be lost and nobody says which hits have to go (F8 D-17, TRD 7.8.5).
  * Only the server knows: a search on screen asks again, and searches that no screen shows are removed, so Back cannot
- * show their old hits even for a moment. Nothing waits for the answers: a search may stand at the closed gate.
+ * show their old hits even for a moment. A search without an answer gets "no page yet", for both reasons above: only then
+ * its running request, which the server may have checked too early, is aborted. Nothing waits for the answers: a search
+ * may stand at the closed gate.
  */
 export function recheckMessageSearches(client: QueryClient): void {
   const predicate = ({ queryKey }: { readonly queryKey: readonly unknown[] }) =>
     isMessageSearchKey(queryKey);
   client.removeQueries({ type: 'inactive', predicate });
+  client.setQueriesData<SearchPages>({ type: 'active', predicate }, (data) => data ?? NO_PAGES);
   void client.invalidateQueries({ type: 'active', predicate });
 }

@@ -112,6 +112,11 @@ export function isSearch(state: SearchState): boolean {
 export function checkSearch(state: SearchState): { field: string; reason: string }[] {
   if (!isSearch(state)) return [{ field: 'q', reason: 'NOT_BLANK' }];
   if (codePoints(state.text) > MAX_TEXT) return [{ field: 'q', reason: 'SIZE' }];
+  // A date field accepts the year 26 as "0026-11-01"; the address bar would drop it without a word.
+  const badDays = (['after', 'before'] as const).filter(
+    (field) => state[field] !== null && !isCalendarDate(state[field]),
+  );
+  if (badDays.length > 0) return badDays.map((field) => ({ field, reason: 'INVALID_FORMAT' }));
   if (state.after !== null && state.before !== null && state.before <= state.after)
     return [{ field: 'before', reason: 'ORDER' }];
   return [];

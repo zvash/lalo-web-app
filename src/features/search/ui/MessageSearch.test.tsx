@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   forgetConversationHits,
   queryKeys,
+  recheckMessageSearches,
   searchGate,
   writePeople,
   type Conversation,
@@ -257,6 +258,33 @@ it('SRC-07: the hits of a lost conversation leave the screen, also while they ar
   await settle();
   expect(screen.getAllByRole('link')).toHaveLength(1);
   expect(status()).toHaveTextContent('1 message shown.');
+});
+
+it('SRC-07: when asking again after a reconnect fails, the old hits go and "Try again" brings the answer', async () => {
+  const { sent, queryClient } = setup('?q=plan');
+  await settle();
+  sent[0]?.answer(answer([hit('1', GROUP, 'release secret')]));
+  await settle();
+  expect(screen.getAllByRole('link')).toHaveLength(1);
+  act(() => {
+    recheckMessageSearches(queryClient);
+  });
+  await settle();
+  sent[1]?.answer(
+    new Response('{"code":"SEARCH_UNAVAILABLE"}', {
+      status: 503,
+      headers: { 'Content-Type': 'application/problem+json' },
+    }),
+  );
+  await settle();
+  expect(screen.getByRole('alert')).toHaveTextContent(en.errors.SEARCH_UNAVAILABLE);
+  expect(document.body).not.toHaveTextContent('secret');
+  fireEvent.click(screen.getByRole('button', { name: en.common.retry }));
+  await settle();
+  sent[2]?.answer(answer([hit('2', DM)]));
+  await settle();
+  expect(screen.getAllByRole('link')).toHaveLength(1);
+  expect(screen.queryByRole('alert')).toBeNull();
 });
 
 it('TRD 7.9: a 429 shows the wait and then searches again by itself', async () => {

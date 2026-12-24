@@ -52,7 +52,7 @@ export function MemberCombobox({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const search = useMemberSearch(orgId, text);
-  const paused = useSearchPause() > 0;
+  const paused = useSearchPause() > 0 && search.pending; // only then a search waits and runs by itself
 
   const me = excludeId?.toLowerCase();
   const people = (search.members ?? NOBODY).filter((m) => m.userId.toLowerCase() !== me);
