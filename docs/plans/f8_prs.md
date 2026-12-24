@@ -5650,7 +5650,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** Parts, ranges (B) or HTML (C).
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. Parts `{text, match}`. The merged backend sends exactly this, so B and C are no longer possible without a backend change.
 - **Downstream.** Step 2.3 `Snippet.tsx`; `fake-search.ts`; TRD 8.4, 10.6, 11 (BC-05), 12.2 (FQ-09).
-- **Accounted for.** done (TRD rows, `fake-search.ts` in Step 1.6); pending in WP2 (`Snippet.tsx`).
+- **Accounted for.** done (TRD rows, `fake-search.ts` in Step 1.6); done in WP2 (`Snippet.tsx`).
 - **Undo.** Needs a backend change first, then `Snippet.tsx` and TRD 10.6.
 
 #### D-03 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5659,7 +5659,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** Accept all lines or change some.
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. All eight lines as written. The merged contract has them.
 - **Downstream.** `search-paths.ts`, `fake-search.ts`, `search-state.ts`, `MessageSearch.tsx`; TRD 11 (BC-16).
-- **Accounted for.** done (BC-16, `search-paths.ts`, `fake-search.ts`); pending in WP2 (`search-state.ts`); pending in WP3 (`MessageSearch.tsx`).
+- **Accounted for.** done (BC-16, `search-paths.ts`, `fake-search.ts`); done in WP2 (`search-state.ts`); pending in WP3 (`MessageSearch.tsx`).
 - **Undo.** Change the line in the backend first, then sync the contract.
 
 #### D-04 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5668,7 +5668,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** Profile time zone (A), UTC days (B), A plus a backend change (C).
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. The profile time zone, for the date fields and for the words. The app shows dates in that zone (TRD 7.11).
 - **Downstream.** Step 2.1 `calendar-date.ts`, `search-state.ts`; TRD 7.11.
-- **Accounted for.** done (TRD 7.11); pending in WP2 (`calendar-date.ts`).
+- **Accounted for.** done (TRD 7.11); done in WP2 (`calendar-date.ts`).
 - **Undo.** `startOfDay()` returns `${day}T00:00:00Z`; TRD 7.11 gets an exception.
 
 #### D-05 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5677,7 +5677,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** Both (A), only the server (B), only the app (C).
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. Both. The app moves the words it understands into the filters; the server reads the rest.
 - **Downstream.** Step 2.2 `query-words.ts`, Step 3.3 `SearchForm.tsx`; TRD 8.1.
-- **Accounted for.** done (TRD 8.1); pending in WP2 (`query-words.ts`); pending in WP3 (`SearchForm.tsx`).
+- **Accounted for.** done (TRD 8.1); done in WP2 (`query-words.ts`); pending in WP3 (`SearchForm.tsx`).
 - **Undo.** Remove `query-words.ts` and its call in the form.
 
 #### D-06 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5713,7 +5713,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** A, messages also while typing (B), words always required (C).
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. People: from 2 characters, 250 ms after the last key. Messages: on Enter or Search. Words or one filter are enough.
 - **Downstream.** Step 1.2 `use-member-search.ts`, Step 2.1 `isSearch()`, Step 3.3 `SearchForm.tsx`; TRD 7.3, 8.1.
-- **Accounted for.** done (`use-member-search.ts`, TRD 7.3 and 8.1); pending in WP2 (`search-state.ts`); pending in WP3 (`SearchForm.tsx`).
+- **Accounted for.** done (`use-member-search.ts`, TRD 7.3 and 8.1); done in WP2 (`search-state.ts`); pending in WP3 (`SearchForm.tsx`).
 - **Undo.** See the Effect line of Q8.
 
 #### D-10 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5731,7 +5731,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** 30 seconds (A) or 0 as TRD 7.4 said (B).
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. 30 seconds. Going back from a result then sends nothing. Pressing Search again always asks the server.
 - **Downstream.** Step 3.1 `queries.ts`; TRD 7.4.
-- **Accounted for.** done (TRD 7.4); pending in WP2 (`queries.ts`).
+- **Accounted for.** done (TRD 7.4); done in WP2 (`queries.ts`).
 - **Undo.** One number in `queries.ts`, and TRD 7.4.
 
 #### D-12 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5749,7 +5749,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** Show the markers (A) or remove them (B).
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. Show the text as it is, like the sidebar previews.
 - **Downstream.** Step 2.3 `Snippet.tsx`; TRD 8.4.
-- **Accounted for.** done (TRD 8.4); pending in WP2 (`Snippet.tsx`).
+- **Accounted for.** done (TRD 8.4); done in WP2 (`Snippet.tsx`).
 - **Undo.** See the Effect line of Q12.
 
 #### D-14 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5778,6 +5778,25 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Downstream.** TRD 1.3, 6.2, 7.4, 11 (BC-16); the guide (F8 section, learning path).
 - **Accounted for.** done (TRD); pending in WP4 (the guide’s F8 decisions, status and learning path).
 - **Undo.** Documents only.
+
+#### D-17 · WP2 · Step 3.1 · design change · review: high
+
+- **Context.** The plan forgets hits on `conversation.left` and on a `404`. Both can be missing: when I am removed from a
+  group while the socket is down, the event is lost, and the reconciliation on `session.ready` (TRD 7.8.5) refreshed
+  only conversation lists and timelines. Hits of that group stayed on the search page and in the cache. Prompt section 1
+  forbids that.
+- **Options.** (1) The plan’s text: leave it. (2) Compare the refreshed sidebar with the hits: not possible, because the
+  sidebar holds only the first pages. (3) On every `session.ready`, remove searches that no screen shows and refetch the
+  one on screen.
+- **Choice and reason.** Option 3. It shows less of what a person may no longer see (3.1, first preference). It costs one
+  search per loaded page for each reconnect, only while the search page is open. Nothing waits for it, so a closed gate
+  does not delay live events. Until the new answer arrives (up to a minute after a `429`), the old hits stay visible:
+  nobody but the server knows that they must go.
+- **Downstream.** `message-hits.ts` and `query-keys.ts` (new `recheckMessageSearches()`, `isMessageSearchKey()`),
+  `reconcile.ts` and its test, TRD 7.8.5 and changelog 0.9.1, Step 4.2 (an e2e test), section 7 row 13.
+- **Accounted for.** done (`message-hits.ts`, `reconcile.ts`, `reconcile.test.ts`, TRD 0.9.1); pending in WP3
+  (`limits.spec.ts`: a group lost while disconnected).
+- **Undo.** Remove the call in `reconcile.ts`, the two helpers, both tests and the TRD lines.
 
 <!-- Next decision goes above this line. -->
 
@@ -5845,3 +5864,41 @@ order. Every diff applied to `a81ca36` without a change. No fix to the plan's co
 | e2e | passed | 42.0 |
 
 **Open points.** The questions of section 8 need the owner's review (9.1).
+
+#### WP2 — Message search: logic and cache · done · 2026-12-25 · commit "F8 WP2: Message search: logic and cache"
+
+**What changed.** Steps 2.1, 2.2, 2.3, 3.1.
+
+- `search-state.ts` and `calendar-date.ts`: one search as a value for the address bar, the form and the API; a day starts
+  in the profile time zone.
+- `query-words.ts`: `from:`, `after:` and `before:` become filters; what the app cannot read stays in the text.
+- `Snippet.tsx`: parts become text nodes and `<mark>`. The attack list moved to `attacks.test-data.ts`; all ten texts run
+  against the timeline and against snippets.
+- `queries.ts` and `message-hits.ts`: cursor pages, and the cleanup of hits in the conversation exit.
+- New beside the plan (D-17): every `session.ready` checks message searches again.
+
+**How it was done.** The plan's blocks by script, without a fix; `npm run verify` passed on them alone. Then I read the
+installed TanStack source for the ways an old hit can come back. An abort cannot bring it back, because a manual cache
+write also replaces the state that an abort returns to (`query.ts`). A lost `conversation.left` could, so D-17 followed.
+
+**Downstream check.** The WP2 items of D-02, D-03, D-04, D-05, D-09, D-11 and D-13 are done. The parameter name in the
+TRD 8.1 route row of WP1 was wrong (`in`); it is `conversationId`.
+
+**Verification.** 875 Vitest tests (874 in the plan, one more for D-17) and 184 Playwright tests pass. New test files:
+`search-state.test.ts`, `calendar-date.test.ts`, `query-words.test.ts`, `Snippet.test.tsx`, `queries.test.ts`,
+`results.test.ts`, `message-hits.test.ts`. No search chunk is named in `dist/index.html`.
+
+| Step | Result | Seconds |
+| --- | --- | --- |
+| format | passed | 2.4 |
+| typecheck | passed | 3.3 |
+| lint | passed | 11.7 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.4 |
+| unit-tests | passed | 12.3 |
+| build | passed | 0.5 |
+| bundle-size | passed | 0.0 |
+| e2e | passed | 40.3 |
+
+**Open points.** The e2e test for D-17 follows in WP3.

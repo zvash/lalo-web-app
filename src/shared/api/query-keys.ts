@@ -102,3 +102,8 @@ export function isTimelineKey(key: readonly unknown[]): boolean {
 export function isConversationListKey(key: readonly unknown[]): boolean {
   return key.length === 3 && key[0] === 'org' && key[2] === 'conversations';
 }
+
+/** ['org', orgId, 'search', 'messages', query] (TRD 7.4): the reconciliation checks these again (SRC-07). */
+export function isMessageSearchKey(key: readonly unknown[]): boolean {
+  return key[0] === 'org' && key[2] === 'search' && key[3] === 'messages';
+}

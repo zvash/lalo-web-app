@@ -4,6 +4,7 @@ import {
   isConversationListKey,
   isTimelineKey,
   queryKeys,
+  recheckMessageSearches,
   type LaloApiClient,
   type Me,
 } from '@/shared/api';
@@ -43,6 +44,7 @@ export function createReconciler(deps: ReconcileDeps) {
       ready === null ? [] : await Promise.allSettled([checkOrganizations(ready.organizationIds)]);
     const cancelled = () => signal.aborted;
     if (cancelled()) return;
+    recheckMessageSearches(client); // step 3b (SRC-07): a lost conversation.left leaves no hits behind
     const timelines = client
       .getQueryCache()
       .findAll({ predicate: (q) => isTimelineKey(q.queryKey) && q.getObserversCount() > 0 })

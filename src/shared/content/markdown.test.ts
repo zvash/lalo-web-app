@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ATTACKS } from './attacks.test-data';
 import { renderMessageMarkdown, sanitizeHtml } from './markdown';
 
 function render(text: string): HTMLElement {
@@ -60,20 +61,7 @@ describe('message Markdown (CHT-04)', () => {
 });
 
 describe('XSS protection (TRD 10.6)', () => {
-  const attacks = [
-    '<script>alert(1)</script>',
-    '<img src=x onerror=alert(1)>',
-    '[click](javascript:alert(1))',
-    '[click](JaVaScRiPt:alert(1))',
-    '[click](data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==)',
-    '[click](vbscript:msgbox(1))',
-    '<a href="javascript:alert(1)">x</a>',
-    '<svg onload=alert(1)>',
-    '<iframe src="https://evil.example"></iframe>',
-    '<div style="position:fixed;inset:0">overlay</div>',
-  ];
-
-  it.each(attacks)('neutralizes %s', (attack) => {
+  it.each(ATTACKS)('neutralizes %s', (attack) => {
     const html = render(attack);
     expect(html.querySelector('script, img, svg, iframe, div, [style], [onerror], [onload]')).toBe(
       null,

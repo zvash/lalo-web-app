@@ -32,3 +32,5 @@ export * from './people';
 export { replaceInPages } from './pages';
 
 export * from './chat';
+
+export { forgetConversationHits, recheckMessageSearches, type SearchPages } from './message-hits'; // F8 (SRC-07)

@@ -5,6 +5,7 @@ import {
   ErrorCodes,
   queryKeys,
   conversationOfKey,
+  forgetConversationHits,
   type Conversation,
 } from '@/shared/api';
 import {
@@ -68,6 +69,7 @@ export async function leaveConversation(
     await queryClient.cancelQueries({ queryKey: queryKeys.conversation(orgId, conversationId) });
     queryClient.removeQueries({ queryKey: queryKeys.conversation(orgId, conversationId) }); // detail, timeline, members
     drafts.forget(orgId, conversationId); // F7: no text of mine waits for a conversation I cannot see
+    forgetConversationHits(queryClient, orgId, conversationId); // F8 (SRC-07)
     // A REST page may have confirmed a rejoin while navigation was pending.
     const current = listedConversation(queryClient, orgId, conversationId);
     if (!current || !restoredAfterDeparture(queryClient, orgId, current))

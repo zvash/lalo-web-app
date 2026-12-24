@@ -4,7 +4,7 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.9.0 (draft for review) |
+| Version | 0.9.1 (draft for review) |
 | Date | 2026-12-25 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
@@ -803,6 +803,8 @@ On every `session.ready` (first connect and every reconnect), before going `live
 1. Start buffering events.
 2. Compare `organizationIds` with the cached memberships. On differences refresh `GET /v1/me`. Only REST confirms loss (7.9). Refresh the organization list.
 3. For each organization that has an active (rendered) conversation list: fetch page 1 and merge (7.5).
+   Check message searches again too (SRC-07, F8 D-17): remove those that no screen shows and refetch the one on screen,
+   because a lost `conversation.left` cannot say which hits must go. Do not wait for the answer.
 4. For each mounted timeline at the live end: gap fill with `afterSeq=<last seq>` (at most 5 pages, else
    keep the reader’s place and offer “Jump to latest”). Refresh the rendered range including overscan in one request of up to 100 rows (`afterSeq = first visible − 1`,
    `beforeSeq = last visible + 1`) because edits and deletes keep their `seq` and gap detection does not
@@ -924,7 +926,7 @@ URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must ke
 | `/o/:orgId/members` | Member list for everyone, Show more by 50 (8.7). Owners and Admins also see email, role, status and dates, and a status filter that starts on Active. An Owner changes the role of other members, never their own (F3 Q11). Owners and Admins remove members (PRD section 8). My own row has "Edit your names". | F3 |
 | `/o/:orgId/invitations` | Owners and Admins: invitation list with a status filter that starts on Pending, invite, resend, revoke. No "Invited by" column (F3 Q17). Members see a note and the page sends no request. | F3 |
 | `/o/:orgId/settings` | Members see read-only fields and a note without Save. Owners and Admins can edit name and description. Only Owners can edit the short name. From F3 everyone also sees "Leave this organization" (F3 Q12). | F2, F3 |
-| `/o/:orgId/search?q=&from=&with=&in=&after=&before=&sort=` | Message search. The address holds the whole search; defaults and invalid values are left out. Words or one filter are needed. The query words `from:`, `after:`, `before:` move into the filters when the app understands them; the rest stays in the text for the server (F8 Q4) | F8 |
+| `/o/:orgId/search?q=&from=&with=&conversationId=&after=&before=&sort=` | Message search. The address holds the whole search; defaults and invalid values are left out. Words or one filter are needed. The query words `from:`, `after:`, `before:` move into the filters when the app understands them; the rest stays in the text for the server (F8 Q4) | F8 |
 | `/o/:orgId/audit-log` | Security audit log (Owner/Admin) | F9 |
 | (sidebar of every `/o/:orgId` page) | "Find people": member search; choosing a person opens the direct message (F8 Q6) | F8 |
 | `/settings/profile` | Standalone profile page with names, time zone and Back to `/`. F9 adds account actions. | F2, F9 |

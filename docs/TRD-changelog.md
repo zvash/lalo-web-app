@@ -3,6 +3,14 @@
 Add one entry for every change to [`TRD.md`](TRD.md), newest first. Give the version, the date, the
 sections that changed, the reason, and any effect on code that already exists.
 
+## 0.9.1 — 2026-12-25 — decisions of the F8 agent run (owner review pending)
+
+- D-17, section 7.8.5: every `session.ready` also checks message searches again, so hits of a conversation that was
+  lost while the socket was down do not stay on the screen or in the cache (SRC-07).
+
+**Effect on existing code.** `reconcile.ts` calls `recheckMessageSearches()`. A reconnect on the search page sends one
+search for each loaded page.
+
 ## 0.9.0 — 2026-12-25 — F8 search
 
 The [F8 questions](plans/f8_prs.md#8-open-questions) Q1–Q15 had no answers when the agent run started; option A was
