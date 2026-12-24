@@ -53,3 +53,20 @@ export function restoredAfterDeparture(client: QueryClient, orgId: string, row: 
   const cutoff = departures.get(client)?.get(`${orgId}:${row.id}`);
   return cutoff?.confirmed === true && row.lastSeq > cutoff.seq;
 }
+
+/**
+ * Conversations that the exit removed in this session (F8 D-18, TRD 7.9). The exit also removes the cached 404, so
+ * without this note a screen that only wants a name (the "In" filter of a search) would ask again on its next render,
+ * get the next 404 and run the exit again. A conversation that comes back shows up in the list, which is read first.
+ */
+const gone = new WeakMap<QueryClient, Set<string>>();
+
+export function markGone(client: QueryClient, orgId: string, id: string): void {
+  const ids = gone.get(client) ?? new Set<string>();
+  ids.add(`${orgId}:${id}`);
+  gone.set(client, ids);
+}
+
+export function isGone(client: QueryClient, orgId: string, id: string): boolean {
+  return gone.get(client)?.has(`${orgId}:${id}`) === true;
+}

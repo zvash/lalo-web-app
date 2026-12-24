@@ -7,9 +7,11 @@ sections that changed, the reason, and any effect on code that already exists.
 
 - D-17, section 7.8.5: every `session.ready` also checks message searches again, so hits of a conversation that was
   lost while the socket was down do not stay on the screen or in the cache (SRC-07).
+- D-18, section 7.9: the conversation exit remembers which conversations are gone, so a name lookup does not ask for one
+  again and one loss gives one notice.
 
-**Effect on existing code.** `reconcile.ts` calls `recheckMessageSearches()`. A reconnect on the search page sends one
-search for each loaded page.
+**Effect on existing code.** `reconcile.ts` calls `recheckMessageSearches()`. A connection on the search page sends one
+search for each loaded page. `leaveConversation()` calls `markGone()`.
 
 ## 0.9.0 — 2026-12-25 — F8 search
 

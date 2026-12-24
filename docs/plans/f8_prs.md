@@ -5659,7 +5659,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** Accept all lines or change some.
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. All eight lines as written. The merged contract has them.
 - **Downstream.** `search-paths.ts`, `fake-search.ts`, `search-state.ts`, `MessageSearch.tsx`; TRD 11 (BC-16).
-- **Accounted for.** done (BC-16, `search-paths.ts`, `fake-search.ts`); done in WP2 (`search-state.ts`); pending in WP3 (`MessageSearch.tsx`).
+- **Accounted for.** done (BC-16, `search-paths.ts`, `fake-search.ts`); done in WP2 (`search-state.ts`); done in WP3 (`MessageSearch.tsx`).
 - **Undo.** Change the line in the backend first, then sync the contract.
 
 #### D-04 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5677,7 +5677,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** Both (A), only the server (B), only the app (C).
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. Both. The app moves the words it understands into the filters; the server reads the rest.
 - **Downstream.** Step 2.2 `query-words.ts`, Step 3.3 `SearchForm.tsx`; TRD 8.1.
-- **Accounted for.** done (TRD 8.1); done in WP2 (`query-words.ts`); pending in WP3 (`SearchForm.tsx`).
+- **Accounted for.** done (TRD 8.1); done in WP2 (`query-words.ts`); done in WP3 (`SearchForm.tsx`).
 - **Undo.** Remove `query-words.ts` and its call in the form.
 
 #### D-06 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5686,7 +5686,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** The app looks it up (A) or the page brings it (B).
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. The sidebar list first, then `GET /conversations/{id}` once. The merged contract has no names in the page, so B is not possible today.
 - **Downstream.** Step 3.2 `use-conversation-place.ts`; TRD 7.4.
-- **Accounted for.** done (TRD 7.4); pending in WP3 (`use-conversation-place.ts`).
+- **Accounted for.** done (TRD 7.4); done in WP3 (`use-conversation-place.ts`).
 - **Undo.** Needs names in the backend page; then `useConversationPlace()` reads the hit.
 
 #### D-07 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5713,7 +5713,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** A, messages also while typing (B), words always required (C).
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. People: from 2 characters, 250 ms after the last key. Messages: on Enter or Search. Words or one filter are enough.
 - **Downstream.** Step 1.2 `use-member-search.ts`, Step 2.1 `isSearch()`, Step 3.3 `SearchForm.tsx`; TRD 7.3, 8.1.
-- **Accounted for.** done (`use-member-search.ts`, TRD 7.3 and 8.1); done in WP2 (`search-state.ts`); pending in WP3 (`SearchForm.tsx`).
+- **Accounted for.** done (`use-member-search.ts`, TRD 7.3 and 8.1); done in WP2 (`search-state.ts`); done in WP3 (`SearchForm.tsx`).
 - **Undo.** See the Effect line of Q8.
 
 #### D-10 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5722,7 +5722,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** Say it and wait (A) or an error with a button (B).
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. Say it, wait, then run the newest search. One gate serves both searches, because they share 30 requests a minute.
 - **Downstream.** Step 1.1 `search-gate.ts`, `use-search-pause.ts`; Step 3.2 `SearchResults.tsx`; TRD 7.3, 7.9.
-- **Accounted for.** done (`search-gate.ts`, `use-search-pause.ts`, TRD 7.3 and 7.9); pending in WP3 (`SearchResults.tsx`).
+- **Accounted for.** done (`search-gate.ts`, `use-search-pause.ts`, TRD 7.3 and 7.9); done in WP3 (`SearchResults.tsx`).
 - **Undo.** Remove the gate and exclude 429 from the retry of both queries.
 
 #### D-11 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5767,7 +5767,7 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
 - **Options.** Accept all lines or change some.
 - **Choice and reason.** Option A, as prompt 2.3 says for a question without an answer. All twelve lines as written.
 - **Downstream.** Step 1.3 `MemberCombobox.tsx`, Step 3.3 `SearchForm.tsx`, Step 3.4 `use-route-focus.ts`; TRD 8.1, 8.2, 8.8.
-- **Accounted for.** done (`MemberCombobox.tsx`, TRD 8.1, 8.2, 8.8); pending in WP3 (`SearchForm.tsx`, `use-route-focus.ts`).
+- **Accounted for.** done (`MemberCombobox.tsx`, TRD 8.1, 8.2, 8.8); done in WP3 (`SearchForm.tsx`, `use-route-focus.ts`).
 - **Undo.** Each line is a few lines of code in the step that holds it.
 
 #### D-16 · WP1 · Step 0.1 · assumed answer · review: high
@@ -5794,9 +5794,39 @@ touches the security rules (HTML sink, snippets, logs, storage, message text, na
   nobody but the server knows that they must go.
 - **Downstream.** `message-hits.ts` and `query-keys.ts` (new `recheckMessageSearches()`, `isMessageSearchKey()`),
   `reconcile.ts` and its test, TRD 7.8.5 and changelog 0.9.1, Step 4.2 (an e2e test), section 7 row 13.
-- **Accounted for.** done (`message-hits.ts`, `reconcile.ts`, `reconcile.test.ts`, TRD 0.9.1); pending in WP3
-  (`limits.spec.ts`: a group lost while disconnected).
+- **Accounted for.** done (`message-hits.ts`, `reconcile.ts`, `reconcile.test.ts`, TRD 0.9.1); done in WP3
+  (`limits.spec.ts`: a group lost while disconnected; `messages.spec.ts`: D-19).
 - **Undo.** Remove the call in `reconcile.ts`, the two helpers, both tests and the TRD lines.
+
+#### D-18 · WP3 · Step 3.2 · behavior · review: high
+
+- **Context.** `useConversationPlace()` reads the detail of a conversation that the sidebar does not have (Q5). The
+  conversation exit removes both the list item and the detail. So when I lost the group of the “In” filter, the filter
+  read it again, got a `404`, and the exit ran a second time: after “You were removed from Release team.” came “We could
+  not find this conversation.” An unknown ID in the address was asked for again on later renders, because the exit also
+  removes the cached `404`. A new e2e test showed both.
+- **Options.** (1) The plan’s text. (2) A key of its own for the lookup: then a `404` for the place of a hit no longer
+  removes its hits, which is bad for SRC-07. (3) The exit notes that the conversation is gone, and the lookup does not
+  ask for it.
+- **Choice and reason.** Option 3: the first signal still removes the hits, and one signal gives one notice. The note is
+  in memory, beside the departures of F6, and holds only IDs.
+- **Downstream.** `departures.ts` (`markGone()`, `isGone()`), `conversations/index.ts`, `use-conversation-place.ts`,
+  `conversation-exit.ts` (code of WP2), TRD 7.9, two new tests in `limits.spec.ts`.
+- **Accounted for.** done (all files above, TRD 7.9 and changelog 0.9.1).
+- **Undo.** Remove the two functions, the call in `leaveConversation()` and the condition in the hook. A known limit: a
+  group that I join again and that is not among the loaded sidebar rows has no name in results until the next page load.
+
+#### D-19 · WP3 · Step 4.1 · test · review: normal
+
+- **Context.** With D-17 the first `session.ready` of a page also checks the search again. `SRC-03: every filter and the
+  sort…` counted searches from the first moment and failed in 2 of 5 runs.
+- **Options.** (1) Skip the check on the first connection. (2) Start counting after `session.ready` was handled.
+- **Choice and reason.** Option 2. An exit between the answer and the first connection would be lost with option 1, and
+  prompt 3.1 puts “shows less” before “sends fewer searches”. The cost is at most one more search per page load.
+- **Downstream.** `SRC-03: every filter…` and `SRC-05: results come in pages…` in `messages.spec.ts`.
+- **Accounted for.** done (`openSearchLive()`; every assertion about parameters and counts is unchanged, and the first
+  search is now compared as a whole object instead of as a count).
+- **Undo.** Use `openAcmeAs()` again in both tests, together with undoing D-17.
 
 <!-- Next decision goes above this line. -->
 
@@ -5902,3 +5932,42 @@ TRD 8.1 route row of WP1 was wrong (`in`); it is `conversationId`.
 | e2e | passed | 40.3 |
 
 **Open points.** The e2e test for D-17 follows in WP3.
+
+#### WP3 — The search page and its specs · done · 2026-12-25 · commit "F8 WP3: The search page and its specs"
+
+**What changed.** Steps 3.2, 3.3, 3.4, 4.1, 4.2.
+
+- The page `/o/:orgId/search`: `MessageSearch`, `SearchForm`, `SearchResults`, `SearchResult`, and "Search messages" in
+  the navigation. The address bar is the only place that holds the running search.
+- `useConversationPlace()` and `useConversationChoices()` in conversations: names for results and for the "In" filter.
+- An empty search page puts the caret into its text box.
+- `messages.spec.ts` and `limits.spec.ts`.
+- New beside the plan: the conversation exit remembers what is gone (D-18), and three e2e tests: a group lost while the
+  socket was down, the lost group of the "In" filter, an unknown conversation in the address.
+
+**How it was done.** The plan's blocks by script; all 14 search specs passed at once. Then I wrote the test for D-17 and
+a test for a case the plan does not name: losing the group that the "In" filter holds. The second one failed and showed
+the defect of D-18. The wait condition of two specs changed because of D-17 (D-19).
+
+**Downstream check.** D-17: the e2e test is there. D-18 changed `conversation-exit.ts` of WP2. The WP3 items of D-03,
+D-05, D-06, D-09, D-10, D-15 and D-17 are done.
+
+**Verification.** 885 Vitest tests and 197 Playwright tests pass (plan: 884 and 194; the difference is one test for D-17
+and three e2e tests). The search, groups and realtime specs also ran five times each under load. All search specs passed; `ID-11: membership.removed leaves…` logged a console
+error once in those five runs and passed 60 of 60 alone. The search page
+is its own lazy chunk and is not named in `dist/index.html`.
+
+| Step | Result | Seconds |
+| --- | --- | --- |
+| format | passed | 2.4 |
+| typecheck | passed | 3.4 |
+| lint | passed | 11.5 |
+| rtl-classes | passed | 0.0 |
+| api-types | passed | 0.3 |
+| licenses | passed | 0.4 |
+| unit-tests | passed | 11.8 |
+| build | passed | 0.6 |
+| bundle-size | passed | 0.1 |
+| e2e | passed | 42.9 |
+
+**Open points.** WP4 compares that `ID-11` run with `main` under the same load.

@@ -10,6 +10,7 @@ import {
 } from '@/shared/api';
 import {
   listedConversation,
+  markGone,
   recordDeparture,
   restoredAfterDeparture,
   updateConversationList,
@@ -47,6 +48,7 @@ export async function leaveConversation(
   const pending = exits.get(key);
   if (pending) return pending;
   pendingExits.set(queryClient, exits);
+  markGone(queryClient, orgId, conversationId); // first: no screen may ask for it again (F8 D-18)
   const detail = queryClient.getQueryData<Conversation>(
     queryKeys.conversation(orgId, conversationId),
   );
