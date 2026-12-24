@@ -1,4 +1,10 @@
 import type { components } from './generated/lalo-api';
+import type {
+  MemberHitResponse,
+  MessageHitResponse,
+  SearchPersonResponse,
+  TextPartResponse,
+} from './search-paths';
 
 /**
  * Domain types for API responses (TRD section 7.3).
@@ -69,4 +75,18 @@ export type InvitationResultItem = Strict<Schemas['InvitationResultItem']>;
 export interface InviteResult {
   readonly role: InviteRole;
   readonly items: readonly InvitationResultItem[];
+}
+
+/**
+ * F8: search (provisional, search-paths.ts). Built from that file on purpose: when it goes, these lines stop compiling
+ * until they name the schemas of the real contract, and every field with another name then shows up.
+ */
+export type TextPart = Readonly<Strict<TextPartResponse>>;
+/** `email` is omitted for callers without MEMBER_DETAILS_READ (backend TRD 9.2). `highlights` is not used (F8 Q14). */
+export type MemberHit = Readonly<Strict<Omit<MemberHitResponse, 'highlights'>, 'email'>>;
+export type MessageHit = Readonly<Strict<Omit<MessageHitResponse, 'snippet'>>> & {
+  readonly snippet: readonly TextPart[];
+};
+export interface MessageSearchPage extends CursorPage<MessageHit> {
+  readonly people: readonly Strict<SearchPersonResponse>[];
 }

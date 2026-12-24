@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { personOfMember, useApiClient, type PersonName } from '@/shared/api';
+import { personOfMember, useApiClient, useSearchPause, type PersonName } from '@/shared/api';
 import { Avatar, InlineError } from '@/shared/ui';
 import {
   hasVisibleNickname,
@@ -19,7 +19,9 @@ import {
   memberLabel,
   membersQuery,
   MemberName,
+  personOfHit,
   useLabelString,
+  useMemberSearch,
   usePerson,
 } from '@/features/members';
 import { filterPeople } from '../model/people-filter';
@@ -52,8 +54,8 @@ const ACTIVE_ONLY = { status: 'ACTIVE' } as const; // allowed for every role (ba
  * does not close the dialog around it), Backspace in an empty box removes the last chosen person. Chosen people show
  * as buttons ("Remove @ines") in a list above the box.
  *
- * Until member search (F8) the options come from the active member pages; "Load more people" reads the next page
- * (Q4). F8 replaces the source and keeps this component.
+ * F8 Q7: an empty box offers the active member pages ("Load more people" reads the next one). Typed text shows the
+ * matches among the loaded people at once, then the answer of member search, which knows the whole organization.
  */
 export function PeoplePicker({
   orgId,
@@ -83,10 +85,16 @@ export function PeoplePicker({
     () => members.data?.pages.flatMap((page) => page.items.map(personOfMember)) ?? [],
     [members.data],
   );
-  const options = useMemo(
-    () => filterPeople(people, query, { meId: meId, visibleNickname: hasVisibleNickname }),
-    [people, query, meId],
-  );
+  const search = useMemberSearch(orgId, query);
+  const paused = useSearchPause() > 0;
+  const found = search.members;
+  const options = useMemo(() => {
+    if (found === undefined)
+      return filterPeople(people, query, { meId: meId, visibleNickname: hasVisibleNickname });
+    // The server's order is its ranking: keep it.
+    const me = meId.toLowerCase();
+    return found.map(personOfHit).filter((p) => p.userId.toLowerCase() !== me);
+  }, [people, found, query, meId]);
   const full = selected.length >= max;
   const choosable = useCallback(
     (userId: string) => !disabled && !excluded.has(userId) && (!full || selected.includes(userId)),
@@ -247,8 +255,17 @@ export function PeoplePicker({
       >
         {members.isPending ? (
           <p className="px-3 py-2 text-sm text-ink-muted">{t('groups.picker.loading')}</p>
-        ) : members.isError && !members.data ? null : options.length === 0 ? (
-          <p className="px-3 py-2 text-sm text-ink-muted">{t('groups.picker.noMatches')}</p>
+        ) : members.isError && !members.data && found === undefined ? null : options.length ===
+          0 ? (
+          <p className="px-3 py-2 text-sm text-ink-muted">
+            {t(
+              paused && search.active
+                ? 'search.paused'
+                : search.pending
+                  ? 'members.find.searching'
+                  : 'groups.picker.noMatches',
+            )}
+          </p>
         ) : (
           options.map((person) => (
             <PickerOption
@@ -274,7 +291,8 @@ export function PeoplePicker({
           }}
         />
       )}
-      {members.hasNextPage && !members.isError && (
+      {search.error !== null && <InlineError error={search.error} onRetry={search.retry} />}
+      {members.hasNextPage && !members.isError && !search.active && (
         <button
           type="button"
           disabled={disabled || members.isFetchingNextPage}

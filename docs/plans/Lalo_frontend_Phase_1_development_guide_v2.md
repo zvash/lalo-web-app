@@ -1185,7 +1185,7 @@ The first column is the latest milestone that can start without the answer. Deta
 | F5 | FQ-02 / BC-02: local `allowed-origins` for the WebSocket | Tech lead |
 | F6 | FQ-10 answered in F6 Q2 (TRD 8.4 and `en.json`) | Product, design |
 | F7 | FQ-05: Vazirmatn font (OFL-1.1) remains outside F7. FQ-11 resolved for Phase 1 (memory only with forced re-sign-in recovery) | Legal |
-| F8 | FQ-09 / BC-05: search snippet format | Backend |
+| F8 | FQ-09 / BC-05 answered by backend milestone 17: parts `{text, match}` (F8 Q1) | Backend |
 | F10 | FQ-08: browser support matrix | Product |
 | W2 | FQ-01 / BC-03: same-origin `/v1`; FQ-12: production domains | Platform |
 | W3 | FQ-07: client error reporting and product events endpoint | Platform, product |

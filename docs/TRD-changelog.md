@@ -3,6 +3,17 @@
 Add one entry for every change to [`TRD.md`](TRD.md), newest first. Give the version, the date, the
 sections that changed, the reason, and any effect on code that already exists.
 
+## 0.9.0 — 2026-12-25 — F8 search
+
+The [F8 questions](plans/f8_prs.md#8-open-questions) Q1–Q15 had no answers when the agent run started; option A was
+applied to each (owner review pending). Sections 1.3, 6.1, 6.2, 7.3, 7.4, 7.8.6, 7.9, 7.11, 8.1, 8.2, 8.4, 8.8, 10.6,
+11 (BC-05, BC-16) and 12.2 (FQ-09) record member search, the message search page, the shared search gate, snippets
+without HTML and the cleanup of hits after lost access.
+
+**Effect on existing code.** The sidebar gets "Find people" and "Search messages". The group picker searches the server
+while text is typed. The conversation exit also removes search hits. Message search results stay fresh for 30 seconds
+(7.4 said 0). No new dependency, storage key or budget.
+
 ## 0.8.1 — 2026-12-22 — F7 review
 
 Sections 8.5 and 8.8 clarify composition, paste in code, blank messages, blank lines, narrow screens and touch editing.

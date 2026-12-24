@@ -1,6 +1,7 @@
 import type { CursorPage } from './models';
 import createClient, { type Client, type Middleware } from 'openapi-fetch';
 import type { paths } from './generated/lalo-api';
+import type { SearchPaths } from './search-paths';
 import { apiErrorFromResponse, networkError } from './problem';
 
 /**
@@ -12,7 +13,8 @@ import { apiErrorFromResponse, networkError } from './problem';
  * F1 includes the auth middleware with the single-flight refresh and the one retry
  * after a 401 (TRD 7.2). Do not add a second client: every request goes through this one.
  */
-export type LaloApiClient = Client<paths>;
+type ApiPaths = paths & SearchPaths; // F8: SearchPaths goes when the contract has the search endpoints
+export type LaloApiClient = Client<ApiPaths>;
 
 export interface AccessTokenSource {
   /** A valid access token (refreshed first if needed), or null when signed out. */
@@ -39,7 +41,7 @@ export function createApiClient(options: ApiClientOptions): LaloApiClient {
     options.fetch ?? ((request: Request, init?: RequestInit) => globalThis.fetch(request, init));
   // "/" in the runtime config means "same origin as the app" (TRD 10.2).
   const baseUrl = new URL(options.baseUrl, globalThis.location.href).href.replace(/\/$/, '');
-  const client = createClient<paths>({
+  const client = createClient<ApiPaths>({
     baseUrl,
     fetch: (request: Request) =>
       fetchImpl(request, {

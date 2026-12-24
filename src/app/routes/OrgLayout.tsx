@@ -1,4 +1,5 @@
 import { AppShell } from '../shell/AppShell';
+import { FindPeople } from '../shell/FindPeople';
 import { OrgNav } from '../shell/OrgNav';
 import { UserMenu } from '../shell/UserMenu';
 import { useRouteFocus } from '../shell/use-route-focus';
@@ -60,6 +61,7 @@ function OrgArea({ orgId }: { orgId: string }) {
         sidebar={
           <FeatureErrorBoundary area="sidebar" resetKey={location.pathname}>
             <OrgSwitcher orgId={orgId} />
+            {userId && <FindPeople orgId={orgId} meId={userId} />}
             {userId && (
               <ConversationList
                 orgId={orgId}

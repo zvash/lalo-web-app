@@ -17,6 +17,8 @@ export {
 } from './retry-policy';
 export { ApiClientProvider, useApiClient } from './ApiClientContext';
 export { unwrapModel, unwrapPage } from './client';
+export { searchGate, throughSearchGate } from './search-gate'; // F8
+export { useSearchPause } from './use-search-pause';
 export {
   queryKeys,
   mutationKeys,

@@ -25,6 +25,9 @@ export const queryKeys = {
   timeline: (orgId: string, id: string) => ['org', orgId, 'conversation', id, 'timeline'] as const,
   groupMembers: (orgId: string, id: string) =>
     ['org', orgId, 'conversation', id, 'members'] as const,
+  /** F8: every member search and every message search of an organization. */
+  memberSearchAll: (orgId: string) => ['org', orgId, 'search', 'members'] as const,
+  messageSearchAll: (orgId: string) => ['org', orgId, 'search', 'messages'] as const,
   memberSearch: (orgId: string, q: string) => ['org', orgId, 'search', 'members', q] as const,
   messageSearch: (orgId: string, params: Params) =>
     ['org', orgId, 'search', 'messages', params] as const,

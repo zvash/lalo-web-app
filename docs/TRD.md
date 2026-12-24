@@ -4,12 +4,12 @@
 | --- | --- |
 | Product | Lalo — messaging and collaboration service |
 | Document | Technical Requirements Document for the web client, with frontend ADRs (FE-ADR-xxx) |
-| Version | 0.8.1 (draft for review) |
-| Date | 2026-12-22 |
+| Version | 0.9.0 (draft for review) |
+| Date | 2026-12-25 |
 | Change history | [TRD changelog](TRD-changelog.md) |
 | Phase | Phase 1 — web client for the Phase 1 backend |
 | Owner | Tech lead (Siavash) until a front-end lead is hired |
-| Related documents | Backend `PRD-v3.md` (0.4.1), backend `TRD-v3.md` (0.3.28), `contracts/` (OpenAPI 3.1 and AsyncAPI 3.0 copies), [Phase 1 development guide](plans/Lalo_frontend_Phase_1_development_guide_v2.md), [local setup](Lalo_frontend_local_development_environment_setup.md), [AI Studio prompt](google-ui-studio-prompt.md) |
+| Related documents | Backend `PRD-v3.md` (0.4.1), backend `TRD-v3.md` (0.3.33), `contracts/` (OpenAPI 3.1 and AsyncAPI 3.0 copies), [Phase 1 development guide](plans/Lalo_frontend_Phase_1_development_guide_v2.md), [local setup](Lalo_frontend_local_development_environment_setup.md), [AI Studio prompt](google-ui-studio-prompt.md) |
 
 ---
 
@@ -65,7 +65,7 @@ The browser client for everything that the Phase 1 backend offers:
 
 ### 1.3 Backend status that this plan depends on
 
-The web app follows the backend. On 21 December 2026 the backend has:
+The web app follows the backend. On 25 December 2026 the backend has:
 
 | Backend milestone | Content | Status | Web app impact |
 | --- | --- | --- | --- |
@@ -76,7 +76,7 @@ The web app follows the backend. On 21 December 2026 the backend has:
 | No backend change | Rich composer and message polish | Existing send and edit API | F7 **Done** (branch `mf7/agent`, 2026-12-22) |
 | CO1 | English-only interface and membership names: `username` and `nickname` per membership, organization responses without profile names (backend TRD 0.3.26) | Done locally (19 December 2026) | F3 PR 00 synced this contract. The app shows usernames and nicknames (8.11) |
 | CO2 | Contract updates for BC-09 through BC-12 (backend TRD 0.3.28) | Done locally (20 December 2026) | Synced OpenAPI from `co2/pr03` and regenerated the web app’s API types. |
-| 16–17 | Search | Not started | F8 waits for the response shape (FQ-09) |
+| 16–17 | Search index, member and message search | Done on backend `main` (24 December 2026) | F8 in progress on `mf8/agent` |
 | 18–21 | Operations, observability, lifecycle, product gate | Not started | F9 waits for USR-06/07 endpoints |
 
 **Rule:** the web app never invents an endpoint or a field. When a needed contract is missing, the
@@ -244,16 +244,18 @@ lalo-web-app/
       composer/                 Lexical composer with editor/ for non-React code
       realtime/                 F5: transport/, model/, api/, ui/. app/realtime/ loads it on first start
       groups/                   F6: create, members, add/remove/leave/rename
-      search/                   F8
+      search/                   F8: message search page: form, results, query words, snippets
       admin/                    F9: audit log, account deletion, data export
     shared/
       api/                      client, Problem Details, models, retry policy, query keys, generated/,
-                                the people entry and the page helper (F3, 7.4, 8.11)
+                                the people entry and the page helper (F3, 7.4, 8.11), the search gate and
+                                the cleanup of search hits (F8)
       config/                   runtime config schema, loader, provider
       content/                  Markdown grammar, reader, writer → SafeHtml (the only HTML sink)
       i18n/                     i18next setup, locales/en.json (the only catalog)
       lib/                      ids, seq, backoff, storage, datetime, text, username rule (F3),
-                                message text rule, instants, page attention (F4), draft store (F7)
+                                message text rule, instants, page attention (F4), draft store (F7),
+                                calendar days (F8)
       ui/                       design-system primitives (Button, Dialog, Avatar, ...), RenderProbe
                                 (test-only render counter, F4)
     mocks/                      sample data for /dev/preview and tests
@@ -275,6 +277,7 @@ lalo-web-app/
 | Only `shared/content/SafeHtml.tsx` writes HTML | One audited XSS sink (10.6) | `no-restricted-syntax` |
 | Feature imports go one way: `members` and `invitations` may import `organizations` (`can()`, `orgQuery`), never the reverse. Code that several features need for the cache (the people entry, the page helper) lives in `shared/api` (F3 Q8) | No cycles between features | Review; import through `index.ts` only (first row) |
 | Chat features import one way (F4 Q20, F5 Q13): groups, composer and realtime never import one another. Only app imports groups and supplies groupAction and actions slots (F6 Q1). Each follows `groups, composer or realtime → timeline → conversations → members → organizations`. The member list gets the "Message" action as a callback from its page. `prepareMessageText` lives in `shared/lib` | No cycles; each cache writer has one owner | Review; import through `index.ts` only (first row) |
+| Message search imports one way (F8): `search → conversations → members → organizations`. Only app imports search, through a lazy route. People search lives in `members`, because the sidebar, the "From" filter and the group picker use it | Groups may not import a feature above it; the search page stays out of the first page load | Review; import through `index.ts` only (first row) |
 
 ### 6.3 Anatomy of a feature
 
@@ -470,6 +473,10 @@ this decision (FQ-06)**.
 | POST realtime ticket | Never by the API layer | the RealtimeClient decides (7.8) |
 | Any 4xx except 408/409-in-use/429 | Never | show the error |
 | 429 on any request | Reads wait for `Retry-After` | Show the error for user actions, except message sends (row above) |
+| F8: member and message search | Same as GET, behind **one gate** | Both share 30 requests a minute. A 429 on either closes the gate for `Retry-After`; nothing goes out meanwhile, then the newest search runs by itself (F8 Q9). A replaced search is aborted, also while it waits. Sign-out opens the gate |
+
+F8 Q8. Member search starts from 2 characters, 250 ms after the last key. Message search starts only with Enter, "Search"
+or a new sort order, never while typing.
 
 ### 7.4 Query keys and cache rules
 
@@ -489,8 +496,8 @@ an organization in one call (membership loss, 7.9).
 | `['org', orgId, 'conversation', id]` | conversation detail | 30 s | REST; reducers |
 | `['org', orgId, 'conversation', id, 'timeline']` | **timeline window** (7.6) | ∞; `gcTime` ∞, at most 20 entries (LRU, below); `refetchOnMount: 'always'` (F4 Q3, Q8) | REST newest page (the `queryFn` merges it into a cached window); history operations; send pipeline; edit and delete; gap fill |
 | `['org', orgId, 'conversation', id, 'members']` | group members (F6) | 30 s | REST pages of 100 in server order (F6 Q21). Changes and group events invalidate the list and active views reload |
-| `['org', orgId, 'search', 'members', q]` | member search (F8) | 30 s | REST |
-| `['org', orgId, 'search', 'messages', params]` | message search (F8) | 0 | REST |
+| `['org', orgId, 'search', 'members', q]` | member search (F8), one page of 10 | 30 s | REST; invalidated when a member is removed |
+| `['org', orgId, 'search', 'messages', params]` | message search pages (F8); `params` is the whole request | 30 s (F8 Q10) | REST; the conversation exit removes hits (7.9) |
 | `['org', orgId, 'audit-log']` | audit pages (F9) | 30 s | REST |
 | `['invitation-preview']` | public preview; **the token is never part of the key** | 0, `gcTime: 0` | REST |
 
@@ -533,6 +540,10 @@ on purpose (Q10). A repeated leave after a lost response treats a missing conver
   `['org', orgId]` prefix keeps every name. Each response that names people merges into it, the response that
   arrives last wins, and unchanged people keep their object (8.7). Rows read one person with `select`.
 - `queryKeys.membersAll(orgId)` and `invitationsAll(orgId)` are the prefixes of every filter of a list.
+- **Search (F8).** Both searches merge the names they get into the people entry; an email never goes there. Old rows
+  stay as a placeholder: in member search only while the person refines the same text, in message search within the
+  same organization, marked as "Searching…". "Search" pressed again always asks the server. The name of a hit’s
+  conversation comes from the conversation list, else from one read of its detail (F8 Q5).
 - F3 writes have no optimistic updates (F3 Q15). A write either puts the server's answer into the cache (role change,
   resend, own names) or invalidates (remove, revoke, invite). Screens show a pending state meanwhile.
 
@@ -829,6 +840,9 @@ page every 30 s. Skip offline and stop when live. Leave /me to reconciliation.
 | SYSTEM `message.created` | Apply the message, invalidate members for membership changes and repair missing names on screen with one history read of limit 1 (F6 Q3). Keep the event queue free during member refresh. |
 | Unknown `type` | ignore (log the type name at debug level only) |
 
+F8 Q11. Message events do not change search results: they are a snapshot, and opening a hit shows the truth. Only lost
+access (7.9) removes hits.
+
 A newer group join can restore updates after a departure once REST confirms access.
 If the join was missed, a group restored by REST with a last sequence above the departure also
 confirms access. Ignore delayed departures through that sequence. Wait for an in-flight first list load before applying a change, except for departure.
@@ -860,10 +874,11 @@ F6 Q7. Map indexed errors against the submitted IDs. Reload active members after
 | `204` on `POST /v1/orgs/{orgId}/leave` (ORG-10) | The same organization exit, `exit(orgId, 'LEFT')`, with the notice "You left {org}." Features reach it through a small app context; they never repeat the steps (F3 Q16). |
 | `403 FORBIDDEN` on an F3 write | Show the code's text. Reload my role: invalidate the organization detail (`exact`). Member writes also invalidate `['me']` and every member list, because details may appear or go. `can()` hides controls only as a hint; the server decides (F3, D6). |
 | `404 CONVERSATION_NOT_FOUND`, `conversation.left` | `app/conversation-exit.ts` (F4 Q17), called by the same `QueryCache`/`MutationCache` `onError` as access loss, with the request key (conversation keys carry the ID at index 3); F6 Q18 uses the cached group name once with “You left”, “You were removed from” or “You are no longer in” according to reason. If that conversation is open, replace-navigate to `/o/:orgId`; cancel and remove `['org', orgId, 'conversation', id]`; remove it from the list; on a missing conversation notify "We could not find this conversation." (GRP-08) |
+| The same conversation exit, for search (SRC-07, F8) | Remove the hits of that conversation from every cached message search of the organization. A search without an answer yet gets an empty page, so no placeholder keeps the text on the screen. Then invalidate, so an answer on its way is aborted and a visible search asks again. The search page stays open. An organization exit already removes every search key |
 | `403 EMAIL_NOT_VERIFIED` | "Verify your email address first." screen with a link to the Keycloak account page |
 | `409 PROFILE_EMAIL_CONFLICT` | "We could not set up your profile. Contact support." |
 | Unexpected `404 NOT_FOUND` on `GET /v1/me` | Show the route error with `traceId`. This operation has no documented 404 response (BC-09). |
-| `429 RATE_LIMITED` | Reads wait for `Retry-After`. For user actions show "Too many requests. Wait and try again." |
+| `429 RATE_LIMITED` | Reads wait for `Retry-After`. For user actions show "Too many requests. Wait and try again." A search does both: it says that it waits, shows the seconds and then runs again (F8 Q9) |
 | `5xx`, network | retry rules (7.3); a non-blocking banner after the last retry, with the `traceId` |
 
 ### 7.10 IDs, sequence numbers and time (FE-ADR-010)
@@ -880,6 +895,10 @@ F6 Q7. Map indexed errors against the submitted IDs. Reload active members after
 Show times in the profile `timeZone` (USR-01) in English (`en`) with `Intl.DateTimeFormat`; create the
 formatters once per time zone (`shared/lib/datetime.ts`). The fixed `en` locale keeps Western digits and
 English month names even in a browser set to another language. Relative times ("5 minutes ago") use `Intl.RelativeTimeFormat`.
+
+F8 Q3. The other direction: a calendar day in a search filter, or in the words `after:` and `before:`, becomes the
+instant at which that day starts in the profile time zone (`shared/lib/calendar-date.ts`). "On or after" includes the
+day, "Before" excludes it.
 
 ---
 
@@ -905,8 +924,9 @@ URLs use IDs, not slugs: an Owner can change the slug (ORG-02) and links must ke
 | `/o/:orgId/members` | Member list for everyone, Show more by 50 (8.7). Owners and Admins also see email, role, status and dates, and a status filter that starts on Active. An Owner changes the role of other members, never their own (F3 Q11). Owners and Admins remove members (PRD section 8). My own row has "Edit your names". | F3 |
 | `/o/:orgId/invitations` | Owners and Admins: invitation list with a status filter that starts on Pending, invite, resend, revoke. No "Invited by" column (F3 Q17). Members see a note and the page sends no request. | F3 |
 | `/o/:orgId/settings` | Members see read-only fields and a note without Save. Owners and Admins can edit name and description. Only Owners can edit the short name. From F3 everyone also sees "Leave this organization" (F3 Q12). | F2, F3 |
-| `/o/:orgId/search?q=` | Message search | F8 |
+| `/o/:orgId/search?q=&from=&with=&in=&after=&before=&sort=` | Message search. The address holds the whole search; defaults and invalid values are left out. Words or one filter are needed. The query words `from:`, `after:`, `before:` move into the filters when the app understands them; the rest stays in the text for the server (F8 Q4) | F8 |
 | `/o/:orgId/audit-log` | Security audit log (Owner/Admin) | F9 |
+| (sidebar of every `/o/:orgId` page) | "Find people": member search; choosing a person opens the direct message (F8 Q6) | F8 |
 | `/settings/profile` | Standalone profile page with names, time zone and Back to `/`. F9 adds account actions. | F2, F9 |
 | `/dev/preview` | Design preview with sample data (`features.devPreview` only) | F0 |
 
@@ -917,6 +937,7 @@ Sidebar and main pane. The group name is an h1 with dir="auto". The member count
 - The UI is left to right (`<html dir="ltr">`): the sidebar is on the left. Layout uses logical utilities
   anyway (8.3), so a later right-to-left UI needs no layout rewrite.
 - **< 768 px:** show the sidebar at `/o/:orgId`. Child pages show only the main pane with a Back arrow that always points left. **≥ 768 px:** sidebar + main.
+- Search page: under 640 px the filters wait behind a button that says how many are set (F8 Q14).
 - Use `h-dvh` (dynamic viewport height) so the composer stays above the phone keyboard.
 - Connection status shows as a thin banner above both organization panes (`role="status"`). Allow 3 s for connection, show offline and 4003 immediately and show polling after 30 s (F5 plan 4.7).
 
@@ -959,6 +980,9 @@ F6 Q2. Use the approved English templates in plan 4.7 and `en.json`. Use Trans a
 
 Never derive content direction from the UI. The UI is English, but people write Persian, Arabic, English
 or a mix, sometimes in one message. Content e2e checks run inside the English UI (9.6).
+
+F8 Q1, Q12. A search snippet is one paragraph with `dir="auto"`; matches are `<mark>` without padding or another font
+weight, because both break joined Persian letters. Markdown markers stay visible, as in the sidebar previews.
 
 F7 Q3. The composer gives each ordinary line its own paragraph. Isolate code and links from surrounding text and allow long words to wrap.
 
@@ -1063,6 +1087,10 @@ F6 Q4–Q6, Q8–Q9, Q11, Q24. Filter loaded active member pages by username and
 
 Check the normalized name on submit (1–80 code points, no maxlength). Assume 100 members including the creator, 99 others on create and 50 per add. The server decides capacity. Creation shows a history note. Every add requires a separate warning naming the people, using accent tokens. Only Add and share history sends. Show indexed refusals on chips and split mixed results into added and existing members. Show a count for simple success. Explain creator handover without predicting a name or explain closure for the last member. Unchanged rename closes without sending. Notify after add, remove and rename, with info on exit.
 
+F8 Q7, Q14. The group picker keeps this behavior and finds people beyond the loaded pages through member search while
+text is typed; the server’s order stays. "Find people" and "From" are comboboxes for one person: arrows move, Enter
+chooses only an active option, Esc closes the list. The seconds of a search wait stay out of the live region.
+
 - Landmarks: `nav` (conversations), `main`, labelled `section` for the timeline, `header` per pane.
   "Skip to main content" link.
 - Every control is a real `button`, `a` or form element with an accessible name. Icon buttons have
@@ -1073,6 +1101,7 @@ Check the normalized name on submit (1–80 code points, no maxlength). Assume 1
   focuses Cancel first, never the destructive button. The content renders only while the dialog is open.
 - Focus: visible ring (`ring-focus`), logical order, dialogs trap focus and return it. After navigation inside the shell,
   focus the visible pane's `h1` (`data-route-focus`) or the phone list's organization switcher. Skip initial load.
+  An empty search page focuses its text box instead (F8 Q14).
   Focus the first invalid field on a form error.
 - Keyboard: `Alt+↑/↓` previous/next conversation in the sidebar order; on the organization home `Alt+↓` opens the
   first (F4 Q21). `Esc` closes dialogs and the row actions disclosure (focus returns to its button). `↑` in an empty
@@ -1405,7 +1434,8 @@ token-leak test of the whole flow and the PRD F2 integration test, which opens t
 | No HTML paste into the composer | F7 Q7. ClipboardImportExtension accepts only text/plain for paste and drop |
 | Links | `rel="noopener noreferrer nofollow"`, `target="_blank"`, full URL in `title` |
 | Names and group names | React text nodes only (escaped), `<bdi>` |
-| XSS corpus test | `markdown.test.ts` (script, img onerror, javascript:/data:/vbscript: links, svg, iframe, style overlay) |
+| Search snippets (F8) | Parts `{text, match}` from the server become React text nodes and `<mark>`, only through `<Snippet>`; never `SafeHtml`, never an HTML string |
+| XSS corpus test | one list, `attacks.test-data.ts`, for `markdown.test.ts` and `Snippet.test.tsx` (script, img onerror, javascript:/data:/vbscript: links, svg, iframe, style overlay) |
 
 F7 Q4, Q16. Use toSafeHref for links. Add https:// for a bare host in the dialog. The link title shows the actual address.
 
@@ -1481,7 +1511,7 @@ backend (development guide v2).
 | BC-02 | Merged on backend main (`2c3946f`). Set `lalo.realtime.allowed-origins: [http://127.0.0.1:3000]` in `application-local.yaml` | backend repo | F5 integration | The server rejects a browser WebSocket whose `Origin` is not listed (backend TRD 10.1). |
 | BC-03 | Same-origin edge routing: `/v1/*` on the app host to the backend, or CORS with `Access-Control-Max-Age` if not | platform (P3) / ADR | W2 | Avoids a CORS preflight before every bearer request (FE-ADR-009) |
 | BC-04 | Mark always-present response properties `required` in OpenAPI (springdoc customizer) | backend, before milestone 21 | W-phase (must). F4 keeps hand-written strict models (F4 Q25) | Generated types are all-optional today (FQ-03) |
-| BC-05 | Document the message search highlight format (safe text ranges, not HTML) | backend milestone 17 | F8 | Snippets must not need a second HTML sink (FQ-09) |
+| BC-05 | Done in backend TRD 0.3.31 and merged (`acccc57`): parts `{text, match}`, plain text (F8 Q1). Not synced into `contracts/` yet | backend milestone 17 | F8 | Snippets must not need a second HTML sink (FQ-09) |
 | BC-06 | Done in 0.3.19. Update backend TRD 12.1 "Web clients (later)" to point to FE-ADR-002 | backend docs | F1 | The decision moves from "BFF later" to "public client now, BFF option kept" |
 | BC-07 | Per-environment `lalo-web` redirect URIs and web origins in the realm code | platform (P3) | W2 | Exact redirect URIs per environment (backend TRD 12.1) |
 | BC-08 | Withdrawn 19 December 2026: the UI is English only (backend PRD Q12), so realm `lalo` keeps only `en` | — | — | — |
@@ -1492,6 +1522,7 @@ backend (development guide v2).
 | BC-13 | Allow any string for system.type in message.created.json | Backend contract | F5 Q15 | Match REST |
 | BC-15 | OpenAPI should reference ValidationProblem with errors for 422 NOT_ACTIVE_MEMBERS on create and add and 403 REMOVED_BY_CREATOR on add | Backend contract | F6 Q7 | Backend TRD 9.4 specifies indexed errors missing from the schemas. |
 | BC-14 | Remove additionalProperties: false for SYSTEM in that schema | Backend contract | F5 Q15 | Allow new fields |
+| BC-16 | The rest of the search contract of backend TRD 0.3.31 §9.2 (parameters, hits, `people`, 429 and 503). Merged on backend `main`, not synced into `contracts/` yet | backend milestone 17 | F8 Q2 | Until the sync, `shared/api/search-paths.ts` holds a provisional copy |
 
 ---
 
@@ -1522,7 +1553,7 @@ backend (development guide v2).
 | FQ-06 Review F1 §4 and Q2–Q4, Q8 before PR 09 (package sent by owner). | Security sign-off for FE-ADR-002 (public client, tokens in `localStorage`, rotation, Web Locks) Review F1 §4 and Q2–Q4, Q8 before PR 09 (package sent by owner). | Security | F1 |
 | FQ-07 | Where do client error reports and privacy-safe product events go (OTel Collector OTLP/HTTP or a backend route)? | Platform, product | W3 |
 | FQ-08 | Browser support matrix (FQA-11): confirm "last 2 versions + Firefox ESR + Samsung Internet" | Product | F10 |
-| FQ-09 | Message search snippet format (BC-05) | Backend | F8 |
+| FQ-09 | Answered by backend milestone 17: parts `{text, match}` (F8 Q1, BC-05) | Backend | F8 |
 | FQ-10 | Answered in the F6 plan, Q2 (copy in TRD 8.4 and `en.json`) | Product, design | F6 |
 | FQ-11 | F7 Q9. Memory only with the forced sign-in exception (§7.2.5). | Product | Resolved for Phase 1 |
 | FQ-12 | Production domain names (app, API, auth) on one registrable domain | Platform | W2 |

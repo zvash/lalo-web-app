@@ -73,6 +73,7 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - Import a feature only through its `index.ts`: `import { Timeline } from '@/features/timeline'`.
 - Feature imports go one way (TRD 6.2): `members` and `invitations` → `organizations`; chat features
   `groups → timeline → conversations → members → organizations`, `composer → timeline → conversations → members → organizations` and `realtime → timeline → conversations → members → organizations`. Groups, composer and realtime never import each other. Pass a callback instead of importing backwards.
+  Search imports `search → conversations → members → organizations`; only app imports search. People search lives in `members`.
 - `src/shared` never imports `src/features`, `src/app` or `src/mocks`.
 - Use the `@/` alias for anything outside the current folder group (no `../../`).
 - `model/` files are pure TypeScript (no React, no DOM, no fetch). Put logic there and unit-test it. ESLint blocks React imports and browser globals in models and their tests.
@@ -100,6 +101,8 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
   action gets a new key.
 - **Writes:** every mutation takes its retry rule from TRD 7.3 (never retry leave). Organization admin writes have no
   optimistic updates: store the server's answer or invalidate (TRD 7.4).
+- **Search:** send every search through `throughSearchGate()` with the query’s `signal`. `src/shared/api/search-paths.ts` is a
+  provisional contract until the sync: add no second one without an open question.
 - **Permissions:** `can(role, action)` only hides or disables controls. The server decides; handle every
   `403 FORBIDDEN` (TRD 7.9).
 - The REST API is the source of truth. Real-time events only update or invalidate the cache through
@@ -114,7 +117,8 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 
 - Render HTML **only** through `<SafeHtml>` / `<MessageText>` from `@/shared/content`. Never use
   `dangerouslySetInnerHTML`, `innerHTML` or `insertAdjacentHTML` anywhere else.
-- Never log, trace or put into an error message: message text, names, group names, email addresses,
+- Show a search snippet only with `<Snippet>` (text nodes and `<mark>`), never with `SafeHtml`.
+- Never log, trace or put into an error message: search text, message text, snippets, names, group names, email addresses,
   tokens, tickets, invitation tokens, or URLs that contain them. Log only error names, codes, fixed area identifiers
   and API trace IDs (TRD 10.8). Never log error messages or stack traces.
 - Tokens: only the auth feature reads or writes them. Never put a token in a URL, except the

@@ -12,3 +12,8 @@ export { LeaveOrganizationSection } from './ui/LeaveOrganizationSection';
 export { useSentenceName, type SentenceName } from './ui/sentence-name';
 export { PeopleList, MAX_LISTED_NAMES } from './ui/PeopleList';
 export { membersQuery, type MemberFilter } from './api/queries';
+
+// F8: member search. The sidebar and the "From" filter use the combobox, the group picker the hook.
+export { MemberCombobox } from './ui/MemberCombobox';
+export { useMemberSearch } from './ui/use-member-search';
+export { personOfHit } from './model/member-search';

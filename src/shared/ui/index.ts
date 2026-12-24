@@ -15,5 +15,6 @@ export { ConfirmDialog } from './ConfirmDialog';
 export * from './RenderProbe';
 export * from './use-page-attention';
 export { useCoarsePointer } from './use-coarse-pointer';
+export { useDebouncedValue } from './use-debounced-value';
 
 export { renderProbe } from './render-counter';
