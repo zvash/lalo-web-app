@@ -4,7 +4,7 @@ import '@/app/boot/invite-fragment-guard';
 import { initialOidcCallback } from '@/app/boot/oidc-callback-guard';
 import '@/styles/app.css';
 import { forgetLastOrg } from '@/features/organizations';
-import { createApiClient, ErrorCodes, isApiError } from '@/shared/api';
+import { createApiClient, ErrorCodes, isApiError, searchGate } from '@/shared/api';
 import { createBrowserAuthSession } from '@/features/auth';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -127,6 +127,7 @@ async function start(): Promise<void> {
     queryClient.clear();
     notifications.clear();
     drafts.clear(); // F7: the re-sign-in draft was read before this (TRD 7.2.5)
+    searchGate.clear(); // F8: the next person has their own search limit
   });
   auth.start(); // storage watch, wake events; refreshes at once if the stored token is due
 

@@ -102,6 +102,7 @@ export function useRemoveMemberMutation(orgId: string) {
     markRemoved(queryClient, orgId, userId); // labels elsewhere become "Removed member" (TRD 8.11)
     // D2: 204 has no body and the row moves between filters → invalidate every filter.
     void queryClient.invalidateQueries({ queryKey: queryKeys.membersAll(orgId) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.memberSearchAll(orgId) }); // F8: search finds active members only
   };
   return useMutation({
     mutationKey: mutationKeys.removeMember(orgId),

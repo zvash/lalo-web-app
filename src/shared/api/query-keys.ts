@@ -25,6 +25,9 @@ export const queryKeys = {
   timeline: (orgId: string, id: string) => ['org', orgId, 'conversation', id, 'timeline'] as const,
   groupMembers: (orgId: string, id: string) =>
     ['org', orgId, 'conversation', id, 'members'] as const,
+  /** F8: every member search and every message search of an organization. */
+  memberSearchAll: (orgId: string) => ['org', orgId, 'search', 'members'] as const,
+  messageSearchAll: (orgId: string) => ['org', orgId, 'search', 'messages'] as const,
   memberSearch: (orgId: string, q: string) => ['org', orgId, 'search', 'members', q] as const,
   messageSearch: (orgId: string, params: Params) =>
     ['org', orgId, 'search', 'messages', params] as const,
@@ -98,4 +101,9 @@ export function isTimelineKey(key: readonly unknown[]): boolean {
 /** ['org', orgId, 'conversations'] (TRD 7.4): F5 polling and the reconciliation refetch these when on screen. */
 export function isConversationListKey(key: readonly unknown[]): boolean {
   return key.length === 3 && key[0] === 'org' && key[2] === 'conversations';
+}
+
+/** ['org', orgId, 'search', 'messages', query] (TRD 7.4): the reconciliation checks these again (SRC-07). */
+export function isMessageSearchKey(key: readonly unknown[]): boolean {
+  return key[0] === 'org' && key[2] === 'search' && key[3] === 'messages';
 }

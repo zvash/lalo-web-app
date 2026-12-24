@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 import { withQuery } from '@/test/render-with-query';
 import en from '@/shared/i18n/locales/en.json';
 import { PeoplePicker } from './PeoplePicker';
@@ -149,4 +149,55 @@ it('GRP-01: a failed member page offers retry instead of an empty search result'
   fireEvent.click(box);
   expect(await screen.findAllByRole('option')).toHaveLength(3);
   expect(urls).toHaveLength(2);
+});
+
+it('SRC-01: typed text also finds people beyond the loaded pages, through member search', async () => {
+  const zoe = member('z', 'zoe', 'Zoë');
+  const { wrapper } = withQuery((request) =>
+    Promise.resolve(
+      Response.json(
+        request.url.includes('/search/members')
+          ? { items: [zoe] }
+          : { ...PAGE, nextCursor: 'next' },
+      ),
+    ),
+  );
+  const onChange = vi.fn();
+  render(
+    <PeoplePicker orgId="o" meId="me" label="People" selected={[]} onChange={onChange} max={9} />,
+    { wrapper },
+  );
+  const box = screen.getByRole('combobox', { name: 'People' });
+  await screen.findAllByRole('option', { hidden: true });
+  expect(screen.getByRole('button', { name: en.groups.picker.loadMore })).toBeVisible();
+  fireEvent.change(box, { target: { value: 'zo' } });
+  expect(screen.queryByRole('button', { name: en.groups.picker.loadMore })).toBeNull();
+  await waitFor(() => {
+    expect(screen.getByRole('option')).toHaveAccessibleName('Zoë');
+  });
+  fireEvent.mouseDown(screen.getByRole('option'));
+  expect(onChange).toHaveBeenCalledWith(['z']);
+  expect(box).toHaveValue(''); // the box is empty again: the member pages are back
+  expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(3);
+});
+
+it('SRC-01: a failed member search shows its error, not "nobody matches"', async () => {
+  const { wrapper } = withQuery((request) =>
+    Promise.resolve(
+      request.url.includes('/search/members')
+        ? new Response('{"code":"SEARCH_UNAVAILABLE"}', {
+            status: 503,
+            headers: { 'Content-Type': 'application/problem+json' },
+          })
+        : Response.json(PAGE),
+    ),
+  );
+  render(
+    <PeoplePicker orgId="o" meId="me" label="People" selected={[]} onChange={vi.fn()} max={9} />,
+    { wrapper },
+  );
+  await screen.findAllByRole('option', { hidden: true });
+  fireEvent.change(screen.getByRole('combobox', { name: 'People' }), { target: { value: 'zo' } });
+  expect(await screen.findByRole('alert')).toHaveTextContent(en.errors.SEARCH_UNAVAILABLE);
+  expect(screen.queryByText(en.groups.picker.noMatches)).toBeNull();
 });

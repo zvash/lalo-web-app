@@ -69,6 +69,8 @@ export const ErrorCodes = {
   REMOVED_BY_CREATOR: 'REMOVED_BY_CREATOR',
   GROUP_FULL: 'GROUP_FULL',
   IDEMPOTENCY_KEY_IN_USE: 'IDEMPOTENCY_KEY_IN_USE',
+  /** F8: the search engine is down (503, backend TRD 9.5). Reads retry it (TRD 7.3). */
+  SEARCH_UNAVAILABLE: 'SEARCH_UNAVAILABLE',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 export function OrgNav({ orgId, role }: { readonly orgId: string; role: OrgRole }) {
   const { t } = useTranslation();
   const links = [
+    { to: `/o/${orgId}/search`, label: t('shell.search') },
     { to: `/o/${orgId}/members`, label: t('shell.members') },
     ...(can(role, 'invitations.manage')
       ? [{ to: `/o/${orgId}/invitations`, label: t('shell.invitations') }]

@@ -1,3 +1,4 @@
+import { QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { mutationKeys, queryKeys } from '@/shared/api';
 import type { ConversationListState } from '@/features/conversations';
@@ -104,6 +105,28 @@ describe('reconciliation on session.ready (TRD 7.8.5)', () => {
     expect(s.client.getQueryState(other)?.isInvalidated).toBe(true);
     expect(s.requests.some((u) => u.pathname.includes(OTHER))).toBe(false);
   });
+  it('SRC-07: a departure lost with the socket leaves no hits: hidden searches go, a visible one asks again', async () => {
+    const s = setup(1);
+    const hidden = queryKeys.messageSearch(ORG, { q: 'hidden' });
+    const visible = queryKeys.messageSearch(ORG, { q: 'visible' });
+    s.client.setQueryData(hidden, { pages: [], pageParams: [] });
+    s.client.setQueryData(visible, 'hits from before');
+    const search = vi.fn(() => Promise.resolve('hits from now'));
+    const stop = new QueryObserver(s.client, {
+      queryKey: visible,
+      queryFn: search,
+      staleTime: 30_000,
+    }).subscribe(() => undefined);
+    expect(search).not.toHaveBeenCalled();
+    await s.reconcile();
+    expect(s.client.getQueryState(hidden)).toBeUndefined();
+    await vi.waitFor(() => {
+      expect(s.client.getQueryData(visible)).toBe('hits from now');
+    });
+    expect(search).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
   it('FQA-08: initial history starts before socket and snapshot misses a message', async () => {
     const s = setup(40);
     const normal = s.fetch.getMockImplementation();

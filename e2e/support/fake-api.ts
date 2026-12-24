@@ -4,6 +4,7 @@ import { ME_ID } from './people';
 import type { BrowserContext, Route } from '@playwright/test';
 import { FakeConversations } from './fake-conversations';
 import { FakeRealtime } from './fake-realtime';
+import { FakeSearch } from './fake-search';
 
 export type Role = 'OWNER' | 'ADMIN' | 'MEMBER';
 export interface FakeOrg {
@@ -75,6 +76,8 @@ export class FakeApi {
 
   readonly members = new FakeMembers(this.removedFrom);
   readonly conversations = new FakeConversations(this.members);
+  /** F8: GET …/search/members and …/search/messages. */
+  readonly search = new FakeSearch(this.members, this.conversations);
   readonly invitations = new FakeInvitations(this.members, () => this.orgs);
   /** F5: tickets and the WebSocket; session.ready lists the organizations visible at that moment. */
   readonly realtime = new FakeRealtime(() => this.#visible().map((org) => org.id));
@@ -174,6 +177,7 @@ export class FakeApi {
       if (org === undefined)
         return this.#problem(route, { status: 404, code: 'ORGANIZATION_NOT_FOUND' });
       if (rest[0] === 'conversations') return this.conversations.handle(route, org, rest);
+      if (rest[0] === 'search') return this.search.handle(route, org, rest[1]);
       if (rest[0] === 'members' || rest[0] === 'leave')
         return this.members.handle(route, org, rest);
       if (rest[0] === 'invitations') return this.invitations.handle(route, org, rest);

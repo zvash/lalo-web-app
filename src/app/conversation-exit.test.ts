@@ -135,3 +135,22 @@ it('TRD 7.9: a conversation that is gone takes only its own draft with it', asyn
   expect([drafts.get('o', 'c'), drafts.get('o', 'b')]).toEqual(['', 'y']);
   drafts.clear();
 });
+
+it('SRC-07: a conversation that is gone takes its search hits with it, not the hits of others', async () => {
+  const queryClient = new QueryClient();
+  const key = queryKeys.messageSearch('o', { q: 'plan' });
+  const hit = (conversationId: string) => ({ messageId: `m-${conversationId}`, conversationId });
+  queryClient.setQueryData(key, {
+    pages: [{ items: [hit('g'), hit('b')], nextCursor: null, people: [] }],
+    pageParams: [null],
+  });
+  const deps = {
+    queryClient,
+    currentPath: () => '/o/o/search',
+    navigate: vi.fn(() => Promise.resolve()),
+    notify: vi.fn(),
+  };
+  await exitGroup(deps, 'o', 'g', 'removed');
+  expect(queryClient.getQueryData(key)).toMatchObject({ pages: [{ items: [hit('b')] }] });
+  expect(deps.navigate).not.toHaveBeenCalled(); // the search page stays open
+});

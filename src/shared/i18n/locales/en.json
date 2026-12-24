@@ -75,7 +75,8 @@
     "settings": "Organization settings",
     "profile": "Your profile",
     "members": "Members",
-    "invitations": "Invitations"
+    "invitations": "Invitations",
+    "search": "Search messages"
   },
   "timeline": {
     "edited": "edited",
@@ -178,6 +179,7 @@
     "IDEMPOTENCY_KEY_REUSED": "Something went wrong. Try again.",
     "CANNOT_REMOVE_SELF": "Use Leave to remove yourself.",
     "IDEMPOTENCY_KEY_IN_USE": "Your request is still running. Wait a moment.",
+    "SEARCH_UNAVAILABLE": "Search is not available right now. Try again later.",
     "PAYLOAD_TOO_LARGE": "This is too large. Use less text.",
     "RATE_LIMITED": "Too many requests. Wait and try again.",
     "INTERNAL_ERROR": "Something went wrong on our side. Try again later.",
@@ -237,6 +239,15 @@
       "SLUG_TAKEN": "This short name is already in use. Try another one."
     },
     "description": { "SIZE": "Use at most 500 characters." },
+    "q": {
+      "NOT_BLANK": "Enter a word or set a filter.",
+      "SIZE": "Use at most 200 characters."
+    },
+    "after": { "INVALID_FORMAT": "Enter a date, for example 2026-11-01." },
+    "before": {
+      "INVALID_FORMAT": "Enter a date, for example 2026-12-01.",
+      "ORDER": "Choose a day after the “On or after” day."
+    },
     "timeZone": { "INVALID_FORMAT": "Choose a time zone from the list." },
     "username": {
       "SIZE": "Use 3 to 32 characters.",
@@ -377,7 +388,16 @@
     "removed": "<name>{{name}}</name> was removed.",
     "alreadyGone": "<name>{{name}}</name> is no longer a member.",
     "message": "Message",
-    "messageTo": "Send a message to {{name}}"
+    "messageTo": "Send a message to {{name}}",
+    "find": {
+      "label": "Find people",
+      "hint": "Type a name, a username or an email address.",
+      "results": "People",
+      "searching": "Searching…",
+      "none": "Nobody matches.",
+      "found_one": "1 person found.",
+      "found_other": "{{count}} people found."
+    }
   },
   "leave": {
     "title": "Leave this organization",
@@ -521,5 +541,38 @@
     "unavailable": "Live updates are not available right now. Lalo checks for new messages every 30 seconds.",
     "retryIn": "Next try in {{seconds}} s",
     "tryNow": "Try now"
+  },
+  "search": {
+    "title": "Search messages",
+    "text": "Words to find",
+    "textHint": "Use quotes for an exact phrase, for example \"release plan\". You can also type from:@username, after:2026-11-01 or before:2026-12-01.",
+    "filters_zero": "Filters",
+    "filters_one": "Filters (1 set)",
+    "filters_other": "Filters ({{count}} set)",
+    "from": "From",
+    "removeFrom": "Remove {{name}}",
+    "place": "In",
+    "anywhere": "All conversations",
+    "groupPlace": "Group: {{name}}",
+    "directPlace": "Direct messages: {{name}}",
+    "after": "On or after",
+    "before": "Before",
+    "submit": "Search",
+    "clear": "Clear",
+    "start": "Enter a word or set a filter. Then select Search.",
+    "searching": "Searching…",
+    "empty": "No messages found. Try fewer words or fewer filters.",
+    "results": "Results",
+    "shown_zero": "Nothing on this page. Select “Show more”.",
+    "shown_one": "1 message shown.",
+    "shown_other": "{{count}} messages shown.",
+    "showMore": "Show more",
+    "loadingMore": "Loading…",
+    "sort": "Sort by",
+    "sortBy": { "relevance": "Best match", "date": "Newest first" },
+    "inGroup": "in <name>{{name}}</name>",
+    "inDirect": "in direct messages with <name>{{name}}</name>",
+    "paused": "Too many searches in a short time. Lalo searches again when the wait is over.",
+    "pausedFor": "{{seconds}} s"
   }
 }

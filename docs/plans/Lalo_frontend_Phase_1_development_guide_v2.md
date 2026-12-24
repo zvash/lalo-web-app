@@ -56,7 +56,7 @@ When the plan and the TRD disagree, the TRD wins, unless you agree on a change a
 | F5 | Real-time | F4 | 13 (done) + BC-02 (merged) | **Done** (branch `mf5/agent`, 2026-12-21) |
 | F6 | Groups | F5 | 14, 15 (done, contract synced in F3) | **Done** (branch `mf6/agent`, 2026-12-22) |
 | F7 | Rich composer and message polish | F4 | — | **Done** (branch `mf7/agent`, 2026-12-22) |
-| F8 | Search | F4, F6 | 16–17 + BC-05 | |
+| F8 | Search | F4, F6 | 16–17 + BC-05 (done, contract synced) | **Done** (branch `mf8/agent`, 2026-12-25) |
 | F9 | Account lifecycle and admin screens; the username on "Create organization" (F3 Q18) | F3 | 7 (done), 20; CO1 (done) for the username | |
 | F10 | Hardening and web product-ready gate | F1–F9 | 21 for the final run | |
 | W1 | Container image and hosting configuration | F10 | — | |
@@ -921,6 +921,13 @@ assuming. Stop after the plan and wait for my answers.
 
 ### F8: Search
 
+**Decisions.** [F8 plan, sections 8–9](f8_prs.md#8-open-questions) records 15 assumed defaults (owner review pending) and
+the decisions of the run. People search is in the sidebar and in the group picker. The address bar holds a message
+search. Both searches share one gate after a `429`. Snippets are text parts, never HTML. Lost access removes hits, also
+after a reconnect.
+
+**Agent prompt.** [Unattended F8 run](prompts/milestone_f8.md)
+
 **Goal:** members find colleagues and messages, filter results, and open a result at the right place in
 its conversation.
 
@@ -960,7 +967,7 @@ paths, if present), the backend TRD (../lalo-backend/docs/TRD-v3.md) sections 8.
 endpoints), 9.6 (search limit), 11 (search design) and ADR-020, and the backend PRD SRC-01 to SRC-09 and
 flow F6. If the search endpoints are not in the contract yet, plan against mocks and list every guess,
 especially the highlight format, as an open question. Check the current code and docs/plans/f6_prs.md.
-F0 to F6 are done.
+F0 to F7 are done.
 
 Milestone F8: search.
 - Member search typeahead with debounce and request cancellation; results named by TRD 8.11; email only
@@ -1168,6 +1175,7 @@ Read the concept before the milestone that needs it. Each link is official docum
 | F5 | Playwright WebSocket routing | <https://playwright.dev/docs/api/class-websocketroute> |
 | F6 | ARIA combobox pattern | <https://www.w3.org/WAI/ARIA/apg/patterns/combobox/> |
 | F7 | Lexical concepts and extensions | <https://lexical.dev/docs/intro> |
+| F8 | Debounce, cancellation, search state in the URL, placeholders, safe highlighting | [F8 plan, primer K1–K9](f8_prs.md#3-concepts-primer-for-the-owner), <https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation> |
 | F10 | Web Vitals, performance panel | <https://web.dev/articles/vitals>, <https://developer.chrome.com/docs/devtools/performance> |
 
 ---
@@ -1185,7 +1193,7 @@ The first column is the latest milestone that can start without the answer. Deta
 | F5 | FQ-02 / BC-02: local `allowed-origins` for the WebSocket | Tech lead |
 | F6 | FQ-10 answered in F6 Q2 (TRD 8.4 and `en.json`) | Product, design |
 | F7 | FQ-05: Vazirmatn font (OFL-1.1) remains outside F7. FQ-11 resolved for Phase 1 (memory only with forced re-sign-in recovery) | Legal |
-| F8 | FQ-09 / BC-05: search snippet format | Backend |
+| F8 | FQ-09 / BC-05 answered by backend milestone 17: parts `{text, match}` (F8 Q1) | Backend |
 | F10 | FQ-08: browser support matrix | Product |
 | W2 | FQ-01 / BC-03: same-origin `/v1`; FQ-12: production domains | Platform |
 | W3 | FQ-07: client error reporting and product events endpoint | Platform, product |

@@ -70,3 +70,17 @@ export interface InviteResult {
   readonly role: InviteRole;
   readonly items: readonly InvitationResultItem[];
 }
+
+/**
+ * F8: search. Built from the generated schemas, so a renamed field in the contract stops the compiler here or where it
+ * is used.
+ */
+export type TextPart = Readonly<Strict<Schemas['TextPartResponse']>>;
+/** `email` is omitted for callers without MEMBER_DETAILS_READ (backend TRD 9.2). `highlights` is not used (F8 Q14). */
+export type MemberHit = Readonly<Strict<Omit<Schemas['MemberHitResponse'], 'highlights'>, 'email'>>;
+export type MessageHit = Readonly<Strict<Omit<Schemas['MessageHitResponse'], 'snippet'>>> & {
+  readonly snippet: readonly TextPart[];
+};
+export interface MessageSearchPage extends CursorPage<MessageHit> {
+  readonly people: readonly Strict<Schemas['SearchPersonResponse']>[];
+}

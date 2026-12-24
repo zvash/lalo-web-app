@@ -84,6 +84,10 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
               path: 'members',
               lazy: async () => ({ Component: (await import('./routes/MembersPage')).MembersPage }),
             },
+            {
+              path: 'search',
+              lazy: async () => ({ Component: (await import('./routes/SearchPage')).SearchPage }),
+            },
 
             {
               path: 'settings',

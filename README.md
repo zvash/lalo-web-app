@@ -62,4 +62,14 @@ The composer test adds one formatted message to the same conversation per run. R
 The group test creates one group per run, `Release team <id>`, and leaves it with Mehmet as creator and Ahmed as a member.
 Sara can create 20 groups per hour. Run this flow alone with `npm run test:integration -- groups.spec.ts`.
 
+## Search
+
+"Find people" in the sidebar finds active members by the start of a nickname, a username or an email address and opens the
+direct message. "Search messages" searches the text of your conversations. Use quotes for an exact phrase. `from:@username`,
+`after:2026-11-01` and `before:2026-12-01` become filters when you press Enter. The server allows 30 searches a minute; after
+that the page waits and then searches again by itself.
+
+The search test sends one message from Ines to Mehmet per run. It skips itself while the backend has no search endpoints
+(backend milestone 17). Run it alone with `npm run test:integration -- search.spec.ts`.
+
 The integration suite may pause between sign-ins to stay within the backend limit of ten live connection tickets per minute.
