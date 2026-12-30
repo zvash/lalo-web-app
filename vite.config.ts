@@ -40,6 +40,7 @@ export default defineConfig({
     headers: securityHeaders(localCspOrigins),
   },
   build: {
+    manifest: true,
     rolldownOptions: {
       output: {
         codeSplitting: {
