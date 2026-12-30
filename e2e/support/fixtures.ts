@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, type Page } from '@playwright/test';
+import { testProductName } from './test-hooks';
+import config from '../../public/config.json' with { type: 'json' };
 import en from '../../src/shared/i18n/locales/en.json' with { type: 'json' };
 
 /**
@@ -11,14 +13,16 @@ import en from '../../src/shared/i18n/locales/en.json' with { type: 'json' };
  */
 export type Translate = (key: string, values?: Record<string, string | number>) => string;
 
-function translator(): Translate {
+function translator(productName: string): Translate {
   return (key, values = {}) => {
     const raw = key
       .split('.')
       .reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], en);
     if (typeof raw !== 'string') throw new Error(`Missing UI string: ${key}`);
     return raw
-      .replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(values[name] ?? ''))
+      .replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
+        String(values[name] ?? (name === 'productName' ? productName : '')),
+      )
       .replace(/<\/?\w+>/g, '');
   };
 }
@@ -31,10 +35,20 @@ interface Fixtures {
 }
 
 export const test = base.extend<Fixtures>({
+  context: async ({ context }, use, testInfo) => {
+    if (testInfo.project.name !== 'integration') {
+      await context.route('**/config.json', (route) =>
+        route.fulfill({ json: { ...config, productName: testProductName } }),
+      );
+    }
+    await use(context);
+  },
   // Playwright requires an empty pattern for a fixture with no dependencies.
   // eslint-disable-next-line no-empty-pattern
-  t: async ({}, use) => {
-    await use(translator());
+  t: async ({}, use, testInfo) => {
+    const productName =
+      testInfo.project.name === 'integration' ? config.productName : testProductName;
+    await use(translator(productName));
   },
   // Playwright needs the empty pattern for a fixture without dependencies.
   // eslint-disable-next-line no-empty-pattern

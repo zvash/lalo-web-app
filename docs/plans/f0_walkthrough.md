@@ -7,7 +7,7 @@
 Status: reference for the owner · Written 16 December 2026 for TRD 0.1.0 · No code was changed.
 
 Sources read: [`AGENTS.md`](../../AGENTS.md), [`docs/TRD.md`](../TRD.md) (all sections), every file in
-`src/`, `e2e/`, `scripts/`, `config/` and `public/`, [`contracts/README.md`](../../contracts/README.md),
+`src/`, `e2e/`, `scripts/`, `config/` and `public/`, [`API-contracts.md`](../../API-contracts.md),
 and the root configs (`package.json`, `index.html`, `vite.config.ts`, `vitest.config.ts`,
 `playwright.config.ts`, `tsconfig*.json`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`,
 `.editorconfig`, `.npmrc`, `.nvmrc`, `.gitignore`, `.vscode/`, `.github/workflows/verify.yml`).
@@ -1692,7 +1692,7 @@ at that moment, in English and in Persian.
 `npm run contracts:sync` copies `api/openapi.json` and `api/realtime/` from `../lalo-backend` (or
 `--from <folder>`, or `LALO_BACKEND_DIR`) into `contracts/`, and says whether `openapi.json` changed.
 Then run `npm run api:generate` and `npm run typecheck`, and commit `contracts/` and the generated file in
-the same PR ([contracts/README.md](../../contracts/README.md)).
+the same PR ([API-contracts.md](../../API-contracts.md)).
 
 `.github/workflows/verify.yml` runs `npm ci`, installs Chromium and runs `npm run verify` on every pull
 request and push to `main`; a nightly schedule runs `test:e2e:all`. On failure it uploads the Playwright

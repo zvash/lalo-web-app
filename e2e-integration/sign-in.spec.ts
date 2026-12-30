@@ -42,7 +42,7 @@ test('ID-04: Sign out ends the Keycloak session', async ({ page, t, expectNoA11y
   await expect(password(page)).toBeVisible();
 });
 
-test('USR-05: mixed-case and lowercase email sign-ins open the same Lalo account', async ({
+test('USR-05: mixed-case and lowercase email sign-ins open the same account', async ({
   page,
   t,
   request,

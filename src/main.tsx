@@ -33,8 +33,8 @@ import { installTimelineLru } from '@/features/timeline';
 /**
  * Boot sequence (TRD section 4.3):
  * 1. Remove the invitation token from the URL (first import above).
- * 2. Remove retired keys and start i18n in English.
- * 3. Load and check /config.json.
+ * 2. Remove retired keys.
+ * 3. Load and check /config.json, then start i18n.
  * 4. Restore authentication and render the router.
  */
 async function start(): Promise<void> {
@@ -43,16 +43,20 @@ async function start(): Promise<void> {
   const root = createRoot(container);
 
   removeRetiredKeys();
-  initI18n();
 
   let config: RuntimeConfig;
   try {
     config = await loadRuntimeConfig();
   } catch (error) {
     console.error('Configuration error', error instanceof Error ? error.name : typeof error);
+    const i18n = initI18n();
+    document.title = i18n.t('error.configTitle');
     root.render(<ConfigErrorScreen />);
     return;
   }
+
+  const i18n = initI18n(config.productName);
+  document.title = i18n.t('app.name');
 
   let onApiError: (error: unknown, key: readonly unknown[] | undefined) => void = () => undefined;
   const queryClient = createQueryClient({

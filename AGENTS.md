@@ -137,6 +137,7 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - **Logical CSS only:** `ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`, `border-s`,
   `rounded-e-*`. `npm run check:rtl` fails on `ml-*`, `pr-*`, `left-*`, `text-left` and similar. Do not
   use `rtl:` or `ltr:` variants: the UI never mirrors.
+- **Product name:** use `{{productName}}` in English texts. Keep startup errors neutral. Run `npm run check:names` (FE-ADR-018).
 - **Text:** every UI string goes through i18n (`t('...')`) and lives in `en.json`, the only catalog. Write
   simple English. There is no language picker and no Persian catalog.
 - **Names inside an organization (TRD 8.11, from F3):** show the nickname when it has at least two visible

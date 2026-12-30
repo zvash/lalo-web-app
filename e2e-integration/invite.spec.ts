@@ -30,7 +30,7 @@ test('PRD F2 (integration): Olivia invites a new address; the invitee registers,
     await expect(oliviaPage.getByRole('cell', { name: address })).toBeVisible();
     const link = await waitForLink(request, {
       address,
-      subject: 'Join Acme Design on Lalo',
+      subject: `Join Acme Design on ${t('app.name')}`,
       before: beforeInvite,
       pattern: INVITE_LINK,
     });

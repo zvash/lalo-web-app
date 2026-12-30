@@ -1,6 +1,8 @@
 import type { BrowserContext, Page } from '@playwright/test';
 
-/** Serves the real /config.json with features.testHooks = true (TRD 9.5, Q2). */
+export const testProductName = 'Zebra';
+
+/** Keep the test name when a test also needs cache access (TRD 9.5, Q2). */
 export async function enableTestHooks(context: BrowserContext): Promise<void> {
   await context.route('**/config.json', async (route) => {
     const response = await route.fetch();
@@ -11,7 +13,7 @@ export async function enableTestHooks(context: BrowserContext): Promise<void> {
       'features' in config && typeof config.features === 'object' ? config.features : {};
     await route.fulfill({
       response,
-      json: { ...config, features: { ...features, testHooks: true } },
+      json: { ...config, productName: testProductName, features: { ...features, testHooks: true } },
     });
   });
 }

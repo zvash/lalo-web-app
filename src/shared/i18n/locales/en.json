@@ -1,7 +1,7 @@
 {
-  "app": { "name": "Lalo", "skipToMain": "Skip to main content" },
+  "app": { "name": "{{productName}}", "skipToMain": "Skip to main content" },
   "home": {
-    "title": "Welcome to Lalo",
+    "title": "Welcome to {{productName}}",
     "body": "Sign in to talk with your team.",
     "signIn": "Sign in",
     "openPreview": "Open the design preview",
@@ -52,8 +52,8 @@
     "body": "Reload the page. If the problem stays, contact support.",
     "reload": "Reload",
     "reference": "Reference: {{traceId}}",
-    "configTitle": "Lalo cannot start",
-    "configBody": "The app configuration is missing or not valid. Contact support."
+    "configTitle": "The app cannot start",
+    "configBody": "Reload the page. If this happens again, contact your administrator."
   },
   "preview": {
     "title": "Design preview",
@@ -155,7 +155,7 @@
     "callback": {
       "pending": "Signing you in…",
       "failedTitle": "Sign-in did not finish",
-      "failedBody": "Start again. If it does not work, close this tab and open Lalo again."
+      "failedBody": "Start again. If it does not work, close this tab and open {{productName}} again."
     },
     "signedOut": { "title": "You signed out", "body": "Sign in again to continue." },
     "sessionEnded": { "title": "Your session ended. Sign in again." },
@@ -210,7 +210,7 @@
     "NOT_A_GROUP_MEMBER": "This person is not in the group.",
     "REMOVED_BY_CREATOR": "Only the group creator can add this person back.",
     "GROUP_FULL": "This group has too many members.",
-    "NETWORK_ERROR": "We could not reach Lalo. Check your connection and try again."
+    "NETWORK_ERROR": "We could not reach {{productName}}. Check your connection and try again."
   },
   "errorFallback": {
     "client": "We could not do this. Try again.",
@@ -537,8 +537,8 @@
     "connecting": "Connecting to live updates…",
     "reconnecting": "Live updates paused. Reconnecting…",
     "offline": "You are offline. New messages appear when you are back online.",
-    "tooManySessions": "Lalo is open in too many tabs or devices. Close one to get live updates here.",
-    "unavailable": "Live updates are not available right now. Lalo checks for new messages every 30 seconds.",
+    "tooManySessions": "{{productName}} is open in too many tabs or devices. Close one to get live updates here.",
+    "unavailable": "Live updates are not available right now. {{productName}} checks for new messages every 30 seconds.",
     "retryIn": "Next try in {{seconds}} s",
     "tryNow": "Try now"
   },
@@ -572,7 +572,7 @@
     "sortBy": { "relevance": "Best match", "date": "Newest first" },
     "inGroup": "in <name>{{name}}</name>",
     "inDirect": "in direct messages with <name>{{name}}</name>",
-    "paused": "Too many searches in a short time. Lalo searches again when the wait is over.",
+    "paused": "Too many searches in a short time. {{productName}} searches again when the wait is over.",
     "pausedFor": "{{seconds}} s"
   }
 }
