@@ -14,6 +14,7 @@ const steps = [
   ['format', npx, ['prettier', '--check', '.']],
   ['typecheck', npx, ['tsc', '-b']],
   ['lint', npx, ['eslint', '--max-warnings=0', '.']],
+  ['names', 'bash', ['scripts/check-names.sh']],
   ['rtl-classes', node, ['scripts/check-rtl-classes.mjs']],
   ['api-types', node, ['scripts/check-api-types.mjs']],
   ['licenses', node, ['scripts/check-licenses.mjs']],

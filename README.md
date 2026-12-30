@@ -1,7 +1,9 @@
-# Lalo web app
+# Team messaging web app
 
-The browser client for Lalo, a self-hosted team messaging service. React 19, TypeScript (strict),
+The browser client for a self-hosted team messaging service. React 19, TypeScript (strict),
 Vite 8, TanStack Query and Virtual, Tailwind CSS v4, Lexical, DOMPurify, Vitest and Playwright.
+
+Set `productName` in `public/config.json` to the same name as the backend uses.
 
 ## Quick start
 
