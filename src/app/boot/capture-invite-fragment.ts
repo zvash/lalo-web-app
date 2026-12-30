@@ -3,7 +3,7 @@ import { StorageKeys, type KeyValueStore } from '@/shared/lib/storage';
 /**
  * Invitation links carry a secret token in the URL fragment:
  *
- *     https://app.lalo.example/invite#<43-character token>
+ *     https://app.example/invite#<43-character token>
  *
  * Browsers never send the fragment to a server, so it cannot appear in server logs or in
  * a Referer header. This module makes sure the app keeps it that way (TRD section 10.5):

@@ -142,7 +142,7 @@ test('TRD 7.2.5: a forced re-sign-in keeps the draft of the open conversation', 
   await expect(page).toHaveURL(new RegExp(`${DM_SARA}$`));
   await expect(newMessage(page, t, 'Sara')).toHaveText('half a thought');
   await expect(newMessage(page, t, 'Sara').locator('.composer-bold')).toHaveText('thought');
-  expect(await page.evaluate(() => sessionStorage.getItem('lalo.reauth.v1'))).toBeNull();
+  expect(await page.evaluate(() => sessionStorage.getItem('comms.reauth.v1'))).toBeNull();
 });
 
 test('CHT-14: clicking Save waits for the IME to commit', async ({ page, context, t }) => {

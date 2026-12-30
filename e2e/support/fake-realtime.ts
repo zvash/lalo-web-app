@@ -37,7 +37,7 @@ export class FakeRealtime {
     await context.routeWebSocket('**/v1/realtime**', (ws) => {
       this.sockets.push(ws);
       ws.onMessage(() => {
-        // Lalo clients never send data (backend TRD 10.5: 1003). Record nothing; the tests assert on sockets.
+        // Clients never send data (backend TRD 10.5: 1003). Record nothing; the tests assert on sockets.
       });
       ws.onClose((code) => {
         this.closedByPage.push(code);

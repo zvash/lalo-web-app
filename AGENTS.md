@@ -1,22 +1,17 @@
-# Lalo web app — rules for coding agents
+# Web app — rules for coding agents
+
+Step 1 of version 4: the documents in `~/Sites/PlatformRevisionWithClaude` win over `docs/TRD.md`. Each task names the parts to read.
 
 **Git rule for coding agents.** You may run `git status`, `git diff`, `git add`, `git commit`,
 `git checkout` and `git branch`. Do not run `git push`, `git pull`, `git rebase` or `git reset --hard`.
 Do not edit `.gitignore`.
 
-Lalo is a self-hosted team messaging service (like Slack). This repository is the **web client**:
-a React single-page app. The backend (`../lalo-backend`) is a separate Spring Modulith project.
+The product is a self-hosted team messaging service (like Slack). This repository is the **web client**:
+a React single-page app. The backend is a separate Spring Modulith project.
 Use **simple English** for all user-facing text (PRD NFR-15).
 
-Read these before you plan anything:
-
-| Document                                                                                                               | What it gives you                                                                     |
-| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [`docs/TRD.md`](docs/TRD.md)                                                                                           | The frontend design. **It wins** when it disagrees with your habits.                  |
-| [`docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md`](docs/plans/Lalo_frontend_Phase_1_development_guide_v2.md) | Milestones and how to write a plan                                                    |
-| `../lalo-backend/docs/PRD-v3.md`                                                                                       | Product requirements and their IDs (`CHT-07`, `ORG-05`, ...)                          |
-| `../lalo-backend/docs/TRD-v3.md` §8–10, §12                                                                            | Backend flows, API rules, real-time protocol, security                                |
-| [`contracts/`](contracts/README.md)                                                                                    | The API contracts. Never guess an endpoint or a field: read `contracts/openapi.json`. |
+Read the sections named in the current task. The local design and milestone plans are historical during step 1.
+For API fields and endpoints, check `contracts/openapi.json`. Never guess.
 
 The owner of this repository is an experienced backend engineer, **not a front-end specialist**.
 Every plan and every pull request report must explain front-end concepts in plain words (see
@@ -24,14 +19,16 @@ Every plan and every pull request report must explain front-end concepts in plai
 
 ## Commands
 
-| Command                                          | Use                                                                                                                                                                   |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                                    | Dev server on http://127.0.0.1:3000 (proxies `/v1` to the backend on 127.0.0.1:8080)                                                                                  |
-| `npm run verify`                                 | **The merge gate.** Format, types, lint, logical-CSS check, API types, licenses, unit tests, build, bundle budget, end-to-end tests with right-to-left content checks |
-| `npm run verify:fast`                            | Same without build and end-to-end tests. Run it after every step.                                                                                                     |
-| `npm test` / `npm run test:watch`                | Vitest unit and component tests                                                                                                                                       |
-| `npm run test:e2e`                               | Build, then Playwright (Chromium, one English project; F2 PR 00 removes the Persian RTL project)                                                                      |
-| `npm run contracts:sync && npm run api:generate` | Update the API contracts and the generated types                                                                                                                      |
+| Command                                          | Use                                                                                                                                                                                       |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                    | Dev server on http://127.0.0.1:3000 (proxies `/v1` to the backend on 127.0.0.1:8080)                                                                                                      |
+| `npm run verify`                                 | **The merge gate.** Format, types, lint, logical-CSS check, API types, licenses, unit tests, build, bundle budget, end-to-end tests with right-to-left content checks                     |
+| `npm run verify:fast`                            | Same without build and end-to-end tests. Run it after every step.                                                                                                                         |
+| `npm test` / `npm run test:watch`                | Vitest unit and component tests                                                                                                                                                           |
+| `npm run test:e2e`                               | Build, then Playwright (Chromium, one English project; F2 PR 00 removes the Persian RTL project)                                                                                          |
+| `npm run contracts:sync && npm run api:generate` | Copy contracts from the only sibling with `api/openapi.json` and generate `api-types.d.ts`. Use `COMMS_BACKEND_DIR` or `npm run contracts:sync -- --from <folder>` to override discovery. |
+
+Run `npm run test:integration` against the local backend after `make up`, `make run` and `make seed` in the backend repository.
 
 A step is done only when `npm run verify:fast` passes. A pull request is ready only when
 `npm run verify` passes. Paste the summary table of the last run into the PR report.
@@ -123,7 +120,7 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - Tokens: only the auth feature reads or writes them. Never put a token in a URL, except the
   WebSocket ticket that the protocol requires.
 - The invitation token is captured and removed from the URL in `src/app/boot/`. Do not move that
-  import from the top of `main.tsx`. From F3 it waits in local storage (`lalo.invite.pending`, at most 30 minutes,
+  import from the top of `main.tsx`. From F3 it waits in local storage (`comms.invite.pending`, at most 30 minutes,
   TRD 10.5). It may appear only in the path of the two token requests: never in another URL, a query key, mutation
   variables or a log.
 - No new third-party origins, CDNs, fonts, analytics or scripts. The CSP (`config/security-headers.ts`)

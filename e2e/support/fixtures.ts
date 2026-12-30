@@ -79,7 +79,7 @@ export const test = base.extend<Fixtures>({
       page.on('pageerror', (error) => {
         // Integration also visits the external Keycloak theme (F1 step 9.2).
         // Report provider errors separately. An unknown source still fails the test.
-        const provider = 'http://localhost:8180/realms/lalo/';
+        const provider = 'http://localhost:8180/realms/comms/';
         if (
           testInfo.project.name === 'integration' &&
           testInfo.title.startsWith('ID-01:') &&

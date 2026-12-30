@@ -19,8 +19,8 @@ export async function enableTestHooks(context: BrowserContext): Promise<void> {
 /** The cache keys of the page (keys only). */
 export function cachedKeys(page: Page): Promise<unknown[][]> {
   return page.evaluate(() => {
-    const hooks = (window as unknown as { __laloTest__?: { queryKeys: () => unknown[][] } })
-      .__laloTest__;
+    const hooks = (window as unknown as { __appTest__?: { queryKeys: () => unknown[][] } })
+      .__appTest__;
     if (hooks === undefined) throw new Error('Call enableTestHooks(context) before page.goto().');
     return hooks.queryKeys().map((key) => [...key]);
   });

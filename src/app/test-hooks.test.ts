@@ -9,12 +9,12 @@ it('TRD 9.5: exposes only copies of query keys', () => {
   client.setQueryData(key, { name: 'Test' });
   try {
     installTestHooks(client);
-    expect(Object.keys(window.__laloTest__ ?? {})).toEqual(['queryKeys']);
-    const keys = window.__laloTest__?.queryKeys();
+    expect(Object.keys(window.__appTest__ ?? {})).toEqual(['queryKeys']);
+    const keys = window.__appTest__?.queryKeys();
     expect(keys).toEqual([key]);
     expect(keys?.[0]).not.toBe(key);
     expect(keys?.[0]?.[3]).not.toBe(key[3]);
   } finally {
-    delete window.__laloTest__;
+    delete window.__appTest__;
   }
 });

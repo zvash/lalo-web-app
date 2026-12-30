@@ -6,7 +6,7 @@ import {
   unwrapPage,
   type MemberStatus,
   type Member,
-  type LaloApiClient,
+  type ApiClient,
 } from '@/shared/api';
 // src/features/members/api/queries.ts
 const PAGE_SIZE = 50;
@@ -15,7 +15,7 @@ const FIRST_PAGE: string | null = null;
 /** `{}` means "the server's default" (Members: ACTIVE; Owners and Admins: all statuses). */
 export type MemberFilter = Readonly<{ status?: MemberStatus }>;
 
-export function membersQuery(api: LaloApiClient, orgId: string, filter: MemberFilter) {
+export function membersQuery(api: ApiClient, orgId: string, filter: MemberFilter) {
   return infiniteQueryOptions({
     queryKey: queryKeys.members(orgId, filter),
     queryFn: async ({ pageParam, signal, client }) => {

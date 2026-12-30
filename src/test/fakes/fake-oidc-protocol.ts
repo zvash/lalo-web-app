@@ -31,7 +31,7 @@ export class FakeOidcProtocol implements OidcProtocol {
       claims: {
         iss: 'fake',
         sub,
-        aud: 'lalo-web',
+        aud: 'comms-web',
         exp: Math.floor((now + expiresInMs) / 1_000),
         iat: Math.floor(now / 1_000),
       },

@@ -31,9 +31,9 @@ test("ID-11: a 403 NOT_A_MEMBER on a query removes the organization's cache and 
   expect(hasOrgKeys(await cachedKeys(page), ACME.id)).toBe(false);
   expect(hasOrgKeys(await cachedKeys(page), GLOBEX.id)).toBe(true);
   await expect(page.getByRole('link', { name: ACME.name })).toHaveCount(0); // the picker list is fresh
-  expect(await page.evaluate(() => localStorage.getItem('lalo.ui.lastOrg.v1') ?? '')).not.toContain(
-    ACME.id,
-  );
+  expect(
+    await page.evaluate(() => localStorage.getItem('comms.ui.lastOrg.v1') ?? ''),
+  ).not.toContain(ACME.id);
   await expectNoA11yViolations(page);
 });
 test("ID-11: a 403 NOT_A_MEMBER on save removes the organization's cache and opens the picker with a notice", async ({
@@ -62,8 +62,8 @@ test("ID-11: a 403 NOT_A_MEMBER on save removes the organization's cache and ope
   expect(hasOrgKeys(await cachedKeys(page), ACME.id)).toBe(false);
 
   await expect(page.getByRole('link', { name: ACME.name })).toHaveCount(0); // the picker list is fresh
-  expect(await page.evaluate(() => localStorage.getItem('lalo.ui.lastOrg.v1') ?? '')).not.toContain(
-    ACME.id,
-  );
+  expect(
+    await page.evaluate(() => localStorage.getItem('comms.ui.lastOrg.v1') ?? ''),
+  ).not.toContain(ACME.id);
   await expectNoA11yViolations(page);
 });

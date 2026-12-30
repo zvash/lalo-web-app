@@ -1,6 +1,6 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import {
-  type LaloApiClient,
+  type ApiClient,
   type Conversation,
   unwrapPage,
   unwrapModel,
@@ -22,7 +22,7 @@ import { currentPage } from './departures';
 const PAGE_SIZE = 50;
 
 export async function fetchConversations(
-  api: LaloApiClient,
+  api: ApiClient,
   orgId: string,
   cursor: string | null,
   signal?: AbortSignal,
@@ -44,7 +44,7 @@ export const peopleOf = (items: readonly Conversation[]) =>
   items.flatMap((c) => (c.otherUser === null ? [] : [personName(c.otherUser)]));
 
 /** TRD 7.4: ['org', orgId, 'conversations'], kept fresh by writes; a refetch reconciles (TRD 7.5). */
-export function conversationsQuery(api: LaloApiClient, orgId: string) {
+export function conversationsQuery(api: ApiClient, orgId: string) {
   return queryOptions({
     queryKey: queryKeys.conversations(orgId),
     queryFn: async ({ signal, client, queryKey }) => {
@@ -61,7 +61,7 @@ export function conversationsQuery(api: LaloApiClient, orgId: string) {
   });
 }
 
-export function conversationQuery(api: LaloApiClient, orgId: string, conversationId: string) {
+export function conversationQuery(api: ApiClient, orgId: string, conversationId: string) {
   return queryOptions({
     queryKey: queryKeys.conversation(orgId, conversationId),
     queryFn: async ({ signal, client, queryKey }) => {

@@ -8,7 +8,7 @@
  */
 
 export interface CspOrigins {
-  /** Origin of the Keycloak realm, for example `https://auth.lalo.example`. */
+  /** Origin of the Keycloak realm, for example `https://auth.app.example`. */
   readonly identityProvider: string;
   /** Extra origins for `connect-src`, for example a separate API or WebSocket host. */
   readonly connect?: readonly string[];

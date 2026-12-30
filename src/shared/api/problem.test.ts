@@ -8,7 +8,7 @@ function problemResponse(status: number, headers: Record<string, string> = {}): 
 describe('apiErrorFromResponse', () => {
   it('reads code, trace ID and field errors from Problem Details', () => {
     const error = apiErrorFromResponse(problemResponse(400), {
-      type: 'https://docs.lalo.example/errors/validation-failed',
+      type: 'https://docs.app.example/errors/validation-failed',
       title: 'Some of the data is not valid.',
       status: 400,
       code: 'VALIDATION_FAILED',

@@ -1,19 +1,19 @@
 import { use, createContext, type ReactNode } from 'react';
-import type { LaloApiClient } from './client';
-const ApiClientContext = createContext<LaloApiClient | null>(null);
+import type { ApiClient } from './client';
+const ApiClientContext = createContext<ApiClient | null>(null);
 
 export function ApiClientProvider({
   client,
   children,
 }: {
-  client: LaloApiClient;
+  client: ApiClient;
   children: ReactNode;
 }) {
   return <ApiClientContext value={client}>{children}</ApiClientContext>;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components -- hook belongs with its provider
-export function useApiClient(): LaloApiClient {
+export function useApiClient(): ApiClient {
   const client = use(ApiClientContext);
   if (client === null) throw new Error('useApiClient() needs <ApiClientProvider>.');
   return client;

@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
 /**
- * The token set that all tabs share in localStorage `lalo.auth.v1` (TRD 7.2.3, 10.7).
+ * The token set that all tabs share in localStorage `comms.auth.v1` (TRD 7.2.3, 10.7).
  * Only what the protocol needs. `claims` keeps five ID-token claims without personal data; the
  * refresh check of oidc-client-ts needs them when Keycloak sends no new ID token.
  */

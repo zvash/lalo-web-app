@@ -3,7 +3,7 @@ import { codePoints, hasLineSeparator, isJavaBlank, normalizeSingleLine } from '
 
 /** GRP-02, backend TRD 12.7: a single-line name of 1–80 code points after normalization (Cc removed, NFC, trimmed). */
 export const GROUP_NAME_MAX = 80;
-/** GRP-03 (Q5): the default limit `lalo.chat.groups.max-members`, creator included. The server decides (GROUP_FULL). */
+/** GRP-03 (Q5): the default limit `comms.chat.groups.max-members`, creator included. The server decides (GROUP_FULL). */
 export const GROUP_MAX_MEMBERS = 100;
 /** Create: at least 1 and at most 99 other people (backend TRD 8.5). */
 export const CREATE_MAX_PEOPLE = GROUP_MAX_MEMBERS - 1;

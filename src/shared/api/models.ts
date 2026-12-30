@@ -1,4 +1,4 @@
-import type { components } from './generated/lalo-api';
+import type { components } from './generated/api-types';
 
 /**
  * Domain types for API responses (TRD section 7.3).

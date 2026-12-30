@@ -2,7 +2,7 @@ import type { Seq } from '@/shared/lib/seq';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   queryKeys,
-  type LaloApiClient,
+  type ApiClient,
   type MessagePage,
   checkPage,
   unwrapModel,
@@ -19,7 +19,7 @@ export interface Bounds {
 
 /** GET …/messages (backend TRD 9.2). Every page carries the names of its senders (D3). */
 export async function fetchHistory(
-  api: LaloApiClient,
+  api: ApiClient,
   client: QueryClient,
   orgId: string,
   conversationId: string,

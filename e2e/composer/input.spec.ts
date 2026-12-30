@@ -9,7 +9,7 @@ test('TRD 10.6: pasting HTML inserts only its plain text', async ({ page, t }) =
       '<b>Bold</b><img src="x" onerror="window.__pasted = true"><table style="position:fixed;inset:0"><tr><td>cell</td></tr></table>',
     'text/plain': 'Bold\ncell',
     'application/x-lexical-editor': JSON.stringify({
-      namespace: 'lalo-composer',
+      namespace: 'comms-composer',
       nodes: [{ type: 'heading', tag: 'h1', version: 1, children: [] }],
     }),
   });

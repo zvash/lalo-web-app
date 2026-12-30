@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 
 declare global {
   interface Window {
-    __laloTest__?: { readonly queryKeys: () => readonly (readonly unknown[])[] };
+    __appTest__?: { readonly queryKeys: () => readonly (readonly unknown[])[] };
   }
 }
 
@@ -12,7 +12,7 @@ declare global {
  * (organization and conversation IDs, a search text later), never cached data.
  */
 export function installTestHooks(queryClient: QueryClient): void {
-  window.__laloTest__ = Object.freeze({
+  window.__appTest__ = Object.freeze({
     queryKeys: () =>
       queryClient
         .getQueryCache()

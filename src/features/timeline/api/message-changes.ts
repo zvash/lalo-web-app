@@ -1,7 +1,7 @@
 import { type QueryClient, useQueryClient, useMutation } from '@tanstack/react-query';
 import {
   type Message,
-  type LaloApiClient,
+  type ApiClient,
   queryKeys,
   mutationKeys,
   useApiClient,
@@ -97,7 +97,7 @@ export function useMessageChange(orgId: string, conversationId: string) {
 }
 
 async function reloadMessage(
-  api: LaloApiClient,
+  api: ApiClient,
   client: QueryClient,
   orgId: string,
   conversationId: string,

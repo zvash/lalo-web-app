@@ -27,10 +27,10 @@ it('ID-02: limits library operations to the OIDC prefix', () => {
   localStore.remove(StorageKeys.authTokenSet);
 });
 
-it('Q1: a stored lalo.ui.locale is removed at start', () => {
-  globalThis.localStorage.setItem('lalo.ui.locale', 'fa');
+it('Q1: a stored comms.ui.locale is removed at start', () => {
+  globalThis.localStorage.setItem('comms.ui.locale', 'fa');
   removeRetiredKeys();
-  expect(globalThis.localStorage.getItem('lalo.ui.locale')).toBeNull();
+  expect(globalThis.localStorage.getItem('comms.ui.locale')).toBeNull();
 });
 
 it('Q1: blocked storage does not prevent startup', () => {

@@ -1,10 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import {
-  invalidateGroupMembers,
-  queryKeys,
-  type Conversation,
-  type LaloApiClient,
-} from '@/shared/api';
+import { invalidateGroupMembers, queryKeys, type Conversation, type ApiClient } from '@/shared/api';
 import { toSeq, type Seq } from '@/shared/lib/seq';
 import { refreshConversation } from '@/features/conversations';
 import { catchUpTimeline } from '@/features/timeline';
@@ -16,7 +11,7 @@ import { catchUpTimeline } from '@/features/timeline';
  * itself succeeded, and the cache hooks already handled a failed read (TRD 7.9).
  */
 export async function afterGroupChange(
-  api: LaloApiClient,
+  api: ApiClient,
   client: QueryClient,
   orgId: string,
   conversationId: string,

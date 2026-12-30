@@ -65,7 +65,7 @@ test('ORG-05: preview → sign in → accept opens the organization; the token n
   expect((keycloak.authorizeParams?.toString() ?? '').includes(TOKEN)).toBe(false);
   const storage = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
   expect(storage.includes(TOKEN)).toBe(false);
-  expect(storage).not.toContain('lalo.invite.pending');
+  expect(storage).not.toContain('comms.invite.pending');
   expect(JSON.stringify(await cachedKeys(page)).includes(TOKEN)).toBe(false);
 });
 
@@ -98,9 +98,9 @@ for (const { status, code, final } of ACCEPT_ERRORS) {
     if (code === 'INVITATION_EMAIL_MISMATCH')
       await expect(page.getByRole('button', { name: t('auth.signOut') })).toBeVisible();
     if (code === 'INVITATION_ALREADY_USED')
-      await expect(page.getByRole('link', { name: t('invite.openLalo') })).toBeVisible();
+      await expect(page.getByRole('link', { name: t('invite.openWorkspaces') })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveText(t(`errors.${code}`));
-    const kept = await page.evaluate(() => localStorage.getItem('lalo.invite.pending') !== null);
+    const kept = await page.evaluate(() => localStorage.getItem('comms.invite.pending') !== null);
     expect(kept).toBe(!final);
     await expectNoA11yViolations(page);
   });
@@ -134,7 +134,7 @@ for (const [status, code] of [
     }
     await expect(page.getByRole('alert')).toContainText(t('errors.' + code));
     await expect
-      .poll(() => page.evaluate(() => localStorage.getItem('lalo.invite.pending') !== null))
+      .poll(() => page.evaluate(() => localStorage.getItem('comms.invite.pending') !== null))
       .toBe(status === 429);
     await expectNoA11yViolations(page);
     if (status === 429) {
@@ -168,7 +168,7 @@ test('ORG-17: registration returns to Join and a taken username can be changed',
   await join.click();
   await expect(input).toHaveAttribute('aria-invalid', 'true');
   await expect(page.getByText(t('errors.USERNAME_TAKEN'))).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('lalo.invite.pending') !== null)).toBe(
+  expect(await page.evaluate(() => localStorage.getItem('comms.invite.pending') !== null)).toBe(
     true,
   );
   await expectNoA11yViolations(page);

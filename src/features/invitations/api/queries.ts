@@ -6,14 +6,14 @@ import {
   type InvitationPreview,
   type Invitation,
   type InvitationStatus,
-  type LaloApiClient,
+  type ApiClient,
 } from '@/shared/api';
 const FIRST_PAGE: string | null = null;
 const PAGE_SIZE = 50;
 // src/features/invitations/api/queries.ts
 export type InvitationFilter = Readonly<{ status?: InvitationStatus }>;
 
-export function invitationsQuery(api: LaloApiClient, orgId: string, filter: InvitationFilter) {
+export function invitationsQuery(api: ApiClient, orgId: string, filter: InvitationFilter) {
   return infiniteQueryOptions({
     queryKey: queryKeys.invitations(orgId, filter),
     queryFn: ({ pageParam, signal }) =>
@@ -38,7 +38,7 @@ export function invitationsQuery(api: LaloApiClient, orgId: string, filter: Invi
 
 // src/features/invitations/api/queries.ts — addition
 /** TRD 10.5 step 4. The key is a constant: the token never enters a key (D9). The client drops Authorization. */
-export function invitationPreviewQuery(api: LaloApiClient, token: string) {
+export function invitationPreviewQuery(api: ApiClient, token: string) {
   return queryOptions({
     queryKey: queryKeys.invitationPreview(),
     queryFn: ({ signal }) =>

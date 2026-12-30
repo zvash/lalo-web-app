@@ -1,6 +1,6 @@
 import type { Query, QueryClient } from '@tanstack/react-query';
 import {
-  type LaloApiClient,
+  type ApiClient,
   type Message,
   type MessageChange,
   queryKeys,
@@ -43,7 +43,7 @@ const onScreen = (query: Query<TimelineWindow> | undefined) =>
  * and the page (read before the event) would not contain it. client.query() joins the running request.
  */
 async function afterFirstLoad(
-  api: LaloApiClient,
+  api: ApiClient,
   client: QueryClient,
   orgId: string,
   conversationId: string,
@@ -60,7 +60,7 @@ async function afterFirstLoad(
 // Use the existing history mutation key so the global access-loss hooks see failed
 // reads even when they originate outside React (a live gap or a reconnect).
 function readLiveHistory(
-  api: LaloApiClient,
+  api: ApiClient,
   client: QueryClient,
   orgId: string,
   conversationId: string,
@@ -84,7 +84,7 @@ function readLiveHistory(
  * A failed or too long fill keeps the reader's place and offers "Jump to latest". Shared with the send pipeline.
  */
 export async function fillThenInsert(
-  api: LaloApiClient,
+  api: ApiClient,
   client: QueryClient,
   orgId: string,
   conversationId: string,
@@ -121,7 +121,7 @@ export async function fillThenInsert(
 
 /** F5 message.created (TRD 7.6): append, fill a gap first, or only raise highestSeq while away from the live end. */
 export async function applyLiveMessage(
-  api: LaloApiClient,
+  api: ApiClient,
   client: QueryClient,
   orgId: string,
   conversationId: string,
@@ -143,7 +143,7 @@ export async function applyLiveMessage(
  * this window does not have yet, above its end, is a gap signal: load up to and including that message over REST.
  */
 export async function applyLivePatch(
-  api: LaloApiClient,
+  api: ApiClient,
   client: QueryClient,
   orgId: string,
   conversationId: string,
@@ -172,7 +172,7 @@ export async function applyLivePatch(
  * keeps the reader's place, Q3); then refresh the rendered rows, because edits and deletes keep their seq (Q4).
  */
 export async function reconcileTimeline(
-  api: LaloApiClient,
+  api: ApiClient,
   client: QueryClient,
   orgId: string,
   conversationId: string,
@@ -216,7 +216,7 @@ export async function reconcileTimeline(
  * The push of the same SYSTEM message is deduplicated by id (FQA-08).
  */
 export async function catchUpTimeline(
-  api: LaloApiClient,
+  api: ApiClient,
   client: QueryClient,
   orgId: string,
   conversationId: string,
@@ -244,7 +244,7 @@ export async function catchUpTimeline(
  * Until then the row says "someone". A failure leaves it so; the next history read brings the names.
  */
 export async function repairNames(
-  api: LaloApiClient,
+  api: ApiClient,
   client: QueryClient,
   orgId: string,
   conversationId: string,

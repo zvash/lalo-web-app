@@ -22,7 +22,7 @@ export const SAMPLE_TEXTS = [
   'لطفاً فایل `release-plan.md` را بررسی کن و نظرت را بگو.',
   'The Persian word for team is «تیم».',
   'من با API نسخه‌ی v1 کار می‌کنم و همه چیز درست است.',
-  'Can you check the logs? The steps are at https://lalo.example/docs/runbook',
+  'Can you check the logs? The steps are at https://app.example/docs/runbook',
   '**Deploy done.** _No_ errors in the last hour. ~~Rollback plan~~ not needed.',
   'Here is the query:\n```\nSELECT id, seq\nFROM chat.message\nWHERE conversation_id = $1; -- پیام‌ها\n```',
   'خط اول به فارسی\nSecond line in English\nخط سوم',

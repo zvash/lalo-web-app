@@ -1,26 +1,53 @@
 #!/usr/bin/env node
 // Copy the backend API contracts into contracts/ (TRD section 7.3).
 //
-//   npm run contracts:sync                       # from ../lalo-backend
-//   npm run contracts:sync -- --from /path/to/lalo-backend
+//   npm run contracts:sync                       # auto-detect the backend
+//   npm run contracts:sync -- --from /path/to/backend
 //
 // Then run `npm run api:generate`, fix the compile errors, and commit contracts/ and
 // src/shared/api/generated/ in the same pull request.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const fromIndex = process.argv.indexOf('--from');
-const backend = resolve(
-  fromIndex > 0
-    ? process.argv[fromIndex + 1]
-    : (process.env.LALO_BACKEND_DIR ?? join(root, '../lalo-backend')),
-);
-const source = join(backend, 'api');
+function findBackend() {
+  const parent = resolve(root, '..');
+  const matches = readdirSync(parent)
+    .map((name) => join(parent, name))
+    .filter(
+      (dir) =>
+        dir !== resolve(root) &&
+        statSync(join(dir, 'api/openapi.json'), { throwIfNoEntry: false })?.isFile(),
+    );
+  if (matches.length !== 1) {
+    console.error(
+      `Expected one sibling folder with api/openapi.json, found ${matches.length}. Set COMMS_BACKEND_DIR or use --from <folder>.`,
+    );
+    process.exit(1);
+  }
+  return matches[0];
+}
 
-if (!existsSync(join(source, 'openapi.json'))) {
-  console.error(`No API contract at ${source}/openapi.json. Use --from <lalo-backend folder>.`);
+const fromIndex = process.argv.indexOf('--from');
+const backend =
+  fromIndex > 0 ? process.argv[fromIndex + 1] : (process.env.COMMS_BACKEND_DIR ?? findBackend());
+if (!backend) {
+  console.error('Specify a backend folder with --from <folder> or COMMS_BACKEND_DIR.');
+  process.exit(1);
+}
+const source = resolve(backend, 'api');
+
+if (!statSync(join(source, 'openapi.json'), { throwIfNoEntry: false })?.isFile()) {
+  console.error(`No API contract at ${source}/openapi.json. Use --from <backend folder>.`);
   process.exit(1);
 }
 

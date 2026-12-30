@@ -44,9 +44,9 @@ function FinalMessage({
           </button>
         </>
       )}
-      {signedIn && outcome.openLalo && (
+      {signedIn && outcome.openWorkspaces && (
         <Link className="underline" to="/">
-          {t('invite.openLalo')}
+          {t('invite.openWorkspaces')}
         </Link>
       )}
     </>

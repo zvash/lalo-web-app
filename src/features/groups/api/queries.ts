@@ -5,7 +5,7 @@ import {
   writePeople,
   personOfGroupMember,
   type GroupMember,
-  type LaloApiClient,
+  type ApiClient,
 } from '@/shared/api';
 
 /** backend TRD 9.2: 1–100 rows per page, ordered by user ID; a group has at most 100 members by default. */
@@ -17,7 +17,7 @@ const FIRST_PAGE: string | null = null;
  * A read-mostly list: pages with "Show more", not virtualized (TRD 8.7). Every page updates the people entry (TRD 8.11).
  * The key sits under the conversation, so the conversation exit removes it too (TRD 7.9).
  */
-export function groupMembersQuery(api: LaloApiClient, orgId: string, conversationId: string) {
+export function groupMembersQuery(api: ApiClient, orgId: string, conversationId: string) {
   return infiniteQueryOptions({
     queryKey: queryKeys.groupMembers(orgId, conversationId),
     queryFn: async ({ pageParam, signal, client }) => {

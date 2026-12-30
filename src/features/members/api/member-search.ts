@@ -4,7 +4,7 @@ import {
   throughSearchGate,
   unwrapModel,
   writePeople,
-  type LaloApiClient,
+  type ApiClient,
   type CursorPage,
   type MemberHit,
 } from '@/shared/api';
@@ -15,7 +15,7 @@ import { MEMBER_HITS, personOfHit } from '../model/member-search';
  * small spelling errors in nicknames (SRC-08). `email` is there only for Owners and Admins (ORG-07). `signal` aborts the
  * request when nobody waits for this text any more (K2).
  */
-export function memberSearchQuery(api: LaloApiClient, orgId: string, q: string) {
+export function memberSearchQuery(api: ApiClient, orgId: string, q: string) {
   return queryOptions({
     queryKey: queryKeys.memberSearch(orgId, q),
     queryFn: ({ signal, client }) =>

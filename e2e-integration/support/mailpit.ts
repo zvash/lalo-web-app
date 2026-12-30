@@ -1,10 +1,10 @@
 // e2e-integration/support/mailpit.ts
 import { expect, type APIRequestContext } from '@playwright/test';
 
-export const MAILPIT = process.env.LALO_MAILPIT_URL ?? 'http://localhost:8025'; // Q19
+export const MAILPIT = process.env.COMMS_MAILPIT_URL ?? 'http://localhost:8025'; // Q19
 export const INVITE_LINK = /http:\/\/127\.0\.0\.1:3000\/invite#[A-Za-z0-9_-]{43}(?=\s|$)/;
 export const VERIFY_LINK =
-  /http:\/\/localhost:8180\/realms\/lalo\/login-actions\/action-token\?[^\s<>]+/;
+  /http:\/\/localhost:8180\/realms\/comms\/login-actions\/action-token\?[^\s<>]+/;
 
 interface Summary {
   readonly id: string;

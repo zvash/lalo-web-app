@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { type LaloApiClient, type Message, queryKeys } from '@/shared/api';
+import { type ApiClient, type Message, queryKeys } from '@/shared/api';
 import type { TimelineWindow } from '../model/timeline-window';
 import { confirmSend } from '../model/pending';
 import { fillThenInsert } from './live';
@@ -9,7 +9,7 @@ import { fillThenInsert } from './live';
  * fill fails or is too long, keep the reader's place and offer "Jump to latest" (Q5). F5 shares the fill (live.ts).
  */
 export async function applySentMessage(
-  api: LaloApiClient,
+  api: ApiClient,
   client: QueryClient,
   orgId: string,
   conversationId: string,

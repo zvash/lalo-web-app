@@ -5,7 +5,7 @@ export interface LastOrg {
   readonly orgId: string;
 }
 
-/** `lalo.ui.lastOrg.v1` (TRD 10.7). A broken or foreign value is the same as none. */
+/** `comms.ui.lastOrg.v1` (TRD 10.7). A broken or foreign value is the same as none. */
 export function parseLastOrg(raw: string | null): LastOrg | null {
   if (raw === null) return null;
   try {

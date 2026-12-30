@@ -1,5 +1,5 @@
 /**
- * Mirrors of the backend's text rules (backend TRD 12.7; `com.lalo.shared.Text`). The server is the
+ * Mirrors of the backend's text rules (backend TRD 12.7; `comms.shared.Text`). The server is the
  * authority. The app uses them for early feedback and to send the value the server would store.
  */
 /* eslint-disable no-control-regex -- matching control characters is the purpose */

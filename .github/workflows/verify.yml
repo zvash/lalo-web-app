@@ -1,4 +1,4 @@
-# CI for the Lalo web app (TRD section 10.10).
+# CI for the web app (TRD section 10.10).
 #
 # Runs the same command as a developer: `npm run verify`. The local run stays the merge
 # gate until the platform phase (P2) provides CI. This file works on GitHub Actions. For

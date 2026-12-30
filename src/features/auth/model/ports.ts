@@ -31,7 +31,7 @@ export interface LockPort {
   withLock<T>(name: string, task: () => Promise<T>): Promise<T>;
 }
 
-/** The lalo.auth.v1 key: the storage wrapper in the app, a memory hub in tests. */
+/** The comms.auth.v1 key: the storage wrapper in the app, a memory hub in tests. */
 export interface TokenStorePort {
   get(): string | null;
   set(value: string): void;

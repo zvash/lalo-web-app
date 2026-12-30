@@ -2,7 +2,7 @@ import { OrgExitContext, type OrgExit } from '../org-exit';
 import { GroupExitContext, type ExitGroup } from '../conversation-exit';
 import { RealtimeContext, type RealtimeHandle } from '../realtime/realtime-handle';
 import { AuthSessionProvider, type AuthSession } from '@/features/auth';
-import { ApiClientProvider, type LaloApiClient } from '@/shared/api';
+import { ApiClientProvider, type ApiClient } from '@/shared/api';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { RuntimeConfigProvider, type RuntimeConfig } from '@/shared/config';
@@ -29,7 +29,7 @@ export function AppProviders({
   /** F6: the group exit for pages (leave a group, Q18). */
   exitGroup: ExitGroup;
   realtime: RealtimeHandle;
-  api: LaloApiClient;
+  api: ApiClient;
   config: RuntimeConfig;
   queryClient: QueryClient;
   children: ReactNode;

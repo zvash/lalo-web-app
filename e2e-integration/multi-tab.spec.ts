@@ -31,7 +31,7 @@ test('ID-03: with the real Keycloak, two tabs refresh once and both keep working
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const stored: unknown = JSON.parse(localStorage.getItem('lalo.auth.v1') ?? 'null');
+        const stored: unknown = JSON.parse(localStorage.getItem('comms.auth.v1') ?? 'null');
         return (
           typeof stored === 'object' &&
           stored !== null &&

@@ -2,7 +2,7 @@ import { MAILPIT } from './mailpit';
 export default async function globalSetup(): Promise<void> {
   const checks = [
     ['Mailpit', MAILPIT + '/api/v1/info', 200],
-    ['Keycloak', 'http://localhost:8180/realms/lalo/.well-known/openid-configuration', 200],
+    ['Keycloak', 'http://localhost:8180/realms/comms/.well-known/openid-configuration', 200],
     ['Backend', 'http://127.0.0.1:8080/v1/me', 401], // 401 without a token = the backend runs
   ] as const;
   for (const [name, url, expected] of checks) {
@@ -14,7 +14,7 @@ export default async function globalSetup(): Promise<void> {
     }
     if (status !== expected) {
       throw new Error(
-        `${name} is not ready (${url} gave ${String(status)}). In lalo-backend run: make up, make run, make seed.`,
+        `${name} is not ready (${url} gave ${String(status)}). In the backend repository run: make up, make run, make seed.`,
       );
     }
   }
@@ -22,7 +22,7 @@ export default async function globalSetup(): Promise<void> {
 }
 
 const APP_ORIGIN = 'http://127.0.0.1:3000';
-const TOKEN_ENDPOINT = 'http://localhost:8180/realms/lalo/protocol/openid-connect/token';
+const TOKEN_ENDPOINT = 'http://localhost:8180/realms/comms/protocol/openid-connect/token';
 
 /**
  * Q10: BC-01 must be in the RUNNING Keycloak. The realm file is imported only when the container is
@@ -43,8 +43,7 @@ async function checkWebOrigin(): Promise<void> {
   if (allowed !== APP_ORIGIN) {
     throw new Error(
       `Keycloak does not allow ${APP_ORIGIN} (BC-01; Access-Control-Allow-Origin: ${String(allowed)}). ` +
-        'In lalo-backend: merge or check out web/local-client, then run `docker compose rm -sf keycloak && make up`. ' +
-        'See docs/Lalo_frontend_local_development_environment_setup.md, Step 7.',
+        'Check the web origins for the comms-web client in the comms realm.',
     );
   }
 }

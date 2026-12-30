@@ -5,7 +5,7 @@ import {
   isTimelineKey,
   queryKeys,
   recheckMessageSearches,
-  type LaloApiClient,
+  type ApiClient,
   type Me,
 } from '@/shared/api';
 import { reconcileTimeline } from '@/features/timeline';
@@ -13,7 +13,7 @@ import type { SessionReady } from '../model/events';
 import { memberOrgIds, type RemovalReason } from './dispatch';
 
 export interface ReconcileDeps {
-  readonly api: LaloApiClient;
+  readonly api: ApiClient;
   readonly client: QueryClient;
   readonly leaveOrganization: (orgId: string, reason: RemovalReason) => void;
 }

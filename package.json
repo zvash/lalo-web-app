@@ -1,5 +1,5 @@
 {
-  "name": "lalo-web-app",
+  "name": "comms-web-app",
   "version": "0.1.0",
   "private": true,
   "description": "Lalo web client: React single-page app for the Lalo messaging service.",
@@ -27,7 +27,7 @@
     "check:licenses": "node scripts/check-licenses.mjs",
     "check:bundle": "node scripts/check-bundle-size.mjs",
     "contracts:sync": "node scripts/sync-contracts.mjs",
-    "api:generate": "openapi-typescript contracts/openapi.json -o src/shared/api/generated/lalo-api.d.ts",
+    "api:generate": "openapi-typescript contracts/openapi.json -o src/shared/api/generated/api-types.d.ts",
     "api:check": "node scripts/check-api-types.mjs",
     "verify": "node scripts/verify.mjs",
     "verify:fast": "node scripts/verify.mjs --fast"
