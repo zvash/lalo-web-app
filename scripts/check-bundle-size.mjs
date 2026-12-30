@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { firstConversationFiles } from './lib/first-conversation.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const budget = JSON.parse(readFileSync(join(root, 'config/bundle-budget.json'), 'utf8'));
@@ -19,8 +20,9 @@ try {
   process.exit(1);
 }
 
-const html = readFileSync(join(root, 'dist/index.html'), 'utf8');
-const entry = /src="\/assets\/([^"]+\.js)"/.exec(html)?.[1];
+const manifest = JSON.parse(readFileSync(join(root, 'dist/.vite/manifest.json'), 'utf8'));
+const files = firstConversationFiles(manifest, budget.firstConversation);
+const entry = manifest['index.html'].file;
 const kib = (bytes) => Math.round((bytes / 1024) * 10) / 10;
 
 const rows = [];
@@ -29,13 +31,13 @@ let totalJs = 0;
 for (const name of names.filter((n) => n.endsWith('.js') || n.endsWith('.css'))) {
   const gzip = gzipSync(readFileSync(join(assets, name))).length;
   const isCss = name.endsWith('.css');
-  const isEntry = name === entry;
+  const isEntry = `assets/${name}` === entry;
   const limit = isCss
     ? budget.cssGzipKiB
     : isEntry
       ? budget.entryJsGzipKiB
       : budget.lazyChunkGzipKiB;
-  if (!isCss) totalJs += gzip;
+  if (!isCss && files.delete(`assets/${name}`)) totalJs += gzip;
   rows.push({
     file: name,
     kind: isCss ? 'css' : isEntry ? 'entry' : 'lazy',
@@ -44,12 +46,15 @@ for (const name of names.filter((n) => n.endsWith('.js') || n.endsWith('.css')))
   });
   if (kib(gzip) > limit) problems.push(`${name}: ${kib(gzip)} KiB > ${limit} KiB`);
 }
-if (kib(totalJs) > budget.totalJsGzipKiB) {
-  problems.push(`all JavaScript: ${kib(totalJs)} KiB > ${budget.totalJsGzipKiB} KiB`);
+if (files.size) throw new Error(`Missing generated files: ${[...files].join(', ')}`);
+if (kib(totalJs) > budget.firstConversationGzipKiB) {
+  problems.push(`first conversation: ${kib(totalJs)} KiB > ${budget.firstConversationGzipKiB} KiB`);
 }
 
 console.table(rows);
-console.log(`Total JavaScript (gzip): ${kib(totalJs)} KiB of ${budget.totalJsGzipKiB} KiB`);
+console.log(
+  `First conversation JavaScript (gzip): ${kib(totalJs)} KiB of ${budget.firstConversationGzipKiB} KiB`,
+);
 if (problems.length > 0) {
   console.error('Bundle budget exceeded:\n  ' + problems.join('\n  '));
   process.exit(1);

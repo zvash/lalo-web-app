@@ -28,6 +28,10 @@ Every plan and every pull request report must explain front-end concepts in plai
 | `npm run test:e2e`                               | Build, then Playwright (Chromium, one English project; F2 PR 00 removes the Persian RTL project)                                                                                          |
 | `npm run contracts:sync && npm run api:generate` | Copy contracts from the only sibling with `api/openapi.json` and generate `api-types.d.ts`. Use `COMMS_BACKEND_DIR` or `npm run contracts:sync -- --from <folder>` to override discovery. |
 
+Run `bash scripts/check-image.sh` after changes to the image, runtime configuration or security headers.
+It needs Docker and compares nginx with Vite preview. Keep `config/nginx.conf.template` at this path
+because the backend uses it to find the web project.
+
 Run `npm run test:integration` against the local backend after `make up`, `make run` and `make seed` in the backend repository.
 
 A step is done only when `npm run verify:fast` passes. A pull request is ready only when
