@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { firstConversationFiles } from './lib/first-conversation.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const budget = JSON.parse(readFileSync(join(root, 'config/bundle-budget.json'), 'utf8'));
@@ -20,18 +21,7 @@ try {
 }
 
 const manifest = JSON.parse(readFileSync(join(root, 'dist/.vite/manifest.json'), 'utf8'));
-const files = new Set();
-function visit(key) {
-  // Shared chunks have hashed keys but stable names.
-  const part = Object.hasOwn(manifest, key)
-    ? manifest[key]
-    : Object.values(manifest).find((chunk) => chunk.name === key);
-  if (!part) throw new Error(`Not in the manifest: ${key}`);
-  if (files.has(part.file)) return;
-  files.add(part.file);
-  part.imports?.forEach(visit);
-}
-['index.html', ...budget.firstConversation].forEach(visit);
+const files = firstConversationFiles(manifest, budget.firstConversation);
 const entry = manifest['index.html'].file;
 const kib = (bytes) => Math.round((bytes / 1024) * 10) / 10;
 
