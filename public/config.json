@@ -3,8 +3,8 @@
   "apiBaseUrl": "/",
   "realtimeUrl": null,
   "oidc": {
-    "authority": "http://localhost:8180/realms/lalo",
-    "clientId": "lalo-web",
+    "authority": "http://localhost:8180/realms/comms",
+    "clientId": "comms-web",
     "redirectPath": "/callback",
     "postLogoutRedirectPath": "/signed-out",
     "scope": "openid profile email"

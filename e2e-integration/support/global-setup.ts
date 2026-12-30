@@ -14,7 +14,7 @@ export default async function globalSetup(): Promise<void> {
     }
     if (status !== expected) {
       throw new Error(
-        `${name} is not ready (${url} gave ${String(status)}). In comms-backend run: make up, make run, make seed.`,
+        `${name} is not ready (${url} gave ${String(status)}). In the backend repository run: make up, make run, make seed.`,
       );
     }
   }
@@ -43,8 +43,7 @@ async function checkWebOrigin(): Promise<void> {
   if (allowed !== APP_ORIGIN) {
     throw new Error(
       `Keycloak does not allow ${APP_ORIGIN} (BC-01; Access-Control-Allow-Origin: ${String(allowed)}). ` +
-        'In comms-backend: merge or check out web/local-client, then run `docker compose rm -sf keycloak && make up`. ' +
-        'See docs/Lalo_frontend_local_development_environment_setup.md, Step 7.',
+        'Check the web origins for the comms-web client in the comms realm.',
     );
   }
 }
