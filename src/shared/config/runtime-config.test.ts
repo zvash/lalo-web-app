@@ -60,3 +60,15 @@ it.each(['staging', 'production'])('TRD 10.2: rejects testHooks in %s', (environ
   }
   throw new Error('Expected rejected configuration');
 });
+
+it.each([undefined, '', 'x'.repeat(41), 'a\nb', 'a\r', 'a\u2028b', 'a\u2029b'])(
+  'FE-ADR-018: rejects an invalid product name (case %#)',
+  (productName) => {
+    expect(() => parseRuntimeConfig({ ...localConfig, productName })).toThrow(RuntimeConfigError);
+  },
+);
+
+it.each([1, 40])('FE-ADR-018: accepts a name of length %i', (length) => {
+  const productName = 'x'.repeat(length);
+  expect(parseRuntimeConfig({ ...localConfig, productName }).productName).toBe(productName);
+});

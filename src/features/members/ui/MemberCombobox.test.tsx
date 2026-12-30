@@ -130,7 +130,9 @@ it('TRD 7.9: after a 429 the box says so, sends nothing more, and searches the n
   expect(screen.getByRole('status')).toBeEmptyDOMElement();
   expect(screen.getByRole('button', { name: en.common.retry })).toBeVisible();
   type(box, 'mart');
-  expect(screen.getByRole('status')).toHaveTextContent(en.search.paused);
+  expect(screen.getByRole('status')).toHaveTextContent(
+    en.search.paused.replace('{{productName}}', 'Zebra'),
+  );
   await pass(10_000);
   type(box, 'marta');
   await pass(9_000);

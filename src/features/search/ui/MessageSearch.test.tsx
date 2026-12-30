@@ -300,7 +300,7 @@ it('TRD 7.9: a 429 shows the wait and then searches again by itself', async () =
   expect(screen.getByRole('alert')).toBeVisible(); // retries are off in this test client
   fireEvent.click(screen.getByRole('button', { name: en.common.retry }));
   await settle();
-  expect(status()).toHaveTextContent(en.search.paused);
+  expect(status()).toHaveTextContent(en.search.paused.replace('{{productName}}', 'Zebra'));
   expect(screen.getByText('7 s')).toBeVisible();
   expect(sent).toHaveLength(1);
   await settle(7_000);

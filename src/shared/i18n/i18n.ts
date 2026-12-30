@@ -17,13 +17,13 @@ declare module 'i18next' {
   }
 }
 
-export function initI18n(): typeof i18next {
+export function initI18n(productName = ''): typeof i18next {
   void i18next.use(initReactI18next).init({
     resources,
     lng: UI_LOCALE,
     fallbackLng: UI_LOCALE,
     initAsync: false,
-    interpolation: { escapeValue: false }, // React escapes.
+    interpolation: { escapeValue: false, defaultVariables: { productName } }, // React escapes.
     returnNull: false,
   });
   return i18next;

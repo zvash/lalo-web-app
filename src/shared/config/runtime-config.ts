@@ -17,6 +17,9 @@ const httpUrl = z.url({ protocol: /^https?$/ });
 const wsUrl = z.url({ protocol: /^wss?$/ });
 export const runtimeConfigSchema = z
   .object({
+    productName: z
+      .string()
+      .check(z.minLength(1), z.maxLength(40), z.regex(/^[^\r\n\u2028\u2029]+$/)),
     environment: z.enum(environments),
     /** "/" means same origin as the app. Otherwise an absolute http(s) URL. */
     apiBaseUrl: z.union([z.literal('/'), httpUrl]),
