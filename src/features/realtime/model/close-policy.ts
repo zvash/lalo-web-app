@@ -56,7 +56,7 @@ export function decideAfterClose(code: number, ctx: CloseContext): ReconnectActi
       return { kind: 'reconnect-slowly', delayMs: SLOW_RETRY_MS, reason: 'too-many-sessions' };
     case 1003:
     case 1009:
-      // The client sent data. Lalo clients never send data: this is a bug. Retry slowly.
+      // The client sent data. Clients never send data: this is a bug. Retry slowly.
       return { kind: 'reconnect-slowly', delayMs: SLOW_RETRY_MS, reason: 'client-protocol-error' };
     case 1011:
       return jittered('server-error');

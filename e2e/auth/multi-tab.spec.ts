@@ -32,7 +32,7 @@ test.describe('session across tabs (TRD 7.2.2, FE-ADR-002)', () => {
     await expect
       .poll(() =>
         page.evaluate(
-          (token) => localStorage.getItem('lalo.auth.v1')?.includes(token ?? 'missing'),
+          (token) => localStorage.getItem('comms.auth.v1')?.includes(token ?? 'missing'),
           keycloak.latestAccessToken,
         ),
       )
@@ -70,7 +70,7 @@ test('ID-12: a rejected refresh shows "Your session ended. Sign in again." in bo
   for (const tab of [page, second]) {
     await expect(tab.getByRole('heading', { name: t('auth.sessionEnded.title') })).toBeVisible();
   }
-  expect(await page.evaluate(() => localStorage.getItem('lalo.auth.v1'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('comms.auth.v1'))).toBeNull();
   await expectNoA11yViolations(page);
 });
 

@@ -90,9 +90,9 @@ const ALLOWED_FORMATS: ReadonlySet<TextFormatType> = new Set([
   'code',
 ]);
 
-/** Lalo's own rules on top of Lexical's rich text. */
+/** Our own rules on top of Lexical's rich text. */
 const MessageRulesExtension = defineExtension({
-  name: '@lalo/message-rules',
+  name: '@comms/message-rules',
   dependencies: [RichTextExtension, CodeExtension, LinkExtension],
   register: (editor) =>
     mergeRegister(
@@ -138,8 +138,8 @@ const formatKey = (key: string, format: TextFormatType, shiftKey = false) =>
  */
 export function createComposerExtension(initialMarkdown: string) {
   return defineExtension({
-    name: '@lalo/composer',
-    namespace: 'lalo-composer',
+    name: '@comms/composer',
+    namespace: 'comms-composer',
     theme: {
       paragraph: 'composer-line',
       code: 'composer-code-block',

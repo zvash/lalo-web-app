@@ -38,7 +38,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 const NAME_MAX = 80;
 
 export class FakeGroups {
-  /** GRP-03 (`lalo.chat.groups.max-members`); a test lowers it to provoke GROUP_FULL. */
+  /** GRP-03 (`comms.chat.groups.max-members`); a test lowers it to provoke GROUP_FULL. */
   maxMembers = 100;
   /** Every group write in order, with its Idempotency-Key (GRP-06: nothing before the warning). */
   readonly requests: GroupRequest[] = [];

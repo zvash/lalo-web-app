@@ -24,7 +24,7 @@ test('NFR-11: no token, code or state in app URLs, the console or the address ba
   await expect
     .poll(() =>
       page.evaluate(
-        (token) => localStorage.getItem('lalo.auth.v1')?.includes(token ?? 'missing'),
+        (token) => localStorage.getItem('comms.auth.v1')?.includes(token ?? 'missing'),
         keycloak.latestAccessToken,
       ),
     )

@@ -11,7 +11,7 @@ import { serializeTokenSet, type TokenSet } from './token-set';
 import type { KeyValueStore } from '@/shared/lib/storage';
 import type { OidcProtocol, LockPort, BrowserPort, TokenStorePort } from './ports';
 import { parseTokenSet } from './token-set';
-export const REFRESH_LOCK = 'lalo:auth:refresh';
+export const REFRESH_LOCK = 'comms:auth:refresh';
 
 export type AuthStatus = 'signedOut' | 'signedIn' | 'ended';
 export type SessionEndReason = 'refreshRejected' | 'unauthorized' | 'revoked' | 'otherTab';
@@ -27,7 +27,7 @@ export interface AuthSessionDeps {
   readonly protocol: OidcProtocol;
   readonly locks: LockPort;
   readonly tokens: TokenStorePort;
-  /** sessionStore in the app: lalo.reauth.v1 belongs to one tab. */
+  /** sessionStore in the app: comms.reauth.v1 belongs to one tab. */
   readonly invites: KeyValueStore;
   readonly reauth: KeyValueStore;
   readonly browser: BrowserPort;
@@ -121,7 +121,7 @@ export class AuthSession {
     }
     throw new AuthUnavailableError();
   }
-  /** Read lalo.auth.v1 now. Also notices a removal that this tab missed (it slept). */
+  /** Read comms.auth.v1 now. Also notices a removal that this tab missed (it slept). */
   #read(): TokenSet | null {
     const set = parseTokenSet(this.#deps.tokens.get());
     if (set === null && this.#snapshot.status === 'signedIn') this.endSession('otherTab');

@@ -3,11 +3,11 @@ export const LOCAL_PASSWORD = 'Local-dev-pass-1'; // backend TRD 14.8: not a sec
 
 export async function tokenFor(request: APIRequestContext, email: string): Promise<string> {
   const tokenResponse = await request.post(
-    'http://localhost:8180/realms/lalo/protocol/openid-connect/token',
+    'http://localhost:8180/realms/comms/protocol/openid-connect/token',
     {
       form: {
         grant_type: 'password',
-        client_id: 'lalo-dev-cli',
+        client_id: 'comms-dev-cli',
         username: email,
         password: LOCAL_PASSWORD,
         scope: 'openid',
@@ -22,7 +22,7 @@ export async function tokenFor(request: APIRequestContext, email: string): Promi
     !('access_token' in token) ||
     typeof token.access_token !== 'string'
   ) {
-    throw new Error('No access token from lalo-dev-cli.'); // never print the token
+    throw new Error('No access token from comms-dev-cli.'); // never print the token
   }
   return token.access_token;
 }

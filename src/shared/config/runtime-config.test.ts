@@ -5,7 +5,7 @@ import { parseRuntimeConfig, realtimeEndpoint, RuntimeConfigError } from './runt
 describe('runtime configuration (FE-ADR-008)', () => {
   it('accepts the committed local configuration', () => {
     const config = parseRuntimeConfig(localConfig);
-    expect(config.oidc.clientId).toBe('lalo-web');
+    expect(config.oidc.clientId).toBe('comms-web');
     expect(config.features.devPreview).toBe(true);
   });
 
@@ -26,8 +26,8 @@ describe('runtime configuration (FE-ADR-008)', () => {
 
   it('derives the WebSocket URL from the page origin', () => {
     const config = parseRuntimeConfig(localConfig);
-    expect(realtimeEndpoint(config, new URL('https://app.lalo.example/o/1')).href).toBe(
-      'wss://app.lalo.example/v1/realtime',
+    expect(realtimeEndpoint(config, new URL('https://app.example/o/1')).href).toBe(
+      'wss://app.example/v1/realtime',
     );
     expect(realtimeEndpoint(config, new URL('http://127.0.0.1:3000/')).href).toBe(
       'ws://127.0.0.1:3000/v1/realtime',

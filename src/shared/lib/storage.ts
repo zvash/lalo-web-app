@@ -7,12 +7,12 @@
  */
 export const StorageKeys = {
   /** { userId, orgId } of the last opened organization (TRD 10.7, F2 Q4). IDs only. */
-  lastOrg: 'lalo.ui.lastOrg.v1',
-  pendingInvite: 'lalo.invite.pending',
+  lastOrg: 'comms.ui.lastOrg.v1',
+  pendingInvite: 'comms.invite.pending',
   /** OIDC token set shared by all tabs (TRD 7.2.3, 10.7). Only features/auth reads or writes it. */
-  authTokenSet: 'lalo.auth.v1',
+  authTokenSet: 'comms.auth.v1',
   /** Return path and composer draft after a forced re-sign-in. Session storage, 10 minutes (TRD 7.2.5). */
-  reauth: 'lalo.reauth.v1',
+  reauth: 'comms.reauth.v1',
 } as const;
 
 /** Prefixes for keys that a library names itself (TRD 10.7). */
@@ -141,7 +141,7 @@ export interface KeyValueStore {
 }
 
 /** Keys that older versions wrote (TRD 10.7). The boot removes them once. Nothing reads them. */
-const RETIRED_LOCAL_KEYS = ['lalo.ui.locale'] as const;
+const RETIRED_LOCAL_KEYS = ['comms.ui.locale'] as const;
 
 export function removeRetiredKeys(): void {
   // Use the same safe raw store that localStore uses: blocked storage must never break the start.

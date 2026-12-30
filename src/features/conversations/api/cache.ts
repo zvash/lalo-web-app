@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import {
   type Conversation,
-  type LaloApiClient,
+  type ApiClient,
   type Message,
   type MessageChange,
   queryKeys,
@@ -102,7 +102,7 @@ export function listCached(client: QueryClient, orgId: string): boolean {
  * For conversation.created / joined / updated, and a message for a conversation the list does not have (TRD 7.5).
  */
 export async function refreshConversation(
-  api: LaloApiClient,
+  api: ApiClient,
   client: QueryClient,
   orgId: string,
   conversationId: string,

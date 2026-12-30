@@ -1,10 +1,10 @@
 import { queryOptions } from '@tanstack/react-query';
-import { type LaloApiClient, queryKeys } from '@/shared/api';
+import { type ApiClient, queryKeys } from '@/shared/api';
 import { type TimelineWindow, refreshNewest } from '../model/timeline-window';
 import { fetchHistory } from './history-api';
 
 /** TRD 7.4: ['org', orgId, 'conversation', id, 'timeline'] — the window (TRD 7.6). */
-export function timelineQuery(api: LaloApiClient, orgId: string, conversationId: string) {
+export function timelineQuery(api: ApiClient, orgId: string, conversationId: string) {
   return queryOptions({
     queryKey: queryKeys.timeline(orgId, conversationId),
     queryFn: async ({ signal, client, queryKey }) => {

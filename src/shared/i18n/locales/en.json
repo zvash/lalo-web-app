@@ -44,7 +44,7 @@
     "joining": "Joining…",
     "missingSignedIn": "You are signed in. Open the link in your invitation email again to join.",
     "signOutHint": "Sign out, then open the invitation link again and sign in with the right email address.",
-    "openLalo": "Go to your organizations"
+    "openWorkspaces": "Go to your organizations"
   },
   "notFound": { "title": "We could not find this page", "back": "Go to the start page" },
   "error": {

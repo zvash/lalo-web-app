@@ -35,8 +35,8 @@ describe('message Markdown (CHT-04)', () => {
   });
 
   it('opens safe links in a new tab without a referrer', () => {
-    const link = render('See https://lalo.example/docs').querySelector('a');
-    expect(link?.getAttribute('href')).toBe('https://lalo.example/docs');
+    const link = render('See https://app.example/docs').querySelector('a');
+    expect(link?.getAttribute('href')).toBe('https://app.example/docs');
     expect(link?.getAttribute('target')).toBe('_blank');
     expect(link?.getAttribute('rel')).toBe('noopener noreferrer nofollow');
   });

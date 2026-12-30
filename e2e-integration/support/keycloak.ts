@@ -31,7 +31,7 @@ export async function signInOnKeycloak(page: Page, t: Translate, email: string):
   await waitForTicketBudget(page);
   await page.goto('/');
   await page.getByRole('button', { name: t('home.signIn') }).click();
-  await page.waitForURL(/^http:\/\/localhost:8180\/realms\/lalo\//);
+  await page.waitForURL(/^http:\/\/localhost:8180\/realms\/comms\//);
   await page.getByLabel('Email').fill(email);
   await password(page).fill(LOCAL_PASSWORD);
   await page.getByRole('button', { name: 'Sign In' }).click();

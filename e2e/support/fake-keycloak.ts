@@ -1,6 +1,6 @@
 import type { BrowserContext, Route } from '@playwright/test';
 
-export const AUTHORITY = 'http://localhost:8180/realms/lalo'; // public/config.json
+export const AUTHORITY = 'http://localhost:8180/realms/comms'; // public/config.json
 const OIDC = `${AUTHORITY}/protocol/openid-connect`;
 const APP_ORIGIN = 'http://127.0.0.1:4173';
 /** The browser checks CORS even for a faked response (C13, C16). */
@@ -124,8 +124,8 @@ export class FakeKeycloak {
     const idToken = unsignedJwt({
       iss: AUTHORITY,
       sub: this.#userId,
-      aud: 'lalo-web',
-      azp: 'lalo-web',
+      aud: 'comms-web',
+      azp: 'comms-web',
       exp: now + 300,
       iat: now,
       auth_time: AUTH_TIME,

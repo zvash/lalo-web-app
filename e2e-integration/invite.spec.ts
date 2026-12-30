@@ -74,7 +74,7 @@ test('PRD F2 (integration): Olivia invites a new address; the invitee registers,
     await expect(
       tab.getByRole('navigation', { name: t('shell.navigation') }).getByText(`@${username}`),
     ).toBeVisible();
-    expect(await tab.evaluate(() => localStorage.getItem('lalo.invite.pending') === null)).toBe(
+    expect(await tab.evaluate(() => localStorage.getItem('comms.invite.pending') === null)).toBe(
       true,
     );
   } finally {

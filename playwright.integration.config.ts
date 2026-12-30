@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * Integration tests (TRD 9.4, 9.5): the real Keycloak page and the real backend on this computer.
  * Start the local services, run the backend and seed it before testing.
- * The app must run on http://127.0.0.1:3000: it is the only redirect URI and web origin of lalo-web.
+ * The app must run on http://127.0.0.1:3000: it is the only redirect URI and web origin of comms-web.
  */
 export default defineConfig({
   testDir: 'e2e-integration',

@@ -1,6 +1,6 @@
 import type { CursorPage } from './models';
 import createClient, { type Client, type Middleware } from 'openapi-fetch';
-import type { paths } from './generated/lalo-api';
+import type { paths } from './generated/api-types';
 import { apiErrorFromResponse, networkError } from './problem';
 
 /**
@@ -12,7 +12,7 @@ import { apiErrorFromResponse, networkError } from './problem';
  * F1 includes the auth middleware with the single-flight refresh and the one retry
  * after a 401 (TRD 7.2). Do not add a second client: every request goes through this one.
  */
-export type LaloApiClient = Client<paths>;
+export type ApiClient = Client<paths>;
 
 export interface AccessTokenSource {
   /** A valid access token (refreshed first if needed), or null when signed out. */
@@ -33,7 +33,7 @@ export interface ApiClientOptions {
   readonly timeoutMs?: number;
 }
 
-export function createApiClient(options: ApiClientOptions): LaloApiClient {
+export function createApiClient(options: ApiClientOptions): ApiClient {
   const timeoutMs = options.timeoutMs ?? 20_000;
   const fetchImpl =
     options.fetch ?? ((request: Request, init?: RequestInit) => globalThis.fetch(request, init));

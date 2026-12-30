@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { LaloApiClient } from '@/shared/api';
+import type { ApiClient } from '@/shared/api';
 import type { ConnectionSnapshot } from '../model/connection-state';
 import {
   browserClock,
@@ -19,7 +19,7 @@ import { createReconciler } from './reconcile';
 import { createTicketFetcher } from './ticket';
 
 export interface RealtimeDeps {
-  readonly api: LaloApiClient;
+  readonly api: ApiClient;
   readonly client: QueryClient;
   /** config.json `realtimeUrl` (TRD 10.2). */
   readonly realtimeUrl: string | null;

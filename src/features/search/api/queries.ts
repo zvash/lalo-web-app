@@ -5,7 +5,7 @@ import {
   throughSearchGate,
   unwrapModel,
   writePeople,
-  type LaloApiClient,
+  type ApiClient,
   type MessageSearchPage,
 } from '@/shared/api';
 import type { SearchQuery } from '../model/search-state';
@@ -18,7 +18,7 @@ const FIRST_PAGE: string | null = null;
  * Back shows the old one from the cache. The answer is a snapshot: real-time events do not change it (F8 Q11), only
  * lost access does (message-hits.ts).
  */
-export function messageSearchQuery(api: LaloApiClient, orgId: string, query: SearchQuery) {
+export function messageSearchQuery(api: ApiClient, orgId: string, query: SearchQuery) {
   return infiniteQueryOptions({
     queryKey: queryKeys.messageSearch(orgId, query),
     queryFn: ({ pageParam, signal, client }) =>

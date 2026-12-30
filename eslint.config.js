@@ -1,4 +1,4 @@
-// ESLint flat config. The rules in the "Lalo guardrails" blocks encode TRD section 6 (module
+// ESLint flat config. The rules in the "Guardrails" blocks encode TRD section 6 (module
 // boundaries) and section 10 (security). Do not turn a guardrail off to make a change pass.
 // If a rule blocks correct code, ask in the pull request and record the decision.
 import js from '@eslint/js';
@@ -140,7 +140,7 @@ export default defineConfig([
     ],
     languageOptions: { globals: globals.browser },
     rules: {
-      // Lalo guardrails.
+      // Guardrails.
       'no-restricted-imports': ['error', { patterns: baseImportPatterns }],
       'no-restricted-syntax': ['error', ...securitySyntax],
       'no-restricted-globals': ['error', ...restrictedGlobals],

@@ -51,7 +51,7 @@ export function Composer({ initialText = '', focusOnMount = false, ...props }: C
   // One extension object per mounted composer. A new object would build a new editor and lose the text.
   const [extension] = useState(() =>
     defineExtension({
-      name: '@lalo/composer-root',
+      name: '@comms/composer-root',
       dependencies: [
         createComposerExtension(initialText),
         configExtension(AutoFocusExtension, { disabled: !focusOnMount }),

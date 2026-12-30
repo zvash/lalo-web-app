@@ -1,4 +1,4 @@
-const BASE = 'http://lalo.invalid'; // a fixed origin to resolve against; never contacted
+const BASE = 'http://comms.invalid'; // a fixed origin to resolve against; never contacted
 const NOT_A_TARGET = new Set(['/callback', '/signed-out']);
 
 /** A same-origin path with its query, or `fallback`. Never an absolute or protocol-relative URL. */

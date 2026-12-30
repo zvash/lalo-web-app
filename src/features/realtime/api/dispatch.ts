@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { invalidateGroupMembers, queryKeys, type LaloApiClient, type Me } from '@/shared/api';
+import { invalidateGroupMembers, queryKeys, type ApiClient, type Me } from '@/shared/api';
 import {
   listCached,
   listHas,
@@ -29,7 +29,7 @@ export const memberOrgIds = (me: Me | undefined): readonly string[] =>
   me?.memberships.flatMap((m) => (m.orgId === undefined ? [] : [m.orgId])) ?? [];
 
 export interface DispatchDeps {
-  readonly api: LaloApiClient;
+  readonly api: ApiClient;
   readonly client: QueryClient;
   /** TRD 7.9: the one organization exit (app/access-loss.ts). */
   readonly leaveOrganization: (orgId: string, reason: RemovalReason) => void;

@@ -5,7 +5,7 @@ import {
   type Me,
   unwrapModel,
   unwrapPage,
-  type LaloApiClient,
+  type ApiClient,
   type MyOrganization,
   type Organization,
 } from '@/shared/api';
@@ -14,7 +14,7 @@ const PAGE_SIZE = 50;
 const FIRST_PAGE: string | null = null;
 
 /** One organization with MY role (TRD 7.4: ['org', orgId], fresh for 60 s). */
-export function orgQuery(api: LaloApiClient, orgId: string) {
+export function orgQuery(api: ApiClient, orgId: string) {
   return queryOptions({
     queryKey: queryKeys.org(orgId),
     queryFn: async ({ signal, client }) => {
@@ -34,7 +34,7 @@ export function orgQuery(api: LaloApiClient, orgId: string) {
 }
 
 /** My organizations in cursor pages (USR-04; TRD 7.4: ['orgs'], 60 s). */
-export function orgsQuery(api: LaloApiClient) {
+export function orgsQuery(api: ApiClient) {
   return infiniteQueryOptions({
     queryKey: queryKeys.orgs(),
     queryFn: ({ pageParam, signal }) =>

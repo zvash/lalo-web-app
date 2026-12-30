@@ -1,5 +1,5 @@
 {
-  "$comment": "License policy for npm packages (TRD section 10.9, lalo-backend TRD 3.4). This is an engineering rule, not legal advice. Change it only with a TRD change.",
+  "$comment": "License policy for npm packages (TRD section 10.9, comms-backend TRD 3.4). This is an engineering rule, not legal advice. Change it only with a TRD change.",
   "production": {
     "$comment": "Packages that can end up in the browser bundle. Permissive licenses and MPL-2.0 (file-level copyleft). EPL-2.0 and LGPL need an exception entry after review, because bundling (static linking) can trigger their conditions.",
     "allowed": [

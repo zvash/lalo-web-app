@@ -11,7 +11,7 @@ it.each([
 ])('ORG-05: %s ends the invitation', (code) => {
   expect(inviteOutcome('accept', { code, fieldErrors: [] })).toEqual({
     kind: 'final',
-    openLalo: code === 'INVITATION_ALREADY_USED',
+    openWorkspaces: code === 'INVITATION_ALREADY_USED',
     signOut: code === 'INVITATION_EMAIL_MISMATCH',
   });
 });

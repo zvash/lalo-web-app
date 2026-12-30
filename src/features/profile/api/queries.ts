@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
-import { queryKeys, unwrapModel, type LaloApiClient, type Me } from '@/shared/api';
-export function meQuery(api: LaloApiClient) {
+import { queryKeys, unwrapModel, type ApiClient, type Me } from '@/shared/api';
+export function meQuery(api: ApiClient) {
   return queryOptions({
     queryKey: queryKeys.me(),
     // `signal`: TanStack Query cancels the request when the query is cancelled (session end).

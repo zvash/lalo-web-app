@@ -1,6 +1,6 @@
 export { invalidateGroupMembers } from './invalidate-group-members';
 export { createApiClient, unwrap } from './client';
-export type { AccessTokenSource, ApiClientOptions, LaloApiClient } from './client';
+export type { AccessTokenSource, ApiClientOptions, ApiClient } from './client';
 export type * from './models';
 export { ApiError, ErrorCodes, isApiError } from './problem';
 export type { FieldViolation, KnownErrorCode } from './problem';
