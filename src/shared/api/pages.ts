@@ -1,5 +1,5 @@
 import type { InfiniteData } from '@tanstack/react-query';
-import type { CursorPage } from './models';
+import type { CursorPage } from './index';
 
 /**
  * Write a server answer into every loaded page of an infinite query (D2). Returns `data` itself when no item

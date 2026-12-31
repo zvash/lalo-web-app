@@ -4,7 +4,7 @@ import {
   queryKeys,
   writePeople,
   type Me,
-  unwrapModel,
+  unwrap,
   unwrapPage,
   type ApiClient,
   type MyOrganization,
@@ -19,7 +19,7 @@ export function orgQuery(api: ApiClient, orgId: string) {
   return queryOptions({
     queryKey: queryKeys.org(orgId),
     queryFn: async ({ signal, client }) => {
-      const org = await unwrapModel<Organization>(
+      const org = await unwrap<Organization>(
         api.GET('/v1/orgs/{orgId}', { params: { path: { orgId } }, signal }),
       );
       // My names here are people data too (D3). ['me'] is always loaded before an organization page (SignedInGate).

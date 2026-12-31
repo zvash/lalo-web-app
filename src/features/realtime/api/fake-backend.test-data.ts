@@ -1,12 +1,6 @@
 import { expect, vi } from 'vitest';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
-import {
-  createApiClient,
-  queryKeys,
-  unwrapModel,
-  type Conversation,
-  type Message,
-} from '@/shared/api';
+import { createApiClient, queryKeys, unwrap, type Conversation, type Message } from '@/shared/api';
 import { conversationsQuery, previewOf } from '@/features/conversations';
 import { timelineQuery } from '@/features/timeline';
 import { CONVERSATION, ORG, SENDER } from '../model/frames.test-data';
@@ -103,7 +97,7 @@ export function fakeBackend(messages: Message[], options: { me?: { workspaceId: 
     watchMe() {
       return new QueryObserver(client, {
         queryKey: queryKeys.workspaces(),
-        queryFn: () => unwrapModel<{ workspaceId: string }[]>(api.GET('/v1/me/workspaces')),
+        queryFn: () => unwrap<{ workspaceId: string }[]>(api.GET('/v1/me/workspaces')),
         staleTime: 60_000,
       }).subscribe(() => undefined);
     },

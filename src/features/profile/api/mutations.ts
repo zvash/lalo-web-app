@@ -3,7 +3,7 @@ import {
   mutationKeys,
   queryKeys,
   shouldRetryIdempotentWrite,
-  unwrapModel,
+  unwrap,
   useApiClient,
   writeRetryDelay,
   type Me,
@@ -16,7 +16,7 @@ export function useUpdateMeMutation() {
     mutationKey: mutationKeys.updateMe(),
     // Two quick saves run one after another, so their answers arrive in order (C5).
     scope: { id: 'me' },
-    mutationFn: (patch: MePatch) => unwrapModel<Me>(api.PATCH('/v1/me', { body: patch })),
+    mutationFn: (patch: MePatch) => unwrap<Me>(api.PATCH('/v1/me', { body: patch })),
     retry: shouldRetryIdempotentWrite,
     retryDelay: writeRetryDelay,
     onSuccess: (me) => {

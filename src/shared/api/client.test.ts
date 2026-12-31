@@ -1,6 +1,6 @@
-import type { Me } from './models';
+import type { Me } from './index';
 import { describe, expectTypeOf, expect, it, vi } from 'vitest';
-import { createApiClient, unwrap, unwrapModel, unwrapPage } from './client';
+import { createApiClient, unwrap, unwrapPage } from './client';
 import { ApiError } from './problem';
 
 function jsonResponse(status: number, body: unknown, headers: Record<string, string> = {}) {
@@ -131,9 +131,9 @@ it('ID-03: reports unavailable authentication as a network failure', async () =>
   tokens.getAccessToken.mockRejectedValue(new Error());
   await expect(unwrap(client.GET('/v1/me'))).rejects.toMatchObject({ status: 0 });
 });
-it('ID-03: unwrapModel returns the data typed as the model', async () => {
+it('ID-03: unwrap returns the data typed as the model', async () => {
   const { client } = retryFixture();
-  const me = await unwrapModel<Me>(client.GET('/v1/me'));
+  const me = await unwrap<Me>(client.GET('/v1/me'));
   expectTypeOf(me).toEqualTypeOf<Me>();
   expect(me.displayName).toBe('Test');
 });

@@ -191,6 +191,7 @@ export const invalidFrames: readonly (readonly [string, Json])[] = [
   ['workspaceId missing on an organization event', without(conversationRead(3), 'workspaceId')],
   ['workspaceId on a connection event', withValue(sessionReady(), ['workspaceId'], ORG)],
   ['occurredAt is not a time', withValue(messageCreated(42), ['occurredAt'], 'yesterday')],
+  ['negative previousSeq', withValue(messageCreated(42), ['data', 'message', 'previousSeq'], -1)],
   ['seq 0', withValue(messageCreated(42), ['data', 'message', 'seq'], 0)],
   ['seq as text', withValue(messageCreated(42), ['data', 'message', 'seq'], '42')],
   ['created with version 2', withValue(messageCreated(42), ['data', 'message', 'version'], 2)],

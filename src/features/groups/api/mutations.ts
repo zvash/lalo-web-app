@@ -9,7 +9,6 @@ import {
   shouldRetryIdempotentPost,
   shouldRetryIdempotentWrite,
   unwrap,
-  unwrapModel,
   useApiClient,
   writeRetryDelay,
   type AddMembersResult,
@@ -62,7 +61,7 @@ export function useCreateGroupMutation(workspaceId: string) {
     mutationKey: mutationKeys.createGroup(workspaceId),
     mutationFn: async ({ key, body }: IdempotentAttempt<CreateGroupBody>) =>
       checkConversation(
-        await unwrapModel<Conversation>(
+        await unwrap<Conversation>(
           api.POST('/v1/workspaces/{workspaceId}/conversations/groups', {
             params: { path: { workspaceId }, header: { 'Idempotency-Key': key } },
             body: { name: body.name, memberIds: [...body.memberIds] },
@@ -86,7 +85,7 @@ export function useAddPeopleMutation(workspaceId: string, conversationId: string
   return useMutation({
     mutationKey: mutationKeys.addToGroup(workspaceId, conversationId),
     mutationFn: async ({ key, body }: IdempotentAttempt<AddPeopleBody>) => {
-      const result = await unwrapModel<AddMembersResult>(
+      const result = await unwrap<AddMembersResult>(
         api.POST('/v1/workspaces/{workspaceId}/conversations/{id}/members', {
           params: { path: { workspaceId, id: conversationId }, header: { 'Idempotency-Key': key } },
           body: { userIds: [...body.userIds] },
@@ -169,7 +168,7 @@ export function useRenameGroupMutation(workspaceId: string, conversationId: stri
     mutationKey: mutationKeys.renameGroup(workspaceId, conversationId),
     mutationFn: async (name: string) =>
       checkConversation(
-        await unwrapModel<Conversation>(
+        await unwrap<Conversation>(
           api.PATCH('/v1/workspaces/{workspaceId}/conversations/{id}', {
             params: { path: { workspaceId, id: conversationId } },
             body: { name },

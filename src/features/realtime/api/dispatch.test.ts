@@ -79,6 +79,15 @@ describe('dispatcher (TRD 7.8.6)', () => {
     expect(s.requests).toEqual([]);
   });
 
+  it('TRD 7.6: a matching previousSeq skips unrelated sequence numbers without a request', async () => {
+    const s = setup(40);
+    await s.show();
+    s.dispatch(event(messageCreated(44, { previousSeq: 40 })));
+    await vi.waitFor(() => {
+      expect(seqs(s.timeline()).slice(-2)).toEqual([40, 44]);
+    });
+    expect(s.requests).toEqual([]);
+  });
   it('CHT-09: seq 41 then 44 → one gap fill (afterSeq 41, beforeSeq 44), then 42–44 in order', async () => {
     const s = setup(40);
     await s.show();

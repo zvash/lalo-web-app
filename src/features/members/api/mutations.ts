@@ -12,7 +12,6 @@ import {
   markRemoved,
   replaceInPages,
   unwrap,
-  unwrapModel,
   isApiError,
   ErrorCodes,
   useApiClient,
@@ -48,7 +47,7 @@ export function useUpdateOwnNamesMutation(workspaceId: string) {
     mutationKey: mutationKeys.updateOwnNames(workspaceId),
     scope: { id: `names:${workspaceId}` }, // two quick saves run one after another (F2 C5)
     mutationFn: (patch: NamesPatch) =>
-      unwrapModel<MemberNames>(
+      unwrap<MemberNames>(
         api.PATCH('/v1/workspaces/{workspaceId}/members/me', {
           params: { path: { workspaceId } },
           body: patch,
@@ -82,7 +81,7 @@ export function useChangeRoleMutation(workspaceId: string) {
   return useMutation({
     mutationKey: mutationKeys.changeRole(workspaceId),
     mutationFn: ({ userId, role }: RoleChange) =>
-      unwrapModel<Member>(
+      unwrap<Member>(
         api.PATCH('/v1/workspaces/{workspaceId}/members/{userId}', {
           params: { path: { workspaceId, userId } },
           body: { role },

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   type Conversation,
-  unwrapModel,
+  unwrap,
   checkConversation,
   queryKeys,
   writePeople,
@@ -55,7 +55,7 @@ export function useOpenDirectMutation(workspaceId: string) {
     retryDelay: writeRetryDelay,
     mutationFn: async (userId: string) =>
       checkConversation(
-        await unwrapModel<Conversation>(
+        await unwrap<Conversation>(
           api.POST('/v1/workspaces/{workspaceId}/conversations/direct', {
             params: { path: { workspaceId } },
             body: { userId },
@@ -90,7 +90,7 @@ export function useMarkReadMutation(workspaceId: string, conversationId: string)
     retryDelay: writeRetryDelay,
     mutationFn: async (lastReadSeq: Seq) =>
       checkConversation(
-        await unwrapModel<Conversation>(
+        await unwrap<Conversation>(
           api.PUT('/v1/workspaces/{workspaceId}/conversations/{id}/read', {
             params: { path: { workspaceId, id: conversationId } },
             body: { lastReadSeq },

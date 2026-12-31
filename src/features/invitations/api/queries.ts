@@ -2,7 +2,7 @@ import { queryOptions, infiniteQueryOptions } from '@tanstack/react-query';
 import {
   queryKeys,
   unwrapPage,
-  unwrapModel,
+  unwrap,
   type InvitationPreview,
   type Invitation,
   type InvitationStatus,
@@ -42,7 +42,7 @@ export function invitationPreviewQuery(api: ApiClient, token: string) {
   return queryOptions({
     queryKey: queryKeys.invitationPreview(),
     queryFn: ({ signal }) =>
-      unwrapModel<InvitationPreview>(
+      unwrap<InvitationPreview>(
         api.GET('/v1/invitations/{token}', {
           params: { path: { token } },
           cache: 'no-store', // no copy in the HTTP cache

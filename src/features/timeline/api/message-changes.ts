@@ -8,7 +8,7 @@ import {
   shouldRetryIdempotentWrite,
   writeRetryDelay,
   checkMessage,
-  unwrapModel,
+  unwrap,
   isApiError,
   ErrorCodes,
   changeOf,
@@ -57,13 +57,13 @@ export function useMessageChange(workspaceId: string, conversationId: string) {
       const path = { workspaceId, id: conversationId, messageId: change.messageId };
       const message =
         change.kind === 'edit'
-          ? await unwrapModel<Message>(
+          ? await unwrap<Message>(
               api.PATCH('/v1/workspaces/{workspaceId}/conversations/{id}/messages/{messageId}', {
                 params: { path },
                 body: { text: change.text },
               }),
             )
-          : await unwrapModel<Message>(
+          : await unwrap<Message>(
               api.DELETE('/v1/workspaces/{workspaceId}/conversations/{id}/messages/{messageId}', {
                 params: { path },
               }),

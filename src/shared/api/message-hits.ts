@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { MessageHit, MessageSearchPage } from './models';
+import type { MessageHit, MessageSearchPage } from './index';
 import { isMessageSearchKey, queryKeys } from './query-keys';
 
 /**

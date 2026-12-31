@@ -8,7 +8,7 @@ import {
   shouldRetrySend,
   sendRetryDelay,
   checkMessage,
-  unwrapModel,
+  unwrap,
   isTransientSendError,
   isApiError,
   ErrorCodes,
@@ -72,7 +72,7 @@ export function useSendMessage(
           await loadHistory({ kind: 'latest' });
         if (!client.getQueryData(timelineKey)) return;
         return checkMessage(
-          await unwrapModel<Message>(
+          await unwrap<Message>(
             api.POST('/v1/workspaces/{workspaceId}/conversations/{id}/messages', {
               params: { path: { workspaceId, id: conversationId } },
               body: { clientMessageId, text },

@@ -3,7 +3,7 @@ import {
   type ApiClient,
   type Conversation,
   unwrapPage,
-  unwrapModel,
+  unwrap,
   checkConversation,
   personName,
   queryKeys,
@@ -66,7 +66,7 @@ export function conversationQuery(api: ApiClient, workspaceId: string, conversat
     queryKey: queryKeys.conversation(workspaceId, conversationId),
     queryFn: async ({ signal, client, queryKey }) => {
       const conversation = checkConversation(
-        await unwrapModel<Conversation>(
+        await unwrap<Conversation>(
           api.GET('/v1/workspaces/{workspaceId}/conversations/{id}', {
             params: { path: { workspaceId, id: conversationId } },
             signal,

@@ -1,4 +1,4 @@
-import type { CursorPage } from './models';
+import type { CursorPage } from './index';
 import createClient, { type Client, type Middleware } from 'openapi-fetch';
 import type { paths } from './generated/api-types';
 import { apiErrorFromResponse, networkError } from './problem';
@@ -114,23 +114,9 @@ export async function unwrap<T>(call: Promise<FetchResult<T>>): Promise<T> {
   }
   return result.data as T;
 }
-/**
- * unwrap() for the strict models in models.ts (TRD 7.3). The generated types mark every field optional
- * until FQ-03 is fixed; the backend always sends them (backend TRD 9.2), and FE-ADR-015 trusts REST
- * responses. This is the one documented place for that assumption.
- */
-export async function unwrapModel<M>(call: Promise<FetchResult<DeepPartial<M>>>): Promise<M> {
-  return (await unwrap(call)) as M;
-}
-/**
- * unwrap() for CursorPage responses (backend TRD 9.1). Same documented assumption as unwrapModel: the backend
- * always sends every field of each item (FQ-03). A missing or null nextCursor means "no next page".
- */
 export async function unwrapPage<T>(
-  call: Promise<FetchResult<{ items?: DeepPartial<T>[]; nextCursor?: string | null }>>,
+  call: Promise<FetchResult<{ items: T[]; nextCursor?: string | null }>>,
 ): Promise<CursorPage<T>> {
   const page = await unwrap(call);
-  return { items: (page.items ?? []) as T[], nextCursor: page.nextCursor ?? null };
+  return { items: page.items, nextCursor: page.nextCursor ?? null };
 }
-
-type DeepPartial<T> = T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;

@@ -5,7 +5,7 @@ import {
   type ApiClient,
   type MessagePage,
   checkPage,
-  unwrapModel,
+  unwrap,
   personName,
   writePeople,
 } from '@/shared/api';
@@ -32,7 +32,7 @@ export async function fetchHistory(
       .find({ queryKey: queryKeys.timeline(workspaceId, conversationId), exact: true });
   const initial = owner();
   const page = checkPage(
-    await unwrapModel<MessagePage>(
+    await unwrap<MessagePage>(
       api.GET('/v1/workspaces/{workspaceId}/conversations/{id}/messages', {
         params: {
           path: { workspaceId, id: conversationId },

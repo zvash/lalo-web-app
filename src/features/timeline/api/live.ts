@@ -127,12 +127,13 @@ export async function applyLiveMessage(
   workspaceId: string,
   conversationId: string,
   message: Message,
+  previousSeq: number,
 ): Promise<void> {
   await afterFirstLoad(api, client, workspaceId, conversationId);
   const key = queryKeys.timeline(workspaceId, conversationId);
   const current = client.getQueryData<TimelineWindow>(key);
   if (current === undefined) return; // not cached: the next open loads it
-  const { window, gap } = applyMessageCreated(current, message);
+  const { window, gap } = applyMessageCreated(current, message, previousSeq);
   client.setQueryData<TimelineWindow>(key, (latest) => (latest === current ? window : latest));
   // A cached window that nobody looks at catches up when it opens again (F4 Q3): no requests for it now.
   if (gap !== null && onScreen(entry(client, workspaceId, conversationId)))

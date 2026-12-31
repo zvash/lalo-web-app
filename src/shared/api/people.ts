@@ -1,5 +1,5 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
-import type { GroupMember, Member } from './models';
+import type { GroupMember, Member } from './index';
 import { queryKeys } from './query-keys';
 
 /** How a person appears inside one organization (TRD 8.11). Never profile names. */

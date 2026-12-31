@@ -10,7 +10,6 @@ import {
   mutationKeys,
   replaceInPages,
   unwrap,
-  unwrapModel,
   isApiError,
   ErrorCodes,
   useApiClient,
@@ -46,7 +45,7 @@ export function useInviteMutation(orgId: string) {
     mutationKey: mutationKeys.invite(orgId),
     // The key comes from the VARIABLES: a retry sends the same one (F2 C5).
     mutationFn: ({ key, body }: IdempotentAttempt<InviteBody>) =>
-      unwrapModel<InviteResult>(
+      unwrap<InviteResult>(
         api.POST('/v1/orgs/{orgId}/invitations', {
           params: { path: { orgId }, header: { 'Idempotency-Key': key } },
           body: { emails: [...body.emails], role: body.role },
@@ -67,7 +66,7 @@ export function useResendInvitationMutation(orgId: string) {
   return useMutation({
     mutationKey: mutationKeys.resendInvitation(orgId),
     mutationFn: ({ key, body }: IdempotentAttempt<{ readonly id: string }>) =>
-      unwrapModel<Invitation>(
+      unwrap<Invitation>(
         api.POST('/v1/orgs/{orgId}/invitations/{id}/resend', {
           params: { path: { orgId, id: body.id }, header: { 'Idempotency-Key': key } },
         }),
@@ -109,7 +108,7 @@ export function useAcceptInvitationMutation(token: string) {
   return useMutation({
     mutationKey: mutationKeys.acceptInvitation(),
     mutationFn: (body: { readonly username?: string }) =>
-      unwrapModel<Organization>(
+      unwrap<Organization>(
         api.POST('/v1/invitations/{token}/accept', {
           params: { path: { token } },
           body,

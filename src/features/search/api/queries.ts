@@ -3,7 +3,7 @@ import {
   checkMessage,
   queryKeys,
   throughSearchGate,
-  unwrapModel,
+  unwrap,
   writePeople,
   type ApiClient,
   type MessageSearchPage,
@@ -23,7 +23,7 @@ export function messageSearchQuery(api: ApiClient, workspaceId: string, query: S
     queryKey: queryKeys.messageSearch(workspaceId, query),
     queryFn: ({ pageParam, signal, client }) =>
       throughSearchGate(signal, async () => {
-        const page = await unwrapModel<MessageSearchPage>(
+        const page = await unwrap<MessageSearchPage>(
           api.GET('/v1/workspaces/{workspaceId}/search/messages', {
             params: {
               path: { workspaceId },

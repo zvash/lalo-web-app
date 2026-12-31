@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import {
   queryKeys,
   throughSearchGate,
-  unwrapModel,
+  unwrap,
   writePeople,
   type ApiClient,
   type CursorPage,
@@ -20,7 +20,7 @@ export function memberSearchQuery(api: ApiClient, workspaceId: string, q: string
     queryKey: queryKeys.memberSearch(workspaceId, q),
     queryFn: ({ signal, client }) =>
       throughSearchGate(signal, async () => {
-        const { items } = await unwrapModel<CursorPage<MemberHit>>(
+        const { items } = await unwrap<CursorPage<MemberHit>>(
           api.GET('/v1/workspaces/{workspaceId}/search/members', {
             params: { path: { workspaceId }, query: { q, limit: MEMBER_HITS } },
             signal,

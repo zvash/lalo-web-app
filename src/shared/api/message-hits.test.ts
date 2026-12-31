@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { expect, it } from 'vitest';
 import { forgetConversationHits, withoutConversation, type SearchPages } from './message-hits';
-import type { MessageHit } from './models';
+import type { MessageHit } from './index';
 import { queryKeys } from './query-keys';
 
 const hit = (messageId: string, conversationId: string): MessageHit => ({

@@ -115,7 +115,14 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
           message,
           client.getQueryData<Me>(queryKeys.me())?.userId ?? '',
         );
-        await applyLiveMessage(api, client, workspaceId, conversationId, message);
+        await applyLiveMessage(
+          api,
+          client,
+          workspaceId,
+          conversationId,
+          message,
+          event.data.message.previousSeq,
+        );
         // F6: a membership SYSTEM message changes the member list (reloads only if the details are open).
         if (message.system !== null && changesMembers(message.system))
           invalidateGroupMembers(client, workspaceId, conversationId);
