@@ -79,7 +79,7 @@ afterEach(() => {
 
 function renderSidebarAndTimeline(wrapper: ComponentType<{ children: ReactNode }>, open: string) {
   return render(
-    <MemoryRouter initialEntries={[`/o/${ORG}/c/${open}`]}>
+    <MemoryRouter initialEntries={[`/w/${ORG}/c/${open}`]}>
       <ConversationList workspaceId={ORG} meId={ME} />
       <ConversationTimeline
         workspaceId={ORG}

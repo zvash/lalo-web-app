@@ -24,6 +24,7 @@ import {
   type Organization,
   type OrgRole,
 } from '@/shared/api';
+import { organizationKeyForWorkspace } from '@/features/workspaces';
 import type { NamesPatch } from '../model/own-names';
 // src/features/members/api/mutations.ts
 type MemberPages = InfiniteData<CursorPage<Member>, string | null>;
@@ -31,7 +32,8 @@ const sameUser = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** My role may have changed (D6): load the organization detail and the lists again. */
 function refreshMyRole(client: QueryClient, workspaceId: string): void {
-  void client.invalidateQueries({ queryKey: queryKeys.workspace(workspaceId), exact: true });
+  const key = organizationKeyForWorkspace(client, workspaceId);
+  if (key) void client.invalidateQueries({ queryKey: key, exact: true });
   void client.invalidateQueries({ queryKey: queryKeys.me() });
   void client.invalidateQueries({ queryKey: queryKeys.membersAll(workspaceId) }); // details may appear or go away
 }
@@ -57,11 +59,13 @@ export function useUpdateOwnNamesMutation(workspaceId: string) {
     onError: onForbidden(queryClient, workspaceId),
     onSuccess: (names) => {
       writePeople(queryClient, workspaceId, [{ ...names, status: 'ACTIVE' }]); // every label of mine updates (D3)
-      queryClient.setQueryData<Organization>(queryKeys.workspace(workspaceId), (org) =>
-        org === undefined
-          ? undefined
-          : { ...org, username: names.username, nickname: names.nickname },
-      );
+      const key = organizationKeyForWorkspace(queryClient, workspaceId);
+      if (key)
+        queryClient.setQueryData<Organization>(key, (org) =>
+          org === undefined
+            ? undefined
+            : { ...org, username: names.username, nickname: names.nickname },
+        );
       void queryClient.invalidateQueries({ queryKey: queryKeys.me() }); // memberships carry my names
     },
   });

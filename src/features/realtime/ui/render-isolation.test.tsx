@@ -103,7 +103,7 @@ async function setup(open: string) {
   const { queryClient, wrapper } = withQuery(serve);
   seed(queryClient);
   render(
-    <MemoryRouter initialEntries={[`/o/${ORG}/c/${open}`]}>
+    <MemoryRouter initialEntries={[`/w/${ORG}/c/${open}`]}>
       <ConversationList workspaceId={ORG} meId={ME} />
       <ConversationTimeline
         workspaceId={ORG}

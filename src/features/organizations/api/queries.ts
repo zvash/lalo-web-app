@@ -1,3 +1,4 @@
+import { cachedWorkspaces } from '@/features/workspaces';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import {
   queryKeys,
@@ -24,9 +25,11 @@ export function orgQuery(api: ApiClient, orgId: string) {
       // My names here are people data too (D3). ['me'] is always loaded before an organization page (SignedInGate).
       const userId = client.getQueryData<Me>(queryKeys.me())?.userId;
       if (!signal.aborted && userId !== undefined)
-        writePeople(client, orgId, [
-          { userId, username: org.username, nickname: org.nickname, status: 'ACTIVE' },
-        ]);
+        for (const row of cachedWorkspaces(client))
+          if (row.orgId === orgId)
+            writePeople(client, row.workspaceId, [
+              { userId, username: org.username, nickname: org.nickname, status: 'ACTIVE' },
+            ]);
       return org;
     },
     staleTime: 60_000,

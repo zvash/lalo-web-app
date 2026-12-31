@@ -7,10 +7,7 @@ export {
   type AccessLoss,
   type AccessLossReason,
 } from './model/access-loss';
-export { startPath } from './model/start-path';
-export { readLastOrg, rememberLastOrg, forgetLastOrg } from './transport/last-org-store';
 export { OrgList } from './ui/OrgList';
-export { OrgSwitcher } from './ui/OrgSwitcher';
 export { CreateOrganizationForm } from './ui/CreateOrganizationForm';
 export { OrgSettingsForm } from './ui/OrgSettingsForm';
 

@@ -101,7 +101,7 @@ export function CreateOrganizationForm({
         >
           {create.isPending ? t('orgForm.creating') : t('orgForm.create')}
         </button>
-        <Link to="/orgs" className="rounded-lg border border-line px-5 py-2">
+        <Link to="/workspaces" className="rounded-lg border border-line px-5 py-2">
           {t('common.cancel')}
         </Link>
       </div>

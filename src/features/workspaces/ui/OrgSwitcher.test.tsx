@@ -6,15 +6,15 @@ import { queryKeys } from '@/shared/api';
 import { withQuery } from '@/test/render-with-query';
 import { OrgSwitcher } from './OrgSwitcher';
 it('USR-04: shows the current organization and lists memberships on demand, with Escape restoring focus', async () => {
-  const current = { id: 'a', name: 'آکمه' };
+  const current = { workspaceId: 'a', name: 'آکمه' };
   const fetch = vi.fn(() =>
     Promise.resolve(Response.json({ items: [current, { id: 'b', name: 'Other' }] })),
   );
   const { wrapper, queryClient } = withQuery(fetch);
-  queryClient.setQueryData(queryKeys.org('a'), current);
+  queryClient.setQueryData(queryKeys.workspaces(), [current, { workspaceId: 'b', name: 'Other' }]);
   render(
     <MemoryRouter>
-      <OrgSwitcher orgId="a" />
+      <OrgSwitcher workspaceId="a" />
     </MemoryRouter>,
     { wrapper },
   );
@@ -28,7 +28,7 @@ it('USR-04: shows the current organization and lists memberships on demand, with
     'page',
   );
   const other = screen.getByRole('link', { name: 'Other' });
-  expect(other).toHaveAttribute('href', '/o/b');
+  expect(other).toHaveAttribute('href', '/w/b');
   other.focus();
   fireEvent.keyDown(other, { key: 'Escape' });
   expect(button).toHaveFocus();

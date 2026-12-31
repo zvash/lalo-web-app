@@ -14,7 +14,13 @@ import {
   MemberName,
   usePerson,
 } from '@/features/members';
-export function UserMenu({ org }: { readonly org: Organization }) {
+export function UserMenu({
+  org,
+  workspaceId,
+}: {
+  workspaceId: string;
+  readonly org: Organization;
+}) {
   const { t } = useTranslation();
   const me = useQuery(meQuery(useApiClient())).data;
   const [namesOpen, setNamesOpen] = useState(false);
@@ -22,7 +28,7 @@ export function UserMenu({ org }: { readonly org: Organization }) {
     me === undefined
       ? undefined
       : { userId: me.userId, username: org.username, nickname: org.nickname, status: 'ACTIVE' };
-  const own = usePerson(org.id, me?.userId ?? '', fallback); // the people entry first (D3), then the detail
+  const own = usePerson(workspaceId, me?.userId ?? '', fallback); // the people entry first (D3), then the detail
   if (me === undefined || own === undefined) return null;
   return (
     <div className="mt-auto flex items-center gap-3 border-t border-sidebar-line px-4 py-3">
@@ -47,7 +53,7 @@ export function UserMenu({ org }: { readonly org: Organization }) {
       </div>
       <SignOutButton />
       <OwnNamesDialog
-        workspaceId={org.id}
+        workspaceId={workspaceId}
         orgName={org.name}
         current={own}
         open={namesOpen}

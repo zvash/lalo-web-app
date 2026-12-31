@@ -1,5 +1,6 @@
 import { InviteButton } from '@/features/invitations';
-import { useParams, useNavigate } from 'react-router';
+import { useWorkspace } from '@/features/workspaces';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { PaneHeader } from '@/shared/ui';
 import { useRef, useCallback } from 'react';
@@ -11,27 +12,27 @@ import { useApiClient } from '@/shared/api';
 import { useOpenDirectMutation } from '@/features/conversations';
 
 export function MembersPage() {
-  const { orgId = '' } = useParams();
+  const { orgId = '', workspaceId = '' } = useWorkspace().data ?? {};
   const { t } = useTranslation();
 
   const navigate = useNavigate();
-  const openDirect = useOpenDirectMutation(orgId);
+  const openDirect = useOpenDirectMutation(workspaceId);
   const { mutate } = openDirect;
   const onMessage = useCallback(
     (userId: string) => {
-      mutate(userId, { onSuccess: (c) => void navigate(`/o/${orgId}/c/${c.id}`) });
+      mutate(userId, { onSuccess: (c) => void navigate(`/w/${workspaceId}/c/${c.id}`) });
     },
-    [mutate, navigate, orgId],
+    [mutate, navigate, workspaceId],
   );
   const api = useApiClient();
-  const org = useQuery(orgQuery(api, orgId)).data; // loaded by OrgLayout
+  const org = useQuery(orgQuery(api, orgId)).data; // loaded by WorkspaceLayout
   const me = useQuery(meQuery(api)).data; // loaded by SignedInGate
   const heading = useRef<HTMLHeadingElement>(null);
   return (
     <>
       <PaneHeader
         title={t('members.title')}
-        back={{ to: `/o/${orgId}`, label: t('shell.back') }}
+        back={{ to: `/w/${workspaceId}`, label: t('shell.back') }}
         headingRef={heading}
       >
         {org && me && (
@@ -43,7 +44,7 @@ export function MembersPage() {
           <MemberList
             onMessage={onMessage}
             messagePendingFor={openDirect.isPending ? openDirect.variables : null}
-            workspaceId={orgId}
+            workspaceId={workspaceId}
             orgName={org.name}
             viewer={{ userId: me.userId, role: org.role, timeZone: me.timeZone }}
             fallbackFocus={heading}

@@ -1,3 +1,4 @@
+import { cachedWorkspaces } from '@/features/workspaces';
 import type { AccessLossReason } from '@/features/organizations';
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import { accessLossOf, knownOrgName, orgIdInPath } from '@/features/organizations';
@@ -22,7 +23,7 @@ export interface AccessLossDeps {
   /** For example `(to) => router.navigate(to, { replace: true })`. */
   readonly navigate: (to: string) => Promise<void>;
   readonly notify: (notice: NoticeInput) => void;
-  readonly forgetLastOrg: (orgId: string) => void;
+  readonly forgetLastWorkspace: (orgId: string) => void;
 }
 
 /**
@@ -38,10 +39,7 @@ export type ExitReason = AccessLossReason | 'LEFT';
 
 export function createOrgExit(deps: AccessLossDeps) {
   const running = new Set<string>();
-  const rows = () =>
-    deps.queryClient.getQueryData<{ workspaceId: string; orgId: string }[]>(
-      queryKeys.workspaces(),
-    ) ?? [];
+  const rows = () => cachedWorkspaces(deps.queryClient);
   async function exit(
     workspaceId: string,
     reason: ExitReason,
@@ -71,14 +69,14 @@ export function createOrgExit(deps: AccessLossDeps) {
         deps.currentPath().split('/').slice(0, 3).join('/') === '/w/' + workspaceId ||
         orgIdInPath(deps.currentPath()) === orgId
       ) {
-        await deps.navigate('/orgs');
+        await deps.navigate('/workspaces');
         for (const key of keys) await whenUnobserved(queryClient, key);
       }
       for (const queryKey of keys) {
         await queryClient.cancelQueries({ queryKey });
         queryClient.removeQueries({ queryKey });
       }
-      deps.forgetLastOrg(workspaceId);
+      deps.forgetLastWorkspace(workspaceId);
       drafts.forget(workspaceId); // F7
       void queryClient.invalidateQueries({ queryKey: queryKeys.me() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.orgs() });
@@ -98,7 +96,7 @@ export function createOrgExit(deps: AccessLossDeps) {
       if (!loss) return;
       if (workspaceId !== undefined) await exit(workspaceId, loss.reason, orgId ?? undefined);
       else if (orgId !== null) {
-        if (orgIdInPath(deps.currentPath()) === orgId) await deps.navigate('/orgs');
+        if (orgIdInPath(deps.currentPath()) === orgId) await deps.navigate('/workspaces');
         deps.queryClient.removeQueries({ queryKey: queryKeys.org(orgId) });
       }
     },

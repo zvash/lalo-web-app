@@ -31,7 +31,7 @@ export const ConversationListItem = memo(function ConversationListItem({
     <RenderProbe id={`conversation:${conversation.id}`}>
       <li>
         <NavLink
-          to={`/o/${workspaceId}/c/${conversation.id}`}
+          to={`/w/${workspaceId}/c/${conversation.id}`}
           className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-sidebar-active focus-visible:outline-2 aria-[current=page]:bg-sidebar-active"
         >
           <Avatar id={peerId || conversation.id} name={avatarName} />

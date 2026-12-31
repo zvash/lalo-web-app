@@ -16,18 +16,18 @@ function setup(path = '/o/org-a/settings') {
     return Promise.resolve();
   });
   const notify = vi.fn();
-  const forgetLastOrg = vi.fn();
+  const forgetLastWorkspace = vi.fn();
   const { onApiError: handle, exit } = createOrgExit({
     queryClient,
     currentPath: () => path,
     navigate,
     notify,
-    forgetLastOrg,
+    forgetLastWorkspace,
   });
-  return { queryClient, navigate, notify, forgetLastOrg, handle, exit };
+  return { queryClient, navigate, notify, forgetLastWorkspace, handle, exit };
 }
 it('ID-11: leaves before removing only the lost organization and names it once for ten failures', async () => {
-  const { queryClient, navigate, notify, forgetLastOrg, handle } = setup();
+  const { queryClient, navigate, notify, forgetLastWorkspace, handle } = setup();
   queryClient.setQueryData(detail, { name: 'Acme Design' });
   queryClient.setQueryData(key, []);
   queryClient.setQueryData(queryKeys.conversations('a'), []);
@@ -35,11 +35,11 @@ it('ID-11: leaves before removing only the lost organization and names it once f
   queryClient.setQueryData(queryKeys.me(), {});
   queryClient.setQueryData(queryKeys.orgs(), {});
   await Promise.all(Array.from({ length: 10 }, () => handle(failure(), key)));
-  expect(navigate).toHaveBeenCalledExactlyOnceWith('/orgs');
+  expect(navigate).toHaveBeenCalledExactlyOnceWith('/workspaces');
   expect(queryClient.getQueriesData({ queryKey: queryKeys.workspace('a') })).toEqual([]);
   expect(queryClient.getQueriesData({ queryKey: detail })).toEqual([]);
   expect(queryClient.getQueryData(queryKeys.org('b'))).toEqual({ name: 'B' });
-  expect(forgetLastOrg).toHaveBeenCalledExactlyOnceWith('a');
+  expect(forgetLastWorkspace).toHaveBeenCalledExactlyOnceWith('a');
   for (const k of [queryKeys.me(), queryKeys.orgs()])
     expect(queryClient.getQueryState(k)?.isInvalidated).toBe(true);
   expect(notify).toHaveBeenCalledExactlyOnceWith({
@@ -57,12 +57,12 @@ it('ID-11: cleans up an unknown organization without leaving another one', async
   expect(notify).toHaveBeenCalledWith({ kind: 'error', key: 'errors.ORGANIZATION_NOT_FOUND' });
 });
 it('TRD 7.9: FORBIDDEN and 500 leave everything alone', async () => {
-  const { queryClient, navigate, notify, forgetLastOrg, handle } = setup();
+  const { queryClient, navigate, notify, forgetLastWorkspace, handle } = setup();
   queryClient.setQueryData(key, []);
   await handle(failure(403, 'FORBIDDEN'), key);
   await handle(failure(500), key);
   expect(queryClient.getQueryData(key)).toEqual([]);
-  for (const fn of [navigate, notify, forgetLastOrg]) expect(fn).not.toHaveBeenCalled();
+  for (const fn of [navigate, notify, forgetLastWorkspace]) expect(fn).not.toHaveBeenCalled();
 });
 
 it('ORG-10: leaving once clears all data and announces the organization', async () => {

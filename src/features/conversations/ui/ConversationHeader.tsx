@@ -35,7 +35,7 @@ export function ConversationHeader({
   return (
     <PaneHeader
       title={title}
-      back={{ to: `/o/${workspaceId}`, label: t('shell.back') }}
+      back={{ to: `/w/${workspaceId}`, label: t('shell.back') }}
       headingRef={headingRef}
     >
       {actions}

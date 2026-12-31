@@ -8,7 +8,7 @@ import { CallbackPage } from './CallbackPage';
 import { accessOf, publicRoute } from './route-access';
 const auth = {
   getSnapshot: () => ({ status: 'signedOut' as const, userId: null, endReason: null }),
-  completeSignIn: vi.fn().mockResolvedValue('/o/1'),
+  completeSignIn: vi.fn().mockResolvedValue('/w/1'),
   takeRestoredDraft: vi.fn(() => null),
 };
 it('ID-03: only explicit public and callback routes bypass sign-in', () => {
@@ -21,7 +21,7 @@ it('ID-03: exchanges once and replaces the callback route', async () => {
   const router = createMemoryRouter(
     [
       { path: '/callback', loader, hydrateFallbackElement: <span />, element: <CallbackPage /> },
-      { path: '/o/1', element: <p>ok</p> },
+      { path: '/w/1', element: <p>ok</p> },
     ],
     { initialEntries: ['/callback'] },
   );
@@ -32,7 +32,11 @@ it('ID-03: exchanges once and replaces the callback route', async () => {
   expect(auth.completeSignIn).toHaveBeenCalledOnce();
 });
 it('TRD 7.2.5: the draft that waited for the sign-in goes back to its conversation', async () => {
-  const takeRestoredDraft = vi.fn(() => ({ orgId: 'o', conversationId: 'c', text: '**half**' }));
+  const takeRestoredDraft = vi.fn(() => ({
+    workspaceId: 'o',
+    conversationId: 'c',
+    text: '**half**',
+  }));
   await callbackLoader({
     auth: { ...auth, takeRestoredDraft },
     callback: { kind: 'captured', url: 'callback' },

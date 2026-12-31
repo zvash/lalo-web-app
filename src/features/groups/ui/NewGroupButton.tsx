@@ -36,7 +36,7 @@ export function NewGroupButton({
         }}
         onCreated={(group) => {
           setOpen(false);
-          void navigate(`/o/${workspaceId}/c/${group.id}`);
+          void navigate(`/w/${workspaceId}/c/${group.id}`);
         }}
       />
     </>

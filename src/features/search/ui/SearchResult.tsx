@@ -31,7 +31,7 @@ export const SearchResult = memo(function SearchResult({
   return (
     <li>
       <Link
-        to={`/o/${workspaceId}/c/${hit.conversationId}?seq=${String(hit.seq)}`}
+        to={`/w/${workspaceId}/c/${hit.conversationId}?seq=${String(hit.seq)}`}
         className="flex flex-col gap-1 px-4 py-3 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none focus-visible:ring-inset"
       >
         <span className="flex flex-wrap items-baseline gap-x-2 text-sm text-ink-muted">

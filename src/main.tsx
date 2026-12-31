@@ -3,7 +3,7 @@
 import '@/app/boot/invite-fragment-guard';
 import { initialOidcCallback } from '@/app/boot/oidc-callback-guard';
 import '@/styles/app.css';
-import { forgetLastOrg } from '@/features/organizations';
+import { forgetLastWorkspace } from '@/features/workspaces';
 import { createApiClient, ErrorCodes, isApiError, searchGate } from '@/shared/api';
 import { createBrowserAuthSession } from '@/features/auth';
 import { StrictMode } from 'react';
@@ -78,7 +78,7 @@ async function start(): Promise<void> {
     notify: (notice) => {
       notifications.notify(notice);
     },
-    forgetLastOrg,
+    forgetLastWorkspace,
   });
   const conversationDeps: ConversationExitDeps = {
     queryClient,
@@ -101,11 +101,11 @@ async function start(): Promise<void> {
       api,
       client: queryClient,
       realtimeUrl: config.realtimeUrl,
-      leaveOrganization: (orgId, reason) => {
-        void exit(orgId, reason === 'left' ? 'LEFT' : 'NOT_A_MEMBER'); // ID-11, Q6. rtl-check-ignore: a contract value
+      leaveOrganization: (workspaceId, reason) => {
+        void exit(workspaceId, reason === 'left' ? 'LEFT' : 'NOT_A_MEMBER'); // ID-11, Q6. rtl-check-ignore: a contract value
       },
-      leaveConversation: (orgId, conversationId, reason) =>
-        exitGroup(conversationDeps, orgId, conversationId, reason),
+      leaveConversation: (workspaceId, conversationId, reason) =>
+        exitGroup(conversationDeps, workspaceId, conversationId, reason),
       endSession: () => {
         auth.endSession('revoked'); // ID-12 and close 4001 (TRD 7.2.5)
       },
@@ -140,8 +140,8 @@ async function start(): Promise<void> {
       <RootErrorBoundary>
         <AppProviders
           exit={exit}
-          exitGroup={(orgId, conversationId, reason) =>
-            exitGroup(conversationDeps, orgId, conversationId, reason)
+          exitGroup={(workspaceId, conversationId, reason) =>
+            exitGroup(conversationDeps, workspaceId, conversationId, reason)
           }
           realtime={realtime}
           config={config}

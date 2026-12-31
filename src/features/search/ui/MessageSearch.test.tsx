@@ -200,7 +200,7 @@ it('SRC-05: sort and pages; the old results stay until the new ones are here', a
   await settle();
   expect(status()).toHaveTextContent('1 message shown.');
   const link = screen.getByRole('link');
-  expect(link).toHaveAttribute('href', `/o/o/c/${GROUP}?seq=71`);
+  expect(link).toHaveAttribute('href', `/w/o/c/${GROUP}?seq=71`);
   expect(link).toHaveTextContent('@ines in تیم انتشار December 10, 2026 at 11:37 AM');
   fireEvent.click(screen.getByRole('button', { name: en.search.showMore }));
   await settle();
