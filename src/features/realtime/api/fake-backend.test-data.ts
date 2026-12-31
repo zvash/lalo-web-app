@@ -5,7 +5,6 @@ import {
   queryKeys,
   unwrapModel,
   type Conversation,
-  type Me,
   type Message,
 } from '@/shared/api';
 import { conversationsQuery, previewOf } from '@/features/conversations';
@@ -44,25 +43,11 @@ export const conversation = (lastSeq: number, over: Partial<Conversation> = {}):
   lastMessage: null,
   ...over,
 });
-export const meWith = (...orgIds: string[]): Me => ({
-  userId: ME,
-  email: 'mehmet@acme.test',
-  fullName: 'Mehmet',
-  displayName: 'Mehmet',
-  timeZone: 'UTC',
-  locale: 'en',
-  memberships: orgIds.map((orgId) => ({
-    orgId,
-    name: 'Acme',
-    slug: 'acme',
-    role: 'MEMBER',
-    username: 'mehmet',
-    nickname: null,
-  })),
-});
+export const meWith = (...workspaceIds: string[]): { workspaceId: string }[] =>
+  workspaceIds.map((workspaceId) => ({ workspaceId }));
 
 /** Messages on the "server", seq ASC; history answers the backend TRD 9.2 rules for the bounds the tests use. */
-export function fakeBackend(messages: Message[], options: { me?: Me } = {}) {
+export function fakeBackend(messages: Message[], options: { me?: { workspaceId: string }[] } = {}) {
   const requests: URL[] = [];
   const initialReadSeq = messages.at(-1)?.seq ?? 0;
   let me = options.me ?? meWith(ORG);
@@ -70,7 +55,7 @@ export function fakeBackend(messages: Message[], options: { me?: Me } = {}) {
     const url = new URL(request.url);
     requests.push(url);
     const path = url.pathname;
-    if (path === '/v1/me') return Promise.resolve(Response.json(me));
+    if (path === '/v1/me/workspaces') return Promise.resolve(Response.json(me));
     if (path.endsWith('/messages')) {
       const after = Number(url.searchParams.get('afterSeq') ?? Number.NaN);
       const before = Number(url.searchParams.get('beforeSeq') ?? Number.POSITIVE_INFINITY);
@@ -82,11 +67,11 @@ export function fakeBackend(messages: Message[], options: { me?: Me } = {}) {
       const hasMore = inRange.length > limit;
       return Promise.resolve(Response.json({ items, hasMore, people: [] }));
     }
-    if (path === `/v1/orgs/${ORG}/conversations`) {
+    if (path === `/v1/workspaces/${ORG}/conversations`) {
       const last = messages.at(-1)?.seq ?? 0;
       return Promise.resolve(Response.json({ items: [conversation(last)], nextCursor: null }));
     }
-    if (path.startsWith(`/v1/orgs/${ORG}/conversations/`)) {
+    if (path.startsWith(`/v1/workspaces/${ORG}/conversations/`)) {
       const last = messages.at(-1);
       return Promise.resolve(
         Response.json(
@@ -102,22 +87,23 @@ export function fakeBackend(messages: Message[], options: { me?: Me } = {}) {
   });
   const api = createApiClient({ baseUrl: '/', fetch });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(queryKeys.me(), me);
+  client.setQueryData(queryKeys.me(), { userId: ME });
+  client.setQueryData(queryKeys.workspaces(), me);
   return {
     api,
     client,
     fetch,
     requests,
     messages,
-    setMe(next: Me) {
+    setMe(next: { workspaceId: string }[]) {
       me = next;
     },
     historyRequests: () => requests.filter((u) => u.pathname.endsWith('/messages')),
     /** An observer of ['me'] with its queryFn, as SignedInGate has in the app. */
     watchMe() {
       return new QueryObserver(client, {
-        queryKey: queryKeys.me(),
-        queryFn: () => unwrapModel<Me>(api.GET('/v1/me')),
+        queryKey: queryKeys.workspaces(),
+        queryFn: () => unwrapModel<{ workspaceId: string }[]>(api.GET('/v1/me/workspaces')),
         staleTime: 60_000,
       }).subscribe(() => undefined);
     },

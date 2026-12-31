@@ -21,7 +21,7 @@ export function FindPeople({ orgId, meId }: { readonly orgId: string; readonly m
   return (
     <div className="px-3 pt-3">
       <MemberCombobox
-        orgId={orgId}
+        workspaceId={orgId}
         excludeId={meId}
         label={t('members.find.label')}
         hint={t('members.find.hint')}

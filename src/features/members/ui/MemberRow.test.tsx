@@ -19,7 +19,7 @@ it('ORG-07: a public row hides details and ignores unrelated names', async () =>
       <ul>
         <Profiler id="row" onRender={count}>
           <MemberRow
-            orgId="o"
+            workspaceId="o"
             member={member}
             isSelf={false}
             showDetails={false}

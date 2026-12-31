@@ -23,9 +23,9 @@ export interface RealtimeDeps {
   readonly client: QueryClient;
   /** config.json `realtimeUrl` (TRD 10.2). */
   readonly realtimeUrl: string | null;
-  readonly leaveOrganization: (orgId: string, reason: RemovalReason) => void;
+  readonly leaveOrganization: (workspaceId: string, reason: RemovalReason) => void;
   readonly leaveConversation: (
-    orgId: string,
+    workspaceId: string,
     conversationId: string,
     reason: GroupLeftReason,
   ) => void | Promise<void>;

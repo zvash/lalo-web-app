@@ -10,14 +10,14 @@ import { useRemoveFromGroupMutation } from '../api/mutations';
 
 /** GRP-07: the creator removes one person after a confirmation (Cancel has the first focus, TRD 8.8). */
 export function RemoveFromGroupDialog({
-  orgId,
+  workspaceId,
   conversationId,
   userId,
   open,
   onClose,
   fallbackFocus,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly conversationId: string;
   readonly userId: string;
   readonly open: boolean;
@@ -25,8 +25,8 @@ export function RemoveFromGroupDialog({
   readonly fallbackFocus?: RefObject<HTMLElement | null>;
 }) {
   const { t } = useTranslation();
-  const remove = useRemoveFromGroupMutation(orgId, conversationId);
-  const name = useLabelString(usePerson(orgId, userId));
+  const remove = useRemoveFromGroupMutation(workspaceId, conversationId);
+  const name = useLabelString(usePerson(workspaceId, userId));
   const alreadyGone = isApiError(remove.error) && remove.error.is(ErrorCodes.NOT_A_GROUP_MEMBER);
   const close = () => {
     remove.reset();

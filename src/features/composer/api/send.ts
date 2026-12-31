@@ -31,19 +31,19 @@ export interface SendVariables {
 }
 
 export function useSendMessage(
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   meId: string,
   peerId: string | null,
 ) {
   const api = useApiClient();
-  const { mutateAsync: loadHistory } = useHistory(orgId, conversationId);
+  const { mutateAsync: loadHistory } = useHistory(workspaceId, conversationId);
   const client = useQueryClient();
   // useMemo: a new key array on every render would give every callback below a new identity, and through
   // onSendAction every MessageRow would re-render (E3).
   const timelineKey = useMemo(
-    () => queryKeys.timeline(orgId, conversationId),
-    [orgId, conversationId],
+    () => queryKeys.timeline(workspaceId, conversationId),
+    [workspaceId, conversationId],
   );
   const writeWindow = useCallback(
     (update: (w: TimelineWindow) => TimelineWindow) => {
@@ -53,7 +53,7 @@ export function useSendMessage(
   );
 
   const { mutate } = useMutation({
-    mutationKey: mutationKeys.send(orgId, conversationId),
+    mutationKey: mutationKeys.send(workspaceId, conversationId),
     scope: { id: `send:${conversationId}` }, // E5: one queue per conversation keeps the order (TRD 7.7 rule 2)
     networkMode: 'online', // TRD 7.7 rule 3: wait while the browser is offline
     retry: shouldRetrySend, // up to 5 attempts, 429 included (Q7)
@@ -73,8 +73,8 @@ export function useSendMessage(
         if (!client.getQueryData(timelineKey)) return;
         return checkMessage(
           await unwrapModel<Message>(
-            api.POST('/v1/orgs/{orgId}/conversations/{id}/messages', {
-              params: { path: { orgId, id: conversationId } },
+            api.POST('/v1/workspaces/{workspaceId}/conversations/{id}/messages', {
+              params: { path: { workspaceId, id: conversationId } },
               body: { clientMessageId, text },
             }),
           ),
@@ -88,8 +88,8 @@ export function useSendMessage(
     // These callbacks live with the mutation, so they run even after the person left the conversation (E5).
     onSuccess: async (message) => {
       if (!message || !client.getQueryData(timelineKey)) return;
-      writeMessageCreated(client, orgId, conversationId, message, meId); // list: to the top, my read position
-      await applySentMessage(api, client, orgId, conversationId, message); // the next send waits for this
+      writeMessageCreated(client, workspaceId, conversationId, message, meId); // list: to the top, my read position
+      await applySentMessage(api, client, workspaceId, conversationId, message); // the next send waits for this
     },
     onError: (error, { clientMessageId }) => {
       writeWindow((w) =>
@@ -97,7 +97,7 @@ export function useSendMessage(
       );
       // CHT-12, Q10: the peer left — names become "Removed member" and the composer is disabled.
       if (isApiError(error) && error.is(ErrorCodes.PARTICIPANT_NOT_ACTIVE) && peerId !== null)
-        markRemoved(client, orgId, peerId);
+        markRemoved(client, workspaceId, peerId);
     },
   });
 

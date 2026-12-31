@@ -18,7 +18,7 @@ import {
 } from '../model/search-state';
 
 export interface SearchFormProps {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   /** The search in the address bar. */
   readonly state: SearchState;
@@ -31,7 +31,7 @@ const DAYS = ['after', 'before'] as const;
  * Text and filters (SRC-03, SRC-09). The form keeps a draft; nothing is sent until Enter or "Search" (F8 Q8), then
  * the page puts the search into the address bar. Query words such as from:@ines move into the filters at that moment.
  */
-export function SearchForm({ orgId, meId, state, onSearch }: SearchFormProps) {
+export function SearchForm({ workspaceId, meId, state, onSearch }: SearchFormProps) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const { formRef, errors, show } = useFieldErrors();
@@ -58,7 +58,7 @@ export function SearchForm({ orgId, meId, state, onSearch }: SearchFormProps) {
       const field = elements.namedItem(name);
       return field instanceof HTMLInputElement && field.validity.badInput;
     }).map((field) => ({ field, reason: 'INVALID_FORMAT' }));
-    const people = client.getQueryData<People>(queryKeys.people(orgId)) ?? {};
+    const people = client.getQueryData<People>(queryKeys.people(workspaceId)) ?? {};
     const words = takeQueryWords(
       draft.text,
       (username) =>
@@ -120,7 +120,7 @@ export function SearchForm({ orgId, meId, state, onSearch }: SearchFormProps) {
         className={`${filtersOpen ? 'grid' : 'hidden'} grid-cols-1 gap-4 sm:grid sm:grid-cols-2`}
       >
         <FromFilter
-          orgId={orgId}
+          workspaceId={workspaceId}
           meId={meId}
           userId={draft.from}
           onChange={(from) => {
@@ -128,7 +128,7 @@ export function SearchForm({ orgId, meId, state, onSearch }: SearchFormProps) {
           }}
         />
         <PlaceFilter
-          orgId={orgId}
+          workspaceId={workspaceId}
           place={draft.place}
           onChange={(place) => {
             change({ place });
@@ -173,14 +173,14 @@ export function SearchForm({ orgId, meId, state, onSearch }: SearchFormProps) {
 
 /** "From": member search until a person is chosen, then that person with a button to remove them. */
 function FromFilter(props: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly userId: string | null;
   readonly onChange: (userId: string | null) => void;
 }) {
   const { t } = useTranslation();
-  const { orgId, userId, onChange } = props;
-  const person = usePerson(orgId, userId ?? '');
+  const { workspaceId, userId, onChange } = props;
+  const person = usePerson(workspaceId, userId ?? '');
   const label = useLabelString(person);
   const mine = userId?.toLowerCase() === props.meId.toLowerCase();
   // After a reload the name can be unknown until the first answer brings it.
@@ -200,7 +200,12 @@ function FromFilter(props: {
   };
   if (userId === null)
     return (
-      <MemberCombobox orgId={orgId} label={t('search.from')} onChoose={set} inputRef={input} />
+      <MemberCombobox
+        workspaceId={workspaceId}
+        label={t('search.from')}
+        onChoose={set}
+        inputRef={input}
+      />
     );
   return (
     <div role="group" aria-label={t('search.from')} className="flex flex-col gap-1">
@@ -236,21 +241,23 @@ const valueOf = (place: SearchPlace) =>
 
 /** "In": one select for both API filters, `with` (a DM partner) and `conversationId` (a group). */
 function PlaceFilter(props: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly place: SearchPlace;
   readonly onChange: (place: SearchPlace) => void;
 }) {
   const { t } = useTranslation();
-  const { orgId, place } = props;
-  const partner = useLabelString(usePerson(orgId, place.kind === 'direct' ? place.userId : ''));
+  const { workspaceId, place } = props;
+  const partner = useLabelString(
+    usePerson(workspaceId, place.kind === 'direct' ? place.userId : ''),
+  );
   const named = useConversationPlace(
-    orgId,
+    workspaceId,
     place.kind === 'conversation' ? place.conversationId : '',
   );
   const places: { place: SearchPlace; label: string }[] = [
     { place: ANYWHERE, label: t('search.anywhere') },
   ];
-  for (const c of useConversationChoices(orgId)) {
+  for (const c of useConversationChoices(workspaceId)) {
     if (c.kind === 'GROUP')
       places.push({
         place: { kind: 'conversation', conversationId: c.id },

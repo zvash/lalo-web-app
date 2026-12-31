@@ -24,7 +24,7 @@ function setup(event: SystemEvent) {
     { userId: GONE, username: null, nickname: null, status: 'REMOVED' },
     { userId: ME, username: 'mehmet', nickname: null, status: 'ACTIVE' },
   ]);
-  const view = render(<SystemMessageRow orgId={ORG} meId={ME} event={event} />, { wrapper });
+  const view = render(<SystemMessageRow workspaceId={ORG} meId={ME} event={event} />, { wrapper });
   const p = view.container.querySelector('p');
   if (p === null) throw new Error('no row');
   return { p, bdis: [...p.querySelectorAll('bdi')] };
@@ -43,7 +43,7 @@ it.each([
   [event('memberRemoved', { userIds: [INES] }), 'Sara removed @ines from the group.'],
   [event('memberLeft', { actorId: INES, userIds: [INES] }), '@ines left the group.'],
   [
-    event('memberLeftOrganization', { actorId: null, userIds: [GONE] }),
+    event('memberLeftWorkspace', { actorId: null, userIds: [GONE] }),
     'A removed member left the group because they are no longer in this organization.',
   ],
   [event('creatorChanged', { actorId: null, userIds: [AHMED] }), 'احمد is now the group creator.'],

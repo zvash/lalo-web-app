@@ -9,13 +9,13 @@ import { checkNames, normalizeNickname, toNamesPatch, type OwnNames } from '../m
 import { useUpdateOwnNamesMutation } from '../api/mutations';
 import { MemberName } from './MemberName';
 export function OwnNamesDialog(props: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly orgName: string;
   readonly current: PersonName; // my newest names (usePerson)
   readonly open: boolean;
   readonly onClose: () => void;
 }) {
-  const save = useUpdateOwnNamesMutation(props.orgId);
+  const save = useUpdateOwnNamesMutation(props.workspaceId);
   function close() {
     save.reset();
     props.onClose();

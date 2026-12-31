@@ -15,19 +15,19 @@ import { MEMBER_HITS, personOfHit } from '../model/member-search';
  * small spelling errors in nicknames (SRC-08). `email` is there only for Owners and Admins (ORG-07). `signal` aborts the
  * request when nobody waits for this text any more (K2).
  */
-export function memberSearchQuery(api: ApiClient, orgId: string, q: string) {
+export function memberSearchQuery(api: ApiClient, workspaceId: string, q: string) {
   return queryOptions({
-    queryKey: queryKeys.memberSearch(orgId, q),
+    queryKey: queryKeys.memberSearch(workspaceId, q),
     queryFn: ({ signal, client }) =>
       throughSearchGate(signal, async () => {
         const { items } = await unwrapModel<CursorPage<MemberHit>>(
-          api.GET('/v1/orgs/{orgId}/search/members', {
-            params: { path: { orgId }, query: { q, limit: MEMBER_HITS } },
+          api.GET('/v1/workspaces/{workspaceId}/search/members', {
+            params: { path: { workspaceId }, query: { q, limit: MEMBER_HITS } },
             signal,
           }),
         );
         signal.throwIfAborted();
-        writePeople(client, orgId, items.map(personOfHit)); // D3: rows read the newest names from there
+        writePeople(client, workspaceId, items.map(personOfHit)); // D3: rows read the newest names from there
         return items;
       }),
     staleTime: 30_000, // TRD 7.4

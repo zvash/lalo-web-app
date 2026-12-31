@@ -15,7 +15,7 @@ import {
 import { PeoplePicker } from './PeoplePicker';
 
 export interface CreateGroupDialogProps {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly open: boolean;
   readonly onClose: () => void;
@@ -26,7 +26,7 @@ export interface CreateGroupDialogProps {
 /** GRP-01–GRP-04: name and people. No history warning here: a new group has no history yet (Q6). */
 export function CreateGroupDialog(props: CreateGroupDialogProps) {
   const { t } = useTranslation();
-  const create = useCreateGroupMutation(props.orgId);
+  const create = useCreateGroupMutation(props.workspaceId);
   const close = () => {
     create.reset();
     props.onClose();
@@ -44,7 +44,7 @@ export function CreateGroupDialog(props: CreateGroupDialogProps) {
 }
 
 function CreateGroupForm({
-  orgId,
+  workspaceId,
   meId,
   onCreated,
   create,
@@ -127,7 +127,7 @@ function CreateGroupForm({
         }}
       />
       <PeoplePicker
-        orgId={orgId}
+        workspaceId={workspaceId}
         meId={meId}
         label={t('groups.people')}
         hint={t('groups.peopleHint', { max: CREATE_MAX_PEOPLE })}

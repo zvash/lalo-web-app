@@ -40,10 +40,10 @@ const NO_PAGES: SearchPages = { pages: [], pageParams: [] };
  */
 export function forgetConversationHits(
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
 ): void {
-  const queryKey = queryKeys.messageSearchAll(orgId);
+  const queryKey = queryKeys.messageSearchAll(workspaceId);
   client.setQueriesData<SearchPages>({ queryKey }, (data) =>
     data === undefined ? NO_PAGES : withoutConversation(data, conversationId),
   );

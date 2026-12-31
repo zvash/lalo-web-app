@@ -6,7 +6,7 @@ import { initialSource, labelText, memberLabel } from '../model/member-label';
 import { usePerson } from './use-person';
 import { MemberName } from './MemberName';
 interface MemberRowProps {
-  orgId: string;
+  workspaceId: string;
   member: Member;
   isSelf: boolean;
   showDetails: boolean;
@@ -19,10 +19,10 @@ interface MemberRowProps {
 }
 export const MemberRow = memo(function MemberRow(props: MemberRowProps) {
   const { t } = useTranslation();
-  const { member, orgId } = props;
+  const { member, workspaceId } = props;
   const details = props.showDetails ? member.details : undefined;
   const gone = details !== undefined && details.status !== 'ACTIVE';
-  const newest = usePerson(orgId, member.userId, personOfMember(member));
+  const newest = usePerson(workspaceId, member.userId, personOfMember(member));
   // Q7: Owners and Admins see who left by their names (from the row) with the status; everyone else is ACTIVE.
   const person: PersonName =
     gone || newest === undefined ? { ...personOfMember(member), status: 'ACTIVE' } : newest;

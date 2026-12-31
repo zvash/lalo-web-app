@@ -160,13 +160,13 @@ function ConversationView({
   return (
     <>
       <ConversationHeader
-        orgId={orgId}
+        workspaceId={orgId}
         conversation={detail.data}
         headingRef={heading}
         actions={
           isGroup && detail.data !== undefined ? (
             <GroupDetails
-              orgId={orgId}
+              workspaceId={orgId}
               meId={me.userId}
               conversation={detail.data}
               fallbackFocus={heading}
@@ -186,7 +186,7 @@ function ConversationView({
         />
       )}
       <ConversationTimeline
-        orgId={orgId}
+        workspaceId={orgId}
         conversationId={conversationId}
         meId={me.userId}
         timeZone={me.timeZone}
@@ -205,7 +205,7 @@ function ConversationView({
         <div className="border-t border-line bg-surface p-3">
           <ComposerNote peerLeft={peerLeft} />
           <MessageComposer
-            orgId={orgId}
+            workspaceId={orgId}
             conversationId={conversationId}
             label={t('composer.label', { name: isGroup ? groupName : name })}
             onSend={onSend}

@@ -28,12 +28,12 @@ export type HistoryOp =
  * reads, global error handling (access loss, conversation exit), and one operation at a time, so a jump never mixes
  * with an older page that was still on its way. mutationFn reads the window when it runs (every retry too).
  */
-export function useHistory(orgId: string, conversationId: string) {
+export function useHistory(workspaceId: string, conversationId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  const key = queryKeys.timeline(orgId, conversationId);
+  const key = queryKeys.timeline(workspaceId, conversationId);
   return useMutation({
-    mutationKey: mutationKeys.history(orgId, conversationId),
+    mutationKey: mutationKeys.history(workspaceId, conversationId),
     scope: { id: `history:${conversationId}` },
     retry: shouldRetryQuery,
     retryDelay: queryRetryDelay,
@@ -42,7 +42,8 @@ export function useHistory(orgId: string, conversationId: string) {
       const initial = owner();
       if (!initial) return;
       const current = client.getQueryData<TimelineWindow>(key);
-      const read = (bounds: Bounds) => fetchHistory(api, client, orgId, conversationId, bounds);
+      const read = (bounds: Bounds) =>
+        fetchHistory(api, client, workspaceId, conversationId, bounds);
       switch (op.kind) {
         case 'older': {
           const first = current?.messages[0]?.seq;

@@ -12,21 +12,21 @@ const departures = new WeakMap<QueryClient, Map<string, Departure>>();
 
 export function recordDeparture(
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   id: string,
   seq: number,
   source: 'event' | 'cache',
 ) {
   const cutoffs = departures.get(client) ?? new Map<string, Departure>();
-  const key = `${orgId}:${id}`;
+  const key = `${workspaceId}:${id}`;
   const previous = cutoffs.get(key);
   if (previous && (previous.seq > seq || (previous.seq === seq && previous.confirmed))) return;
   cutoffs.set(key, { seq, confirmed: source === 'event' });
   departures.set(client, cutoffs);
 }
 
-export function predatesDeparture(client: QueryClient, orgId: string, row: Conversation) {
-  const seq = departures.get(client)?.get(`${orgId}:${row.id}`)?.seq;
+export function predatesDeparture(client: QueryClient, workspaceId: string, row: Conversation) {
+  const seq = departures.get(client)?.get(`${workspaceId}:${row.id}`)?.seq;
   return seq !== undefined && row.lastSeq <= seq;
 }
 
@@ -35,22 +35,26 @@ export function predatesDeparture(client: QueryClient, orgId: string, row: Conve
 // so reconciliation does not mistake the filtered ID for a missing group.
 export function currentPage(
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   page: ConversationPage,
   cached: ConversationListState | undefined,
 ): ConversationPage {
   if (!departures.has(client)) return page;
   const items = page.items.flatMap((row) => {
-    if (!predatesDeparture(client, orgId, row)) return [row];
+    if (!predatesDeparture(client, workspaceId, row)) return [row];
     const current = cached?.items.find((item) => item.id === row.id);
-    return current && !predatesDeparture(client, orgId, current) ? [current] : [];
+    return current && !predatesDeparture(client, workspaceId, current) ? [current] : [];
   });
   return { ...page, items };
 }
 
 // A local estimate alone cannot establish that the group was rejoined.
-export function restoredAfterDeparture(client: QueryClient, orgId: string, row: Conversation) {
-  const cutoff = departures.get(client)?.get(`${orgId}:${row.id}`);
+export function restoredAfterDeparture(
+  client: QueryClient,
+  workspaceId: string,
+  row: Conversation,
+) {
+  const cutoff = departures.get(client)?.get(`${workspaceId}:${row.id}`);
   return cutoff?.confirmed === true && row.lastSeq > cutoff.seq;
 }
 
@@ -61,12 +65,12 @@ export function restoredAfterDeparture(client: QueryClient, orgId: string, row: 
  */
 const gone = new WeakMap<QueryClient, Set<string>>();
 
-export function markGone(client: QueryClient, orgId: string, id: string): void {
+export function markGone(client: QueryClient, workspaceId: string, id: string): void {
   const ids = gone.get(client) ?? new Set<string>();
-  ids.add(`${orgId}:${id}`);
+  ids.add(`${workspaceId}:${id}`);
   gone.set(client, ids);
 }
 
-export function isGone(client: QueryClient, orgId: string, id: string): boolean {
-  return gone.get(client)?.has(`${orgId}:${id}`) === true;
+export function isGone(client: QueryClient, workspaceId: string, id: string): boolean {
+  return gone.get(client)?.has(`${workspaceId}:${id}`) === true;
 }

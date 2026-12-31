@@ -15,8 +15,8 @@ export type SystemKey =
   | 'membersAdded'
   | 'memberRemoved'
   | 'memberLeft'
-  | 'memberLeftOrganization'
-  | 'memberLeftOrganizationYou'
+  | 'memberLeftWorkspace'
+  | 'memberLeftWorkspaceYou'
   | 'creatorChanged'
   | 'creatorChangedYou'
   | 'groupRenamed'
@@ -60,11 +60,11 @@ export function systemSentence(event: SystemEvent, meId: string): SystemSentence
       const person = subject ?? actorId; // the departing person is actor and subject (backend TRD 7.2)
       return person === null ? UNKNOWN : sentence('memberLeft', { personId: person });
     }
-    case 'memberLeftOrganization':
+    case 'memberLeftWorkspace':
       if (subject === null) return UNKNOWN;
       return same(subject, meId)
-        ? sentence('memberLeftOrganizationYou')
-        : sentence('memberLeftOrganization', { personId: subject });
+        ? sentence('memberLeftWorkspaceYou')
+        : sentence('memberLeftWorkspace', { personId: subject });
     case 'creatorChanged':
       if (subject === null) return UNKNOWN;
       return same(subject, meId)
@@ -100,7 +100,7 @@ const MEMBERSHIP_TYPES = new Set([
   'membersAdded',
   'memberRemoved',
   'memberLeft',
-  'memberLeftOrganization',
+  'memberLeftWorkspace',
   'creatorChanged',
 ]);
 export function changesMembers(event: SystemEvent): boolean {

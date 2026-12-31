@@ -96,7 +96,12 @@ function setup(address = '') {
     { userId: INES, username: 'ines', nickname: null, status: 'ACTIVE' },
   ]);
   const router = createMemoryRouter(
-    [{ path: '/search', element: <MessageSearch orgId="o" meId={ME} timeZone="Asia/Tehran" /> }],
+    [
+      {
+        path: '/search',
+        element: <MessageSearch workspaceId="o" meId={ME} timeZone="Asia/Tehran" />,
+      },
+    ],
     { initialEntries: [`/search${address}`] },
   );
   render(<RouterProvider router={router} />, { wrapper });

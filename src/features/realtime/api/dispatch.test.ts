@@ -62,7 +62,7 @@ function setup(serverSeqs: number) {
 
 const recover = (s: ReturnType<typeof setup>) =>
   createReconciler(s)(
-    { organizationIds: [ORG], heartbeatIntervalMs: 25_000 },
+    { workspaceIds: [ORG], heartbeatIntervalMs: 25_000 },
     new AbortController().signal,
   );
 describe('dispatcher (TRD 7.8.6)', () => {
@@ -181,7 +181,7 @@ describe('dispatcher (TRD 7.8.6)', () => {
   it('Q6: frames of an organization that is not in my profile are ignored', async () => {
     const s = setup(40);
     await s.show();
-    s.client.setQueryData(queryKeys.me(), meWith('0193a2c4-0000-7000-8000-0000000000ff'));
+    s.client.setQueryData(queryKeys.workspaces(), meWith('0193a2c4-0000-7000-8000-0000000000ff'));
     s.dispatch(push(41));
     await vi.waitFor(() => {
       expect(s.client.isFetching()).toBe(0);
@@ -196,7 +196,9 @@ describe('dispatcher (TRD 7.8.6)', () => {
     const other = '0193a2c4-7c1e-7b55-9f1a-2a1f4d1e9cff';
     s.dispatch(event(conversationCreatedDirect(other)));
     await vi.waitFor(() => {
-      expect(s.requests.map((u) => u.pathname)).toEqual([`/v1/orgs/${ORG}/conversations/${other}`]);
+      expect(s.requests.map((u) => u.pathname)).toEqual([
+        `/v1/workspaces/${ORG}/conversations/${other}`,
+      ]);
     });
   });
 

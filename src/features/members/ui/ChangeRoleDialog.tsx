@@ -7,15 +7,15 @@ import { Dialog, RadioGroupField } from '@/shared/ui';
 import { useChangeRoleMutation } from '../api/mutations';
 import { useLabelString, usePerson } from './use-person';
 export function ChangeRoleDialog(props: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly userId: string;
   currentRole?: OrgRole; // never my own row (Q11)
   readonly open: boolean;
   readonly onClose: () => void;
   readonly fallbackFocus: RefObject<HTMLElement | null>;
 }) {
-  const change = useChangeRoleMutation(props.orgId);
-  const name = useLabelString(usePerson(props.orgId, props.userId));
+  const change = useChangeRoleMutation(props.workspaceId);
+  const name = useLabelString(usePerson(props.workspaceId, props.userId));
   return (
     <Dialog
       open={props.open}

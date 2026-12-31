@@ -64,9 +64,9 @@ function OrgArea({ orgId }: { orgId: string }) {
             {userId && <FindPeople orgId={orgId} meId={userId} />}
             {userId && (
               <ConversationList
-                orgId={orgId}
+                workspaceId={orgId}
                 meId={userId}
-                groupAction={<NewGroupButton orgId={orgId} meId={userId} />}
+                groupAction={<NewGroupButton workspaceId={orgId} meId={userId} />}
               />
             )}
             <OrgNav orgId={orgId} role={org.data.role} />

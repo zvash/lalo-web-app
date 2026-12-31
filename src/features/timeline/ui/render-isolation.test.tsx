@@ -80,9 +80,9 @@ afterEach(() => {
 function renderSidebarAndTimeline(wrapper: ComponentType<{ children: ReactNode }>, open: string) {
   return render(
     <MemoryRouter initialEntries={[`/o/${ORG}/c/${open}`]}>
-      <ConversationList orgId={ORG} meId={ME} />
+      <ConversationList workspaceId={ORG} meId={ME} />
       <ConversationTimeline
-        orgId={ORG}
+        workspaceId={ORG}
         conversationId={open}
         meId={ME}
         timeZone="UTC"
@@ -156,7 +156,7 @@ it('E8: the probe sees a forced re-render', () => {
   const show = () => (
     <MessageRow
       row={{ ...row }}
-      orgId={ORG}
+      workspaceId={ORG}
       meId={ME}
       formatTime={String}
       highlighted={false}

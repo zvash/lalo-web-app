@@ -14,13 +14,13 @@ export interface SentenceName {
 }
 
 export function useSentenceName(
-  orgId: string,
+  workspaceId: string,
   meId: string,
   userId: string | null,
   start: boolean,
 ): SentenceName {
   const { t } = useTranslation();
-  const person = usePerson(orgId, userId ?? ''); // always called: the rules of hooks
+  const person = usePerson(workspaceId, userId ?? ''); // always called: the rules of hooks
   if (userId?.toLowerCase() === meId.toLowerCase())
     return { text: t(start ? 'people.you' : 'people.youLower'), dir: undefined };
   if (userId === null || person === undefined)

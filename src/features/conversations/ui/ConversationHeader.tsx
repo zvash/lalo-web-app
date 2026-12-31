@@ -5,12 +5,12 @@ import { type Conversation, personName } from '@/shared/api';
 import { usePerson, MemberName } from '@/features/members';
 
 export function ConversationHeader({
-  orgId,
+  workspaceId,
   conversation,
   headingRef,
   actions,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly conversation: Conversation | undefined;
   readonly headingRef: Ref<HTMLHeadingElement>;
   /** F6: the group details button (from the groups feature, passed in by the page, TRD 6.2). */
@@ -18,7 +18,7 @@ export function ConversationHeader({
 }) {
   const { t } = useTranslation();
   const peer = usePerson(
-    orgId,
+    workspaceId,
     conversation?.otherUserId ?? '',
     conversation?.otherUser ? personName(conversation.otherUser) : undefined,
   );
@@ -35,7 +35,7 @@ export function ConversationHeader({
   return (
     <PaneHeader
       title={title}
-      back={{ to: `/o/${orgId}`, label: t('shell.back') }}
+      back={{ to: `/o/${workspaceId}`, label: t('shell.back') }}
       headingRef={headingRef}
     >
       {actions}

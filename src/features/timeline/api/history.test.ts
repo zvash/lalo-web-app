@@ -22,7 +22,7 @@ it('TRD 7.9: late history cannot restore removed messages or names', async () =>
     await vi.waitFor(() => {
       expect(fetch).toHaveBeenCalledOnce();
     });
-    queryClient.removeQueries({ queryKey: queryKeys.org('o') });
+    queryClient.removeQueries({ queryKey: queryKeys.workspace('o') });
     reply(
       Response.json({
         ...page(2),

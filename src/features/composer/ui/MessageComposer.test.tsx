@@ -12,7 +12,7 @@ const send = (name: string) => screen.getByRole('button', { name });
 it('CHT-14: an edit and the draft of a new message do not touch each other', () => {
   drafts.set('o', 'c', 'my draft');
   const props: MessageComposerProps = {
-    orgId: 'o',
+    workspaceId: 'o',
     conversationId: 'c',
     label: 'New message',
     disabled: false,

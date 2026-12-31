@@ -8,7 +8,7 @@ it('ORG-10: the last owner stays in the organization', async () => {
   const { wrapper } = withQuery(() =>
     Promise.resolve(Response.json({ code: 'LAST_OWNER' }, { status: 409 })),
   );
-  render(<LeaveOrganizationSection orgId="o" orgName="Team" onLeft={onLeft} />, { wrapper });
+  render(<LeaveOrganizationSection workspaceId="o" orgName="Team" onLeft={onLeft} />, { wrapper });
   fireEvent.click(screen.getByText(en.leave.open));
   fireEvent.click(within(screen.getByRole('dialog')).getByText(en.leave.confirm));
   expect(await screen.findByRole('alert')).toHaveTextContent(en.errors.LAST_OWNER);

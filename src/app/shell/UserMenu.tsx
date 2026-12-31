@@ -47,7 +47,7 @@ export function UserMenu({ org }: { readonly org: Organization }) {
       </div>
       <SignOutButton />
       <OwnNamesDialog
-        orgId={org.id}
+        workspaceId={org.id}
         orgName={org.name}
         current={own}
         open={namesOpen}

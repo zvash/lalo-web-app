@@ -18,7 +18,7 @@ describe('parseFrame (TRD 7.8.5)', () => {
 
   it('TRD 7.8.6: an unknown type is reported as unknown, not as invalid', () => {
     expect(
-      parseFrame(JSON.stringify({ type: 'reaction.added', eventId: 'x', orgId: ORG })),
+      parseFrame(JSON.stringify({ type: 'reaction.added', eventId: 'x', workspaceId: ORG })),
     ).toEqual({
       kind: 'unknown',
       type: 'reaction.added',
@@ -43,7 +43,7 @@ describe('parseFrame (TRD 7.8.5)', () => {
     expect(parseFrame(raw)).toEqual({
       kind: 'invalid',
       type: 'message.created',
-      orgId: ORG,
+      workspaceId: ORG,
       conversationId: CONVERSATION,
     });
   });

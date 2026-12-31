@@ -62,7 +62,9 @@ describe('createApiClient', () => {
         ),
     });
     const call = unwrap(
-      client.GET('/v1/orgs/{orgId}', { params: { path: { orgId: crypto.randomUUID() } } }),
+      client.GET('/v1/orgs/{orgId}', {
+        params: { path: { orgId: crypto.randomUUID() } },
+      }),
     );
     await expect(call).rejects.toBeInstanceOf(ApiError);
     await expect(call).rejects.toMatchObject({ status: 403, code: 'NOT_A_MEMBER' });

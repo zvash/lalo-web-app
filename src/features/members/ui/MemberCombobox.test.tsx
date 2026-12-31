@@ -32,9 +32,12 @@ function setup() {
       }),
   );
   const onChoose = vi.fn();
-  render(<MemberCombobox orgId="o" label="Find people" excludeId="ME" onChoose={onChoose} />, {
-    wrapper,
-  });
+  render(
+    <MemberCombobox workspaceId="o" label="Find people" excludeId="ME" onChoose={onChoose} />,
+    {
+      wrapper,
+    },
+  );
   return { box: screen.getByRole('combobox', { name: 'Find people' }), sent, onChoose };
 }
 const type = (box: HTMLElement, value: string) => {

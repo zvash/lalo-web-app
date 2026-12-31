@@ -43,7 +43,7 @@ export function MembersPage() {
           <MemberList
             onMessage={onMessage}
             messagePendingFor={openDirect.isPending ? openDirect.variables : null}
-            orgId={orgId}
+            workspaceId={orgId}
             orgName={org.name}
             viewer={{ userId: me.userId, role: org.role, timeZone: me.timeZone }}
             fallbackFocus={heading}

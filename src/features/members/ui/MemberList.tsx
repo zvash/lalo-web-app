@@ -17,13 +17,13 @@ import { MemberRow } from './MemberRow';
 interface MemberListProps {
   onMessage?: (id: string) => void;
   messagePendingFor?: string | null;
-  orgId: string;
+  workspaceId: string;
   orgName: string;
   viewer: { userId: string; role: OrgRole; timeZone: string };
   fallbackFocus: RefObject<HTMLElement | null>;
 }
 export function MemberList({
-  orgId,
+  workspaceId,
   orgName,
   viewer,
   onMessage,
@@ -33,7 +33,7 @@ export function MemberList({
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const choice = statusChoice(params.get('status'), can(viewer.role, 'members.readDetails'));
-  const members = useInfiniteQuery(membersQuery(useApiClient(), orgId, memberFilter(choice)));
+  const members = useInfiniteQuery(membersQuery(useApiClient(), workspaceId, memberFilter(choice)));
   const formatDate = useMemo(() => createDateFormatter(viewer.timeZone), [viewer.timeZone]);
   const [open, setOpen] = useState<{
     readonly kind: 'names' | 'role' | 'remove';
@@ -50,7 +50,7 @@ export function MemberList({
     [onMessage],
   );
 
-  const own = usePerson(orgId, viewer.userId);
+  const own = usePerson(workspaceId, viewer.userId);
   const items = members.data?.pages.flatMap((page) => page.items) ?? [];
   const target = items.find((m) => m.userId === open?.userId);
   return (
@@ -86,7 +86,7 @@ export function MemberList({
             return (
               <MemberRow
                 key={member.userId}
-                orgId={orgId}
+                workspaceId={workspaceId}
                 member={member}
                 isSelf={actions.isSelf}
                 showDetails={choice !== null}
@@ -116,7 +116,7 @@ export function MemberList({
       {own && (
         <OwnNamesDialog
           current={own}
-          orgId={orgId}
+          workspaceId={workspaceId}
           orgName={orgName}
           open={open?.kind === 'names'}
           onClose={() => {
@@ -129,7 +129,7 @@ export function MemberList({
           open
           userId={open.userId}
           currentRole={target?.details?.role}
-          orgId={orgId}
+          workspaceId={workspaceId}
           fallbackFocus={fallbackFocus}
           onClose={() => {
             setOpen(null);
@@ -141,7 +141,7 @@ export function MemberList({
           open
           orgName={orgName}
           userId={open.userId}
-          orgId={orgId}
+          workspaceId={workspaceId}
           fallbackFocus={fallbackFocus}
           onClose={() => {
             setOpen(null);

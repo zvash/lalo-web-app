@@ -17,7 +17,7 @@ import { useMemberSearch } from './use-member-search';
 import { usePerson } from './use-person';
 
 export interface MemberComboboxProps {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly label: string;
   readonly hint?: string;
   /** Leave this person out, for example me when the choice opens a direct message. */
@@ -36,7 +36,7 @@ const NOBODY: readonly MemberHit[] = [];
  * status region says how many people were found: a listbox may hold only options.
  */
 export function MemberCombobox({
-  orgId,
+  workspaceId,
   label,
   hint,
   excludeId,
@@ -51,7 +51,7 @@ export function MemberCombobox({
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
-  const search = useMemberSearch(orgId, text);
+  const search = useMemberSearch(workspaceId, text);
   const paused = useSearchPause() > 0 && search.pending; // only then a search waits and runs by itself
 
   const me = excludeId?.toLowerCase();
@@ -190,7 +190,7 @@ export function MemberCombobox({
             <MemberOption
               key={member.userId}
               id={optionId(member.userId)}
-              orgId={orgId}
+              workspaceId={workspaceId}
               member={member}
               active={member.userId === activeId}
               onMouseDown={onOptionMouseDown}
@@ -205,14 +205,14 @@ export function MemberCombobox({
 /** Label (TRD 8.11), then the username when the label is a nickname, then the email when the API sent it (ORG-07). */
 const MemberOption = memo(function MemberOption(props: {
   readonly id: string;
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly member: MemberHit;
   readonly active: boolean;
   readonly onMouseDown: (event: MouseEvent<HTMLDivElement>) => void;
 }) {
   const { member } = props;
   const own = personOfHit(member);
-  const person = usePerson(props.orgId, member.userId, own) ?? own;
+  const person = usePerson(props.workspaceId, member.userId, own) ?? own;
   const label = memberLabel(person);
   return (
     <div

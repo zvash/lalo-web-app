@@ -17,20 +17,20 @@ import { groupMembersQuery } from '../api/queries';
  * The creator sees "Remove" on every other active row (GRP-07); one handler for all rows (TRD 8.7).
  */
 export function GroupMembers({
-  orgId,
+  workspaceId,
   conversationId,
   meId,
   canRemove,
   onRemove,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly conversationId: string;
   readonly meId: string;
   readonly canRemove: boolean;
   readonly onRemove: (userId: string) => void;
 }) {
   const { t } = useTranslation();
-  const members = useInfiniteQuery(groupMembersQuery(useApiClient(), orgId, conversationId));
+  const members = useInfiniteQuery(groupMembersQuery(useApiClient(), workspaceId, conversationId));
   const onAction = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
       const userId = event.currentTarget.dataset.userId;
@@ -58,7 +58,7 @@ export function GroupMembers({
         {rows.map((member) => (
           <GroupMemberRow
             key={member.userId}
-            orgId={orgId}
+            workspaceId={workspaceId}
             member={member}
             isMe={member.userId.toLowerCase() === meId.toLowerCase()}
             removable={canRemove && member.status === 'ACTIVE'}
@@ -83,13 +83,13 @@ export function GroupMembers({
 }
 
 const GroupMemberRow = memo(function GroupMemberRow({
-  orgId,
+  workspaceId,
   member,
   isMe,
   removable,
   onAction,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly member: GroupMember;
   readonly isMe: boolean;
   readonly removable: boolean;
@@ -97,7 +97,7 @@ const GroupMemberRow = memo(function GroupMemberRow({
 }) {
   const { t } = useTranslation();
   // TRD 8.11: the newest name; REMOVED (a pending organization exit) shows "Removed member".
-  const person = usePerson(orgId, member.userId, personOfGroupMember(member));
+  const person = usePerson(workspaceId, member.userId, personOfGroupMember(member));
   const name = useLabelString(person);
   return (
     <li className="flex items-center gap-2 py-1">

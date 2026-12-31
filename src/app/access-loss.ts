@@ -4,6 +4,7 @@ import { accessLossOf, knownOrgName, orgIdInPath } from '@/features/organization
 import {
   isApiError,
   orgIdOfKey,
+  workspaceIdOfKey,
   queryKeys,
   type CursorPage,
   type Me,
@@ -37,38 +38,69 @@ export type ExitReason = AccessLossReason | 'LEFT';
 
 export function createOrgExit(deps: AccessLossDeps) {
   const running = new Set<string>();
-  async function exit(orgId: string, reason: ExitReason): Promise<void> {
-    if (running.has(orgId)) return;
-    running.add(orgId);
+  const rows = () =>
+    deps.queryClient.getQueryData<{ workspaceId: string; orgId: string }[]>(
+      queryKeys.workspaces(),
+    ) ?? [];
+  async function exit(
+    workspaceId: string,
+    reason: ExitReason,
+    organization?: string,
+  ): Promise<void> {
+    const orgId = organization ?? rows().find((row) => row.workspaceId === workspaceId)?.orgId;
+
+    if (running.has(workspaceId)) return;
+    running.add(workspaceId);
     try {
       const { queryClient } = deps;
-      const name = knownOrgName(orgId, {
-        detail: queryClient.getQueryData<Organization>(queryKeys.org(orgId)),
-        memberships: queryClient.getQueryData<Me>(queryKeys.me())?.memberships,
-        pages: queryClient.getQueryData<InfiniteData<CursorPage<MyOrganization>>>(queryKeys.orgs())
-          ?.pages,
-      });
-      if (orgIdInPath(deps.currentPath()) === orgId) {
+      const name =
+        orgId === undefined
+          ? null
+          : knownOrgName(orgId, {
+              detail: queryClient.getQueryData<Organization>(queryKeys.org(orgId)),
+              memberships: queryClient.getQueryData<Me>(queryKeys.me())?.memberships,
+              pages: queryClient.getQueryData<InfiniteData<CursorPage<MyOrganization>>>(
+                queryKeys.orgs(),
+              )?.pages,
+            });
+      const keys = [
+        queryKeys.workspace(workspaceId),
+        ...(orgId === undefined ? [] : [queryKeys.org(orgId)]),
+      ];
+      if (
+        deps.currentPath().split('/').slice(0, 3).join('/') === '/w/' + workspaceId ||
+        orgIdInPath(deps.currentPath()) === orgId
+      ) {
         await deps.navigate('/orgs');
-        await whenUnobserved(queryClient, queryKeys.org(orgId));
+        for (const key of keys) await whenUnobserved(queryClient, key);
       }
-      await queryClient.cancelQueries({ queryKey: queryKeys.org(orgId) });
-      queryClient.removeQueries({ queryKey: queryKeys.org(orgId) });
-      deps.forgetLastOrg(orgId);
-      drafts.forget(orgId); // F7
+      for (const queryKey of keys) {
+        await queryClient.cancelQueries({ queryKey });
+        queryClient.removeQueries({ queryKey });
+      }
+      deps.forgetLastOrg(workspaceId);
+      drafts.forget(workspaceId); // F7
       void queryClient.invalidateQueries({ queryKey: queryKeys.me() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.orgs() });
       deps.notify(exitNotice(reason, name));
     } finally {
-      running.delete(orgId);
+      running.delete(workspaceId);
     }
   }
   return {
     exit,
     /** The QueryCache and MutationCache onError (TRD 7.9), as in F2. */
     onApiError: async (error: unknown, key: readonly unknown[] | undefined) => {
-      const loss = accessLossOf(isApiError(error) ? error : null, orgIdOfKey(key));
-      if (loss !== null) await exit(loss.orgId, loss.reason);
+      const orgId = orgIdOfKey(key);
+      const workspaceId =
+        workspaceIdOfKey(key) ?? rows().find((row) => row.orgId === orgId)?.workspaceId;
+      const loss = accessLossOf(isApiError(error) ? error : null, orgId ?? workspaceId ?? null);
+      if (!loss) return;
+      if (workspaceId !== undefined) await exit(workspaceId, loss.reason, orgId ?? undefined);
+      else if (orgId !== null) {
+        if (orgIdInPath(deps.currentPath()) === orgId) await deps.navigate('/orgs');
+        deps.queryClient.removeQueries({ queryKey: queryKeys.org(orgId) });
+      }
     },
   };
 }

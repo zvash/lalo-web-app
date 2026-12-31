@@ -21,7 +21,7 @@ it.each([
   ['membersAdded', 'membersAdded'],
   ['memberRemoved', 'memberRemoved'],
   ['memberLeft', 'memberLeft'],
-  ['memberLeftOrganization', 'memberLeft'],
+  ['memberLeftWorkspace', 'memberLeft'],
   ['creatorChanged', 'creatorChanged'],
   ['groupRenamed', 'groupRenamed'],
   ['somethingNew', 'unknown'],

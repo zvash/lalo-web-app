@@ -7,9 +7,10 @@ import { drafts } from '@/shared/lib/drafts';
 const failure = (status = 403, code = 'NOT_A_MEMBER') =>
   new ApiError({ status, code, title: 'error' });
 const key = queryKeys.members('a');
-const detail = queryKeys.org('a');
-function setup(path = '/o/a/settings') {
+const detail = queryKeys.org('org-a');
+function setup(path = '/o/org-a/settings') {
   const queryClient = createQueryClient();
+  queryClient.setQueryData(queryKeys.workspaces(), [{ workspaceId: 'a', orgId: 'org-a' }]);
   const navigate = vi.fn(() => {
     expect(queryClient.getQueryData(detail)).toBeDefined();
     return Promise.resolve();
@@ -35,6 +36,7 @@ it('ID-11: leaves before removing only the lost organization and names it once f
   queryClient.setQueryData(queryKeys.orgs(), {});
   await Promise.all(Array.from({ length: 10 }, () => handle(failure(), key)));
   expect(navigate).toHaveBeenCalledExactlyOnceWith('/orgs');
+  expect(queryClient.getQueriesData({ queryKey: queryKeys.workspace('a') })).toEqual([]);
   expect(queryClient.getQueriesData({ queryKey: detail })).toEqual([]);
   expect(queryClient.getQueryData(queryKeys.org('b'))).toEqual({ name: 'B' });
   expect(forgetLastOrg).toHaveBeenCalledExactlyOnceWith('a');
@@ -69,6 +71,7 @@ it('ORG-10: leaving once clears all data and announces the organization', async 
   queryClient.setQueryData(key, []);
   await Promise.all([exit('a', 'LEFT'), exit('a', 'LEFT')]);
   expect(navigate).toHaveBeenCalledOnce();
+  expect(queryClient.getQueriesData({ queryKey: queryKeys.workspace('a') })).toEqual([]);
   expect(queryClient.getQueriesData({ queryKey: detail })).toEqual([]);
   expect(notify).toHaveBeenCalledExactlyOnceWith({
     kind: 'success',

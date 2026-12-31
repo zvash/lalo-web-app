@@ -12,11 +12,11 @@ const LIST = new Intl.ListFormat('en', { type: 'conjunction', style: 'long' });
  * <Trans> passes this element for a `<people></people>` tag; it ignores `children` on purpose.
  */
 export function PeopleList({
-  orgId,
+  workspaceId,
   meId,
   ids,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly ids: readonly string[];
 }) {
@@ -24,7 +24,7 @@ export function PeopleList({
   const shown = ids.length <= MAX_LISTED_NAMES + 1 ? ids : ids.slice(0, MAX_LISTED_NAMES);
   const rest = ids.length - shown.length;
   const items: ReactElement[] = shown.map((id) => (
-    <ListedName key={id} orgId={orgId} meId={meId} userId={id} />
+    <ListedName key={id} workspaceId={workspaceId} meId={meId} userId={id} />
   ));
   if (rest > 0) items.push(<Fragment key="rest">{t('people.others', { count: rest })}</Fragment>);
   // Placeholders "0", "1", … go through the formatter; each "element" part is replaced by its React element.
@@ -43,14 +43,14 @@ export function PeopleList({
 }
 
 function ListedName({
-  orgId,
+  workspaceId,
   meId,
   userId,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly userId: string;
 }) {
-  const name = useSentenceName(orgId, meId, userId, false);
+  const name = useSentenceName(workspaceId, meId, userId, false);
   return <bdi dir={name.dir}>{name.text}</bdi>;
 }

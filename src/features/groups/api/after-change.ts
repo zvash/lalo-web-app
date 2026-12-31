@@ -13,16 +13,18 @@ import { catchUpTimeline } from '@/features/timeline';
 export async function afterGroupChange(
   api: ApiClient,
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   seq: Seq | null,
 ): Promise<void> {
-  invalidateGroupMembers(client, orgId, conversationId);
+  invalidateGroupMembers(client, workspaceId, conversationId);
   try {
-    await refreshConversation(api, client, orgId, conversationId);
-    const detail = client.getQueryData<Conversation>(queryKeys.conversation(orgId, conversationId));
+    await refreshConversation(api, client, workspaceId, conversationId);
+    const detail = client.getQueryData<Conversation>(
+      queryKeys.conversation(workspaceId, conversationId),
+    );
     const target = seq ?? (detail === undefined ? null : toSeq(detail.lastSeq));
-    if (target !== null) await catchUpTimeline(api, client, orgId, conversationId, target);
+    if (target !== null) await catchUpTimeline(api, client, workspaceId, conversationId, target);
   } catch {
     // REST repairs it later (reconcile, polling, the next open). The global handlers saw any access loss.
   }

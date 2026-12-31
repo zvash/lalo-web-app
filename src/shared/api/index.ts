@@ -23,6 +23,7 @@ export {
   queryKeys,
   mutationKeys,
   orgIdOfKey,
+  workspaceIdOfKey,
   conversationOfKey,
   isTimelineKey,
   isConversationListKey,

@@ -63,7 +63,7 @@ describe('GRP-08: leaving a group', () => {
   it.each([
     ['left', 'conversations.leftGroup'],
     ['removed', 'conversations.removedFromGroup'],
-    ['leftOrganization', 'conversations.noLongerInGroup'],
+    ['leftWorkspace', 'conversations.noLongerInGroup'],
   ] as const)(
     'GRP-08: reason %s closes the open group with %s and its name',
     async (reason, key) => {

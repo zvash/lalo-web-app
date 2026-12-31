@@ -3,12 +3,12 @@ import { type ApiClient, queryKeys } from '@/shared/api';
 import { type TimelineWindow, refreshNewest } from '../model/timeline-window';
 import { fetchHistory } from './history-api';
 
-/** TRD 7.4: ['org', orgId, 'conversation', id, 'timeline'] — the window (TRD 7.6). */
-export function timelineQuery(api: ApiClient, orgId: string, conversationId: string) {
+/** TRD 7.4: ['org', workspaceId, 'conversation', id, 'timeline'] — the window (TRD 7.6). */
+export function timelineQuery(api: ApiClient, workspaceId: string, conversationId: string) {
   return queryOptions({
-    queryKey: queryKeys.timeline(orgId, conversationId),
+    queryKey: queryKeys.timeline(workspaceId, conversationId),
     queryFn: async ({ signal, client, queryKey }) => {
-      const page = await fetchHistory(api, client, orgId, conversationId, {}, signal);
+      const page = await fetchHistory(api, client, workspaceId, conversationId, {}, signal);
       return refreshNewest(client.getQueryData<TimelineWindow>(queryKey), page); // E1, Q3
     },
     staleTime: Infinity,

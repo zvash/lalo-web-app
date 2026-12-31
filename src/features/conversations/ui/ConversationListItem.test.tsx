@@ -25,7 +25,7 @@ it('CHT-10: above 99 unread the accessible count stays exact', () => {
   render(
     <MemoryRouter>
       <ul>
-        <ConversationListItem orgId="o" meId="me" conversation={conversation} />
+        <ConversationListItem workspaceId="o" meId="me" conversation={conversation} />
       </ul>
     </MemoryRouter>,
     { wrapper },
@@ -42,7 +42,7 @@ it('TRD 8.11: cached organization names win over the old preview', () => {
     <MemoryRouter>
       <ul>
         <ConversationListItem
-          orgId="o"
+          workspaceId="o"
           meId="me"
           conversation={{
             ...conversation,
@@ -61,7 +61,7 @@ it('GRP-12: a group item shows its own name (any direction) and a system preview
     <MemoryRouter>
       <ul>
         <ConversationListItem
-          orgId="o"
+          workspaceId="o"
           meId="me"
           conversation={{
             ...conversation,

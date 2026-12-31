@@ -8,11 +8,11 @@ import { previewLine, type PreviewLine } from '../model/preview';
 
 /** memo (TRD 8.7): `conversation` is the cached object, which keeps its reference while unchanged (E1). */
 export const ConversationListItem = memo(function ConversationListItem({
-  orgId,
+  workspaceId,
   meId,
   conversation,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly conversation: Conversation;
 }) {
@@ -20,7 +20,7 @@ export const ConversationListItem = memo(function ConversationListItem({
   const isGroup = conversation.kind === 'GROUP';
   const peerId = conversation.otherUserId ?? '';
   const fallback = conversation.otherUser === null ? undefined : personName(conversation.otherUser);
-  const peer = usePerson(orgId, peerId, fallback); // TRD 8.11: the newest name
+  const peer = usePerson(workspaceId, peerId, fallback); // TRD 8.11: the newest name
   const label = peer === undefined ? null : memberLabel(peer);
   const line = previewLine(conversation.lastMessage, meId);
   // F6: a group shows its own name (user content, any direction); its avatar letter comes from that name.
@@ -31,7 +31,7 @@ export const ConversationListItem = memo(function ConversationListItem({
     <RenderProbe id={`conversation:${conversation.id}`}>
       <li>
         <NavLink
-          to={`/o/${orgId}/c/${conversation.id}`}
+          to={`/o/${workspaceId}/c/${conversation.id}`}
           className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-sidebar-active focus-visible:outline-2 aria-[current=page]:bg-sidebar-active"
         >
           <Avatar id={peerId || conversation.id} name={avatarName} />

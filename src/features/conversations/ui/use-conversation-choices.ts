@@ -14,12 +14,12 @@ export interface ConversationChoice {
 const NONE: readonly Conversation[] = [];
 
 /** The conversations of the sidebar as plain choices, for a <select>: groups first, then direct messages (F6 Q15). */
-export function useConversationChoices(orgId: string): readonly ConversationChoice[] {
+export function useConversationChoices(workspaceId: string): readonly ConversationChoice[] {
   const { t } = useTranslation();
   const api = useApiClient();
   const items =
-    useQuery({ ...conversationsQuery(api, orgId), select: (s) => s.items }).data ?? NONE;
-  const people = useQuery(peopleQuery(orgId)).data ?? NO_PEOPLE;
+    useQuery({ ...conversationsQuery(api, workspaceId), select: (s) => s.items }).data ?? NONE;
+  const people = useQuery(peopleQuery(workspaceId)).data ?? NO_PEOPLE;
   const nameOf = (c: Conversation) => {
     if (c.kind === 'GROUP') return c.name ?? '';
     const person =

@@ -32,12 +32,12 @@ type Change =
   | { readonly kind: 'delete'; readonly messageId: string };
 
 /** CHT-14, CHT-15: one hook, one queue per conversation (E7), optimistic with a version-aware rollback. */
-export function useMessageChange(orgId: string, conversationId: string) {
+export function useMessageChange(workspaceId: string, conversationId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  const key = queryKeys.timeline(orgId, conversationId);
+  const key = queryKeys.timeline(workspaceId, conversationId);
   return useMutation({
-    mutationKey: mutationKeys.editMessage(orgId, conversationId),
+    mutationKey: mutationKeys.editMessage(workspaceId, conversationId),
     scope: { id: `change:${conversationId}` },
     retry: shouldRetryIdempotentWrite, // TRD 7.3: network, 408, 5xx; 3 retries
     retryDelay: writeRetryDelay,
@@ -54,17 +54,17 @@ export function useMessageChange(orgId: string, conversationId: string) {
       return { before };
     },
     mutationFn: async (change: Change) => {
-      const path = { orgId, id: conversationId, messageId: change.messageId };
+      const path = { workspaceId, id: conversationId, messageId: change.messageId };
       const message =
         change.kind === 'edit'
           ? await unwrapModel<Message>(
-              api.PATCH('/v1/orgs/{orgId}/conversations/{id}/messages/{messageId}', {
+              api.PATCH('/v1/workspaces/{workspaceId}/conversations/{id}/messages/{messageId}', {
                 params: { path },
                 body: { text: change.text },
               }),
             )
           : await unwrapModel<Message>(
-              api.DELETE('/v1/orgs/{orgId}/conversations/{id}/messages/{messageId}', {
+              api.DELETE('/v1/workspaces/{workspaceId}/conversations/{id}/messages/{messageId}', {
                 params: { path },
               }),
             );
@@ -73,7 +73,7 @@ export function useMessageChange(orgId: string, conversationId: string) {
     onSuccess: (message) => {
       const change = changeOf(message);
       client.setQueryData<TimelineWindow>(key, (w) => w && applyMessagePatch(w, change));
-      writeMessageChanged(client, orgId, conversationId, change); // the sidebar preview, if it shows this message
+      writeMessageChanged(client, workspaceId, conversationId, change); // the sidebar preview, if it shows this message
     },
     onError: (error, _change, context) => {
       const before = context?.before;
@@ -87,7 +87,7 @@ export function useMessageChange(orgId: string, conversationId: string) {
       notifications.notify({ kind: 'error', key: errorKey(error) });
       // TRD 7.7: deleted elsewhere — load that one message again to show the tombstone.
       if (isApiError(error) && error.is(ErrorCodes.MESSAGE_DELETED) && before !== undefined)
-        void reloadMessage(api, client, orgId, conversationId, before.seq).catch(
+        void reloadMessage(api, client, workspaceId, conversationId, before.seq).catch(
           (failure: unknown) => {
             notifications.notify({ kind: 'error', key: errorKey(failure) });
           },
@@ -99,19 +99,20 @@ export function useMessageChange(orgId: string, conversationId: string) {
 async function reloadMessage(
   api: ApiClient,
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   seq: Seq,
 ) {
-  const page = await fetchHistory(api, client, orgId, conversationId, {
+  const page = await fetchHistory(api, client, workspaceId, conversationId, {
     afterSeq: seq - 1,
     beforeSeq: seq + 1,
   });
   const message = page.items[0];
-  if (message !== undefined) writeMessageChanged(client, orgId, conversationId, changeOf(message));
+  if (message !== undefined)
+    writeMessageChanged(client, workspaceId, conversationId, changeOf(message));
   if (message !== undefined)
     client.setQueryData<TimelineWindow>(
-      queryKeys.timeline(orgId, conversationId),
+      queryKeys.timeline(workspaceId, conversationId),
       (w) => w && applyMessagePatch(w, changeOf(message)),
     );
 }

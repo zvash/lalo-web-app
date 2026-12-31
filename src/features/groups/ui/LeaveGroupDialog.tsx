@@ -11,7 +11,7 @@ import { leaveNote } from '../model/group-rules';
  * name: Q11); the last member reads that the group closes. On success the page runs the conversation exit (onLeft).
  */
 export function LeaveGroupDialog({
-  orgId,
+  workspaceId,
   conversationId,
   groupName,
   isCreator,
@@ -21,7 +21,7 @@ export function LeaveGroupDialog({
   onLeft,
   fallbackFocus,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly conversationId: string;
   readonly groupName: string;
   readonly isCreator: boolean;
@@ -32,7 +32,7 @@ export function LeaveGroupDialog({
   readonly fallbackFocus?: RefObject<HTMLElement | null>;
 }) {
   const { t } = useTranslation();
-  const leave = useLeaveGroupMutation(orgId);
+  const leave = useLeaveGroupMutation(workspaceId);
   const note = leaveNote({ isCreator, memberCount });
   const close = () => {
     leave.reset();

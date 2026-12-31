@@ -64,7 +64,7 @@ function seed(client: QueryClient) {
     lastReadSeq: 20,
     unreadCount: 0,
   }));
-  client.setQueryData(queryKeys.me(), meWith(ORG));
+  client.setQueryData(queryKeys.workspaces(), meWith(ORG));
   client.setQueryData(
     queryKeys.conversations(ORG),
     firstPage({ items, nextCursor: null }, Date.now()),
@@ -85,7 +85,7 @@ const frame = (type: string, conversationId: string, data: Record<string, unknow
     JSON.stringify({
       type,
       eventId: crypto.randomUUID(),
-      orgId: ORG,
+      workspaceId: ORG,
       occurredAt: '2026-12-08T10:00:00Z',
       data: { conversationId, ...data },
     }),
@@ -104,9 +104,9 @@ async function setup(open: string) {
   seed(queryClient);
   render(
     <MemoryRouter initialEntries={[`/o/${ORG}/c/${open}`]}>
-      <ConversationList orgId={ORG} meId={ME} />
+      <ConversationList workspaceId={ORG} meId={ME} />
       <ConversationTimeline
-        orgId={ORG}
+        workspaceId={ORG}
         conversationId={open}
         meId={ME}
         timeZone="UTC"
@@ -143,7 +143,7 @@ it('TRD 8.7: message.created in A (B is open) re-renders only A’s list item', 
   const m = messageOf(A, 21);
   dispatch(
     frame('message.created', A, {
-      message: { ...m, clientMessageId: undefined, system: undefined },
+      message: { ...m, previousSeq: 20, clientMessageId: undefined, system: undefined },
     }),
   );
   await screen.findByText('1 unread message'); // A's badge: the event has been rendered

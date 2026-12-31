@@ -86,7 +86,7 @@ export async function leaveConversation(
 }
 
 /** F6: why I am out of a group: `conversation.left` reasons (contracts/realtime) or my own leave on this device. */
-export type GroupExitReason = 'left' | 'removed' | 'leftOrganization'; // rtl-check-ignore: contract values
+export type GroupExitReason = 'left' | 'removed' | 'leftWorkspace'; // rtl-check-ignore: contract values
 
 /**
  * F6 (Q18): leave a group with a notice that names it: "You left <group>.", "You were removed from <group>.",
@@ -134,7 +134,7 @@ export function createConversationExit(deps: ConversationExitDeps) {
     if (!isApiError(error) || !error.is(ErrorCodes.CONVERSATION_NOT_FOUND)) return;
     const target = conversationOfKey(key);
     if (target === null) return;
-    await leaveConversation(deps, target.orgId, target.conversationId, {
+    await leaveConversation(deps, target.workspaceId, target.conversationId, {
       kind: 'error',
       key: 'errors.CONVERSATION_NOT_FOUND',
     });

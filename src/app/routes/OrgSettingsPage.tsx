@@ -22,7 +22,7 @@ export function OrgSettingsPage() {
           {org && <OrgSettingsForm key={org.id} org={org} />}
           {org && (
             <LeaveOrganizationSection
-              orgId={org.id}
+              workspaceId={org.id}
               orgName={org.name}
               onLeft={() => {
                 void exit(org.id, 'LEFT');

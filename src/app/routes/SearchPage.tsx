@@ -14,7 +14,7 @@ export function SearchPage() {
     <>
       <PaneHeader title={t('search.title')} back={{ to: `/o/${orgId}`, label: t('shell.back') }} />
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        {me && <MessageSearch orgId={orgId} meId={me.userId} timeZone={me.timeZone} />}
+        {me && <MessageSearch workspaceId={orgId} meId={me.userId} timeZone={me.timeZone} />}
       </div>
     </>
   );

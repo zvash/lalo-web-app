@@ -21,16 +21,16 @@ const uniqueIds = z
   .array(id)
   .check(z.refine((ids) => new Set(ids).size === ids.length, 'IDs must be unique'));
 
-const orgEvent = { eventId: id, orgId: id, occurredAt: instant };
-const connectionEvent = { eventId: id, orgId: z.null(), occurredAt: instant };
+const orgEvent = { eventId: id, workspaceId: id, occurredAt: instant };
+const connectionEvent = { eventId: id, workspaceId: z.null(), occurredAt: instant };
 
-// ---- connection events (orgId is null) ----
+// ---- connection events (workspaceId is null) ----
 export const sessionReadySchema = z.object({
   type: z.literal('session.ready'),
   ...connectionEvent,
   data: z.object({
     heartbeatIntervalMs: integer(1), // only informative for browsers (Q10)
-    organizationIds: uniqueIds,
+    workspaceIds: uniqueIds,
   }),
 });
 export const sessionRevokedSchema = z.object({
@@ -48,6 +48,7 @@ export const serverShutdownSchema = z.object({
 const userMessage = z.object({
   id,
   seq,
+  previousSeq: readSeq,
   version: z.literal(1),
   kind: z.literal('USER'),
   senderId: id,
@@ -69,6 +70,7 @@ const systemEvent = z
 const systemMessage = z.object({
   id,
   seq,
+  previousSeq: readSeq,
   version: z.literal(1),
   kind: z.literal('SYSTEM'),
   senderId: z.null(),
@@ -149,7 +151,7 @@ export const conversationLeftSchema = z.object({
   ...orgEvent,
   data: z.object({
     conversationId: id,
-    reason: z.enum(['left', 'removed', 'leftOrganization']), // rtl-check-ignore: contract value
+    reason: z.enum(['left', 'removed', 'leftWorkspace']), // rtl-check-ignore: contract value
     seq,
   }),
 });
@@ -232,11 +234,11 @@ export type ParsedFrame =
   | {
       readonly kind: 'invalid';
       readonly type: string | null;
-      readonly orgId: string | null;
+      readonly workspaceId: string | null;
       readonly conversationId: string | null;
     };
 
-const head = z.object({ type: z.string(), orgId: z.optional(z.nullable(z.string())) });
+const head = z.object({ type: z.string(), workspaceId: z.optional(z.nullable(z.string())) });
 const conversationHead = z.object({ data: z.object({ conversationId: id }) });
 const isEventType = (type: string): type is EventType => Object.hasOwn(eventSchemas, type);
 
@@ -255,20 +257,20 @@ export function parseFrame(raw: unknown): ParsedFrame {
   if (!isEventType(type)) return { kind: 'unknown', type };
   const result = anyEvent.safeParse(json);
   if (result.success) return { kind: 'event', event: result.data };
-  const orgId = id.safeParse(top.data.orgId);
+  const workspaceId = id.safeParse(top.data.workspaceId);
   const conversation = conversationHead.safeParse(json);
   return invalid(
     type,
-    orgId.success ? orgId.data : null,
+    workspaceId.success ? workspaceId.data : null,
     conversation.success ? conversation.data.data.conversationId : null,
   );
 }
 function invalid(
   type: string | null,
-  orgId: string | null,
+  workspaceId: string | null,
   conversationId: string | null,
 ): ParsedFrame {
-  return { kind: 'invalid', type, orgId, conversationId };
+  return { kind: 'invalid', type, workspaceId, conversationId };
 }
 
 /** The REST shape of a pushed message (TRD 7.7 rule 7): a push never carries a clientMessageId. */

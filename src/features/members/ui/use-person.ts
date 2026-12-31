@@ -5,12 +5,12 @@ import { peopleQuery, type PersonName } from '@/shared/api';
 
 /** The newest names of one person (D3); `fallback` is the row's own data until the entry has the person. */
 export function usePerson(
-  orgId: string,
+  workspaceId: string,
   userId: string,
   fallback?: PersonName,
 ): PersonName | undefined {
   const id = userId.toLowerCase();
-  const cached = useQuery({ ...peopleQuery(orgId), select: (people) => people[id] }).data;
+  const cached = useQuery({ ...peopleQuery(workspaceId), select: (people) => people[id] }).data;
   return cached ?? fallback;
 }
 

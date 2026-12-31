@@ -19,21 +19,21 @@ const selectHasMore = (s: ConversationListState) => s.nextCursor !== null;
  * reverse (TRD 6.2, Q1).
  */
 export function ConversationList({
-  orgId,
+  workspaceId,
   meId,
   groupAction,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly groupAction?: ReactNode;
 }) {
   const { t } = useTranslation();
   const api = useApiClient();
-  const groups = useQuery({ ...conversationsQuery(api, orgId), select: selectGroups });
-  const direct = useQuery({ ...conversationsQuery(api, orgId), select: selectDirect }).data;
+  const groups = useQuery({ ...conversationsQuery(api, workspaceId), select: selectGroups });
+  const direct = useQuery({ ...conversationsQuery(api, workspaceId), select: selectDirect }).data;
   const hasMore =
-    useQuery({ ...conversationsQuery(api, orgId), select: selectHasMore }).data ?? false;
-  const more = useLoadMoreConversations(orgId);
+    useQuery({ ...conversationsQuery(api, workspaceId), select: selectHasMore }).data ?? false;
+  const more = useLoadMoreConversations(workspaceId);
   if (groups.isPending)
     return (
       <p aria-busy="true" className="px-4 py-3 text-sm">
@@ -54,7 +54,7 @@ export function ConversationList({
   return (
     <div className="min-h-0 overflow-y-auto px-2 py-3">
       <Section
-        orgId={orgId}
+        workspaceId={workspaceId}
         meId={meId}
         title={t('conversations.groupsTitle')}
         empty={t('conversations.groupsEmpty')}
@@ -62,7 +62,7 @@ export function ConversationList({
         action={groupAction}
       />
       <Section
-        orgId={orgId}
+        workspaceId={workspaceId}
         meId={meId}
         title={t('conversations.title')}
         empty={t('conversations.empty')}
@@ -85,7 +85,7 @@ export function ConversationList({
 }
 
 function Section(props: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly title: string;
   readonly empty: string;
@@ -111,7 +111,7 @@ function Section(props: {
           {props.items.map((c) => (
             <ConversationListItem
               key={c.id}
-              orgId={props.orgId}
+              workspaceId={props.workspaceId}
               meId={props.meId}
               conversation={c}
             />
