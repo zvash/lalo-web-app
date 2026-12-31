@@ -27,7 +27,9 @@ test('SRC-07: conversation.left takes the hits of that group off the screen and 
 
   const group = api.conversations.find(GROUP_RELEASE);
   const [removal] = api.conversations.groups.depart(group, ME_ID, 'REMOVED_BY_CREATOR', SARA);
-  api.realtime.send(conversationLeft(ACME.id, GROUP_RELEASE, 'removed', removal?.seq ?? 0));
+  api.realtime.send(
+    conversationLeft(ACME.workspaceId, GROUP_RELEASE, 'removed', removal?.seq ?? 0),
+  );
   await expect(hits).toHaveCount(1);
   await expect(page.getByRole('main')).not.toContainText('secret');
   await expect(
@@ -91,7 +93,9 @@ test('SRC-07: losing the group of the “In” filter empties the results, says 
     'REMOVED_BY_CREATOR',
     SARA,
   );
-  api.realtime.send(conversationLeft(ACME.id, GROUP_RELEASE, 'removed', removal?.seq ?? 0));
+  api.realtime.send(
+    conversationLeft(ACME.workspaceId, GROUP_RELEASE, 'removed', removal?.seq ?? 0),
+  );
   await expect(
     page.getByText(t('conversations.removedFromGroup', { name: 'Release team' })),
   ).toBeVisible();
@@ -122,7 +126,7 @@ test('TRD 7.9: an unknown conversation in the address is asked for once and repo
     if (new URL(request.url()).pathname.endsWith(`/conversations/${unknown}`))
       details.push(request.method());
   });
-  await page.goto(`/o/${ACME.id}/search?q=plan&conversationId=${unknown}`);
+  await page.goto(`/w/${ACME.workspaceId}/search?q=plan&conversationId=${unknown}`);
   await expect(page.getByText(t('errors.CONVERSATION_NOT_FOUND'))).toBeVisible();
   await page.getByRole('searchbox').pressSequentially(' for today');
   await page.getByRole('searchbox').press('Enter');
@@ -151,8 +155,8 @@ test('SRC-07: membership.removed removes every cached search of that organizatio
     .toBe(true);
   await expect.poll(() => api.realtime.sockets.length).toBeGreaterThan(0);
   api.removedFrom.add(ACME.id);
-  api.realtime.send(membershipRemoved(ACME.id, 'removed'));
-  await expect(page).toHaveURL(/\/orgs$/);
+  api.realtime.send(membershipRemoved(ACME.workspaceId, 'removed'));
+  await expect(page).toHaveURL(/\/workspaces$/);
   await expect.poll(async () => hasOrgKeys(await cachedKeys(page), ACME.id)).toBe(false);
   await page.getByRole('link', { name: GLOBEX.name }).click();
   await expectSignedIn(page, GLOBEX);

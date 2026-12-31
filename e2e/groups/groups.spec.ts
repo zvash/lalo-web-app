@@ -295,7 +295,7 @@ test('GRP-07: the creator removes a person after a confirmation', async ({
   await expect(reopened.getByRole('listitem')).toHaveCount(2);
   await expect(page.getByTestId('timeline')).toContainText('You removed احمد from the group.');
   expect(api.conversations.groups.requests.map((r) => `${r.method} ${r.path}`)).toEqual([
-    `DELETE /v1/orgs/${ACME.id}/conversations/${GROUP_RELEASE}/members/00000000-0000-4000-8000-100000000002`,
+    `DELETE /v1/workspaces/${ACME.workspaceId}/conversations/${GROUP_RELEASE}/members/00000000-0000-4000-8000-100000000002`,
   ]);
 });
 
@@ -317,7 +317,7 @@ test('GRP-09, GRP-10: the creator reads the hand-over note, leaves, and the grou
   await expect(confirm).toContainText(t('groups.leaveCreator'));
   await expectNoA11yViolations(page);
   await confirm.getByRole('button', { name: t('groups.leave') }).click();
-  await expect(page).toHaveURL(new RegExp(`/o/${ACME.id}$`));
+  await expect(page).toHaveURL(new RegExp(`/w/${ACME.workspaceId}$`));
   const notice = page.getByText(t('conversations.leftGroup', { name: 'Release team' }));
   await expect(notice).toHaveCount(1);
   await expect(
@@ -325,7 +325,7 @@ test('GRP-09, GRP-10: the creator reads the hand-over note, leaves, and the grou
   ).toHaveCount(0);
   // The server's echo of my own leave changes nothing here (Q18).
   const seq = api.conversations.find(GROUP_RELEASE).messages.at(-1)?.seq ?? 0;
-  api.realtime.send(conversationLeft(ACME.id, GROUP_RELEASE, 'left', seq)); // rtl-check-ignore: a contract value
+  api.realtime.send(conversationLeft(ACME.workspaceId, GROUP_RELEASE, 'left', seq)); // rtl-check-ignore: a contract value
   await expect(notice).toHaveCount(1);
   const roles = api.conversations.find(GROUP_RELEASE).group?.filter((m) => m.role === 'CREATOR');
   // GRP-10: everyone joined at seq 1, so the smallest user ID wins the tie (backend TRD 8.7): Ahmed.

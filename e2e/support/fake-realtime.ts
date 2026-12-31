@@ -26,10 +26,10 @@ export class FakeRealtime {
   refuseTickets = false;
   /** Close codes of sockets the PAGE closed (sleep, offline, ready timeout), in order. */
   readonly closedByPage: (number | undefined)[] = [];
-  readonly #organizationIds: () => readonly string[];
+  readonly #workspaceIds: () => readonly string[];
 
-  constructor(organizationIds: () => readonly string[]) {
-    this.#organizationIds = organizationIds;
+  constructor(workspaceIds: () => readonly string[]) {
+    this.#workspaceIds = workspaceIds;
   }
 
   async install(context: BrowserContext): Promise<void> {
@@ -56,7 +56,7 @@ export class FakeRealtime {
     return new URL(ws.url()).searchParams.get('ticket');
   }
   ready(ws: WebSocketRoute = this.last): void {
-    ws.send(JSON.stringify(sessionReady(this.#organizationIds())));
+    ws.send(JSON.stringify(sessionReady(this.#workspaceIds())));
   }
   send(frame: Record<string, unknown>, ws: WebSocketRoute = this.last): void {
     ws.send(JSON.stringify(frame));

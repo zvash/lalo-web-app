@@ -34,7 +34,7 @@ test.describe('phone', () => {
     await expectNoA11yViolations(page);
 
     await back.click();
-    await expect(page).toHaveURL(new RegExp(`/o/${ACME.id}$`));
+    await expect(page).toHaveURL(new RegExp(`/w/${ACME.workspaceId}$`));
     await expect(sidebar).toBeVisible();
     await expect(page.getByRole('button', { name: new RegExp(ACME.name) })).toBeFocused();
   });

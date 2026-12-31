@@ -4,7 +4,11 @@ import { FakeKeycloak } from '../support/fake-keycloak';
 import { TOKEN } from '../support/fake-invitations';
 import { cachedKeys, enableTestHooks } from '../support/test-hooks';
 import { signIn } from '../support/auth-flow';
-const INVITED_ORG = { name: 'تیم نمونه', id: '0193a2c4-0000-7000-8000-00000000a003' };
+const INVITED_ORG = {
+  workspaceId: '0193a2c4-0000-7000-8000-00000000b003',
+  name: 'تیم نمونه',
+  id: '0193a2c4-0000-7000-8000-00000000a003',
+};
 test('ORG-05: preview → sign in → accept opens the organization; the token never leaks', async ({
   page,
   context,
@@ -42,7 +46,7 @@ test('ORG-05: preview → sign in → accept opens the organization; the token n
   await expect(page.getByLabel(t('invite.username'))).toBeVisible();
   await expectNoA11yViolations(page);
   await page.getByRole('button', { name: t('invite.join', { org: INVITED_ORG.name }) }).click();
-  await expect(page).toHaveURL(new RegExp(`/o/${INVITED_ORG.id}$`));
+  await expect(page).toHaveURL(new RegExp(`/w/${INVITED_ORG.workspaceId}$`));
 
   const preview = '/v1/invitations/' + TOKEN;
   const paths = seen.filter((r) => r.url.includes(TOKEN)).map((r) => new URL(r.url));

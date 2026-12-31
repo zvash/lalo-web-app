@@ -29,7 +29,7 @@ export function WorkspaceLayout() {
 function Missing({ id }: { id: string }) {
   const exit = useOrgExit();
   useEffect(() => {
-    void exit(id, 'NOT_A_MEMBER');
+    void exit(id, 'ORGANIZATION_NOT_FOUND');
   }, [id, exit]);
   return <LoadingScreen />;
 }

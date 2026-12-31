@@ -303,7 +303,7 @@ export class FakeConversations {
     this.list.push(created);
     await route.fulfill({
       status: 201,
-      headers: { Location: `/v1/orgs/${org.id}/conversations/${created.id}` },
+      headers: { Location: `/v1/workspaces/${org.workspaceId}/conversations/${created.id}` },
       json: this.#view(created),
     });
   }

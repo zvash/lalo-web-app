@@ -187,7 +187,7 @@ test('TRD 7.9: CONVERSATION_NOT_FOUND leaves the page with a notice', async ({
   const api = new FakeApi();
   await api.install(context);
   await openAcmeAs(page, api, t, 'MEMBER', '/c/0193a2c4-0000-7000-8000-00000000c099');
-  await expect(page).toHaveURL(new RegExp(ACME.id + '$'));
+  await expect(page).toHaveURL(new RegExp(ACME.workspaceId + '$'));
   await expect(page.getByText(t('errors.CONVERSATION_NOT_FOUND')).first()).toBeVisible();
 });
 test('CHT-07: the composer waits for a timeline to hold the pending item', async ({

@@ -87,7 +87,7 @@ test('CHT-15: an edit ends when the message is deleted on another device', async
   const last = api.conversations.messagesOf(DM_SARA).at(-1);
   if (last === undefined) throw new Error('Missing message fixture');
   Object.assign(last, { text: null, version: last.version + 1, deletedAt: last.createdAt });
-  api.realtime.send(messageDeleted(ACME.id, DM_SARA, last));
+  api.realtime.send(messageDeleted(ACME.workspaceId, DM_SARA, last));
   await expect(page.locator('[data-seq="60"]')).toContainText(t('timeline.deleted'));
   await expect(editor(page, t)).toHaveCount(0);
   await expect(newMessage(page, t, 'Sara')).toBeVisible();

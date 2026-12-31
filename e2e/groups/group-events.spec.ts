@@ -32,15 +32,17 @@ test('GRP-08: conversation.left closes the open group, removes it from the sideb
   await openFromSidebar(page, RELEASE);
   const group = api.conversations.find(GROUP_RELEASE);
   const [removal] = api.conversations.groups.depart(group, ME_ID, 'REMOVED_BY_CREATOR', SARA);
-  api.realtime.send(conversationLeft(ACME.id, GROUP_RELEASE, 'removed', removal?.seq ?? 0));
-  await expect(page).toHaveURL(new RegExp(`/o/${ACME.id}$`));
+  api.realtime.send(
+    conversationLeft(ACME.workspaceId, GROUP_RELEASE, 'removed', removal?.seq ?? 0),
+  );
+  await expect(page).toHaveURL(new RegExp(`/w/${ACME.workspaceId}$`));
   await expect(
     page.getByText(t('conversations.removedFromGroup', { name: 'Release team' })),
   ).toBeVisible();
   await expect(page.getByRole('navigation').getByRole('link', { name: RELEASE })).toHaveCount(0);
   // A frame of a change that committed before the removal can still arrive: it is ignored (backend TRD 10.2).
   const late = api.conversations.receive(GROUP_RELEASE, 'too late');
-  api.realtime.send(messageCreated(ACME.id, GROUP_RELEASE, late));
+  api.realtime.send(messageCreated(ACME.workspaceId, GROUP_RELEASE, late));
   await expect
     .poll(async () => (await cachedKeys(page)).some((key) => key.includes(GROUP_RELEASE)))
     .toBe(false);
@@ -87,7 +89,7 @@ test('GRP-13: conversation.joined adds the group; the new member reads why they 
   await expect(link).toHaveCount(0);
   const added = api.conversations.groups.othersAdd(design, SARA, [ME_ID]);
   api.realtime.send(
-    conversationJoined(ACME.id, design.id, {
+    conversationJoined(ACME.workspaceId, design.id, {
       name: 'تیم طراحی',
       creatorId: SARA,
       memberCount: 2,
@@ -119,7 +121,7 @@ test('GRP-12: every system type reads as English with each name isolated; Persia
   add('membersAdded', SARA, [AHMED, NASRIN]);
   add('memberRemoved', SARA, [NASRIN]);
   add('memberLeft', AHMED, [AHMED]);
-  add('memberLeftOrganization', null, [INES]); // Ines left Acme Design: no name any more (TRD 8.11)
+  add('memberLeftWorkspace', null, [INES]); // Ines left Acme Design: no name any more (TRD 8.11)
   add('creatorChanged', null, [ME_ID]);
   add('groupRenamed', SARA, [], 'تیم انتشار');
   add('groupArchived', SARA, []); // a type this app does not know yet
@@ -165,9 +167,9 @@ test('GRP-12: a pushed system message names a new member at once and is announce
   const group = api.conversations.find(GROUP_RELEASE);
   const before = api.conversations.historyQueries.length;
   const message = api.conversations.groups.othersAdd(group, SARA, [NASRIN]);
-  api.realtime.send(messageCreated(ACME.id, GROUP_RELEASE, message));
+  api.realtime.send(messageCreated(ACME.workspaceId, GROUP_RELEASE, message));
   api.realtime.send(
-    conversationUpdated(ACME.id, GROUP_RELEASE, {
+    conversationUpdated(ACME.workspaceId, GROUP_RELEASE, {
       name: 'Release team',
       creatorId: SARA,
       memberCount: 4,

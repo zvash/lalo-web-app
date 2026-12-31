@@ -49,7 +49,7 @@ test('FQA-07: reconnects after 1012 with a fresh ticket, reconciles in time, and
   expect(liveAt - closedAt).toBeLessThanOrEqual(1_500 + 3_000); // FQA-07
 
   const m = api.conversations.receive(DM_AHMED, 'after deploy');
-  const frame = messageCreated(ACME.id, DM_AHMED, m);
+  const frame = messageCreated(ACME.workspaceId, DM_AHMED, m);
   api.realtime.send(frame);
   api.realtime.send(again(frame)); // the same eventId
   await expect(page.getByTestId('timeline').getByText('after deploy', { exact: true })).toHaveCount(
@@ -166,7 +166,10 @@ test('TRD 7.8.5: without a live connection for 30 s, the list and the open timel
   const lists: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
-    if (request.method() === 'GET' && url.pathname === `/v1/orgs/${ACME.id}/conversations`)
+    if (
+      request.method() === 'GET' &&
+      url.pathname === `/v1/workspaces/${ACME.workspaceId}/conversations`
+    )
       lists.push(url.search);
   });
   await signIn(page, t); // tickets fail: no socket to wait for
@@ -204,7 +207,7 @@ test('GRP-08: reconnect leaves a conversation lost while disconnected', async ({
   );
   await api.realtime.last.close({ code: 1001 });
   await expect.poll(() => api.realtime.sockets.length).toBe(2);
-  await expect(page).toHaveURL(new RegExp('/o/' + ACME.id + '$'));
+  await expect(page).toHaveURL(new RegExp('/w/' + ACME.workspaceId + '$'));
   await expect(page.getByText(t('errors.CONVERSATION_NOT_FOUND'))).toBeVisible();
   await expect
     .poll(async () => (await cachedKeys(page)).some((key) => key.includes(DM_AHMED)))

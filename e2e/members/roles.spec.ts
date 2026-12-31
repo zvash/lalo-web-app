@@ -116,7 +116,7 @@ for (const role of ['MEMBER', 'OWNER'] as const) {
       if (role === 'OWNER') {
         await expect(dialog.getByRole('alert')).toHaveText(t('errors.LAST_OWNER'));
       } else {
-        await expect(page).toHaveURL(/\/orgs$/);
+        await expect(page).toHaveURL(/\/workspaces$/);
         await expect(page.getByRole('status')).toContainText(t('access.left', { org: ACME.name }));
         expect(hasOrgKeys(await cachedKeys(page), ACME.id)).toBe(false);
       }
