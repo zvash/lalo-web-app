@@ -22,13 +22,13 @@ type Open =
  * inside it, so the two dialogs' Tab handling never mix (G9).
  */
 export function GroupDetails({
-  orgId,
+  workspaceId,
   meId,
   conversation,
   onLeft,
   fallbackFocus,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly conversation: Conversation;
   /** The page's conversation exit with "You left <group>." (TRD 7.9). */
@@ -72,7 +72,7 @@ export function GroupDetails({
         fallbackFocus={fallbackFocus}
       >
         <GroupMembers
-          orgId={orgId}
+          workspaceId={workspaceId}
           conversationId={id}
           meId={meId}
           canRemove={isCreator}
@@ -114,7 +114,7 @@ export function GroupDetails({
         </div>
       </Dialog>
       <AddPeopleDialog
-        orgId={orgId}
+        workspaceId={workspaceId}
         conversationId={id}
         groupName={name}
         meId={meId}
@@ -122,7 +122,7 @@ export function GroupDetails({
         onClose={back}
       />
       <RenameGroupDialog
-        orgId={orgId}
+        workspaceId={workspaceId}
         conversationId={id}
         currentName={name}
         open={open?.kind === 'rename'}
@@ -130,7 +130,7 @@ export function GroupDetails({
       />
       {open?.kind === 'remove' && (
         <RemoveFromGroupDialog
-          orgId={orgId}
+          workspaceId={workspaceId}
           conversationId={id}
           userId={open.userId}
           open
@@ -139,7 +139,7 @@ export function GroupDetails({
         />
       )}
       <LeaveGroupDialog
-        orgId={orgId}
+        workspaceId={workspaceId}
         conversationId={id}
         groupName={name}
         isCreator={isCreator}

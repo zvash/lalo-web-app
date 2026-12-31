@@ -26,7 +26,7 @@ it('CHT-07: a failed row carries the action and key and offers Retry only for tr
   const onAction = vi.fn();
   const show = (errorCode: string | null) => (
     <MessageRow
-      orgId="o"
+      workspaceId="o"
       meId="me"
       row={{ ...row, errorCode }}
       highlighted={false}

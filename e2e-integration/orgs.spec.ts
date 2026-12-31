@@ -1,5 +1,5 @@
 import { test, expect } from '../e2e/support/fixtures';
-import { orgIdBySlug } from './support/backend';
+import { workspaceIdBySlug } from './support/backend';
 import { signInOnKeycloak } from './support/keycloak';
 test('USR-04 (integration): Olivia lands in Acme Design', async ({
   page,
@@ -7,16 +7,16 @@ test('USR-04 (integration): Olivia lands in Acme Design', async ({
   request,
   expectNoA11yViolations,
 }) => {
-  const acme = await orgIdBySlug(request, 'olivia@acme.test', 'acme-design');
+  const acme = await workspaceIdBySlug(request, 'olivia@acme.test', 'acme-design');
   await signInOnKeycloak(page, t, 'olivia@acme.test');
-  await expect(page).toHaveURL(new RegExp(`/o/${acme}$`));
+  await expect(page).toHaveURL(new RegExp(`/w/${acme}$`));
   await expect(page.getByRole('button', { name: /Acme Design/ })).toBeVisible();
   await expectNoA11yViolations(page);
 });
 
 test('ID-10 (integration): Gus sees only Globex', async ({ page, t, expectNoA11yViolations }) => {
   await signInOnKeycloak(page, t, 'gus@globex.test');
-  await page.goto('/orgs');
+  await page.goto('/workspaces');
   const names = page.getByRole('main').getByRole('listitem');
   await expect(names).toHaveCount(1);
   await expect(names.first()).toContainText('Globex');
@@ -31,10 +31,10 @@ test('ID-10 (integration): an Acme link shows Gus the picker with a notice', asy
   expectNoA11yViolations,
 }) => {
   allowConsoleErrors(/status of 404/);
-  const acme = await orgIdBySlug(request, 'olivia@acme.test', 'acme-design');
+  const acme = await workspaceIdBySlug(request, 'olivia@acme.test', 'acme-design');
   await signInOnKeycloak(page, t, 'gus@globex.test');
-  await page.goto(`/o/${acme}`);
-  await expect(page).toHaveURL(/\/orgs$/);
+  await page.goto(`/w/${acme}`);
+  await expect(page).toHaveURL(/\/workspaces$/);
   await expect(page.getByRole('status')).toContainText(t('errors.ORGANIZATION_NOT_FOUND'));
   await expectNoA11yViolations(page);
 });

@@ -38,13 +38,13 @@ describe('GRP-12: system sentences', () => {
     const left = event('memberLeft', { actorId: AHMED, userIds: [AHMED] });
     expect(systemSentence(left, ME)).toMatchObject({ key: 'memberLeft', personId: AHMED });
   });
-  it('GRP-14: memberLeftOrganization has no actor; "You" when it is me', () => {
-    const exit = (id: string) => event('memberLeftOrganization', { actorId: null, userIds: [id] });
+  it('GRP-14: memberLeftWorkspace has no actor; "You" when it is me', () => {
+    const exit = (id: string) => event('memberLeftWorkspace', { actorId: null, userIds: [id] });
     expect(systemSentence(exit(AHMED), ME)).toMatchObject({
-      key: 'memberLeftOrganization',
+      key: 'memberLeftWorkspace',
       personId: AHMED,
     });
-    expect(systemSentence(exit(ME.toUpperCase()), ME).key).toBe('memberLeftOrganizationYou');
+    expect(systemSentence(exit(ME.toUpperCase()), ME).key).toBe('memberLeftWorkspaceYou');
   });
   it('GRP-10: creatorChanged names the new creator; "You are now …" when it is me', () => {
     const handover = (id: string) => event('creatorChanged', { actorId: null, userIds: [id] });

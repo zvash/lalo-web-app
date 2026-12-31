@@ -1,6 +1,6 @@
 // src/shared/api/chat.ts
 import { toSeq, type Seq } from '@/shared/lib/seq';
-import type { Conversation, Message, MessagePage, Person } from './models';
+import type { Conversation, Message, MessagePage, Person } from './index';
 import type { PersonName } from './people';
 
 /**

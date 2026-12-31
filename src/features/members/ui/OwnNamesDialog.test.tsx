@@ -13,7 +13,7 @@ function setup(taken = false) {
       : Response.json({ ...current, nickname: null });
   });
   const close = vi.fn();
-  render(<OwnNamesDialog open orgId="o" orgName="Team" current={current} onClose={close} />, {
+  render(<OwnNamesDialog open workspaceId="o" orgName="Team" current={current} onClose={close} />, {
     wrapper,
   });
   return {

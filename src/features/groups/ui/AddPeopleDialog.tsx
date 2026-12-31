@@ -14,7 +14,7 @@ import { ADD_MAX_PEOPLE, GROUP_MAX_MEMBERS, problemsByPerson } from '../model/gr
 import { PeoplePicker } from './PeoplePicker';
 
 export interface AddPeopleDialogProps {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly conversationId: string;
   readonly groupName: string;
   readonly meId: string;
@@ -29,7 +29,7 @@ type Step = 'pick' | 'warn';
  * the request. The dialog's content renders only while open, so EVERY add starts at "pick" and passes the warning.
  */
 export function AddPeopleDialog(props: AddPeopleDialogProps) {
-  const add = useAddPeopleMutation(props.orgId, props.conversationId);
+  const add = useAddPeopleMutation(props.workspaceId, props.conversationId);
   const close = () => {
     add.reset();
     props.onClose();
@@ -53,7 +53,7 @@ export function AddPeopleDialog(props: AddPeopleDialogProps) {
 }
 
 function AddPeopleSteps({
-  orgId,
+  workspaceId,
   conversationId,
   meId,
   add,
@@ -67,7 +67,7 @@ function AddPeopleSteps({
   const [people, setPeople] = useState<readonly string[]>([]);
   const attempt = useRef<IdempotentAttempt<AddPeopleBody> | null>(null);
   // People already in the group (the loaded pages) cannot be chosen; the server still answers alreadyMembers.
-  const members = useInfiniteQuery(groupMembersQuery(useApiClient(), orgId, conversationId));
+  const members = useInfiniteQuery(groupMembersQuery(useApiClient(), workspaceId, conversationId));
   const inGroup = useMemo(
     () =>
       new Set(
@@ -78,7 +78,7 @@ function AddPeopleSteps({
     [members.data],
   );
   const error = add.isError ? add.error : null;
-  const sent = add.variables?.body.userIds ?? [];
+  const sent = add.variables?.input.body.userIds ?? [];
   const byPerson = problemsByPerson(isApiError(error) ? error.fieldErrors : [], 'userIds', sent);
   const personProblem =
     isApiError(error) &&
@@ -120,14 +120,18 @@ function AddPeopleSteps({
           ) : (
             <Trans<ParseKeys>
               i18nKey="groups.addedList"
-              components={{ people: <PeopleList orgId={orgId} meId={meId} ids={added} /> }}
+              components={{
+                people: <PeopleList workspaceId={workspaceId} meId={meId} ids={added} />,
+              }}
             />
           )}
         </p>
         <p>
           <Trans<ParseKeys>
             i18nKey="groups.alreadyList"
-            components={{ people: <PeopleList orgId={orgId} meId={meId} ids={alreadyMembers} /> }}
+            components={{
+              people: <PeopleList workspaceId={workspaceId} meId={meId} ids={alreadyMembers} />,
+            }}
           />
         </p>
         <div className="flex justify-end">
@@ -155,7 +159,9 @@ function AddPeopleSteps({
           <p>
             <Trans<ParseKeys>
               i18nKey="groups.warningBody"
-              components={{ people: <PeopleList orgId={orgId} meId={meId} ids={people} /> }}
+              components={{
+                people: <PeopleList workspaceId={workspaceId} meId={meId} ids={people} />,
+              }}
             />
           </p>
         </section>
@@ -198,7 +204,7 @@ function AddPeopleSteps({
       className="flex flex-col gap-4"
     >
       <PeoplePicker
-        orgId={orgId}
+        workspaceId={workspaceId}
         meId={meId}
         label={t('groups.people')}
         hint={t('groups.addHint', { max: ADD_MAX_PEOPLE })}

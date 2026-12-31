@@ -1,6 +1,7 @@
 import { test, expect, type Translate } from '../support/fixtures';
 import { ACME, FakeApi } from '../support/fake-api';
 import { FakeKeycloak } from '../support/fake-keycloak';
+import { signInLive } from '../support/realtime-flow';
 import { openAcmeAs } from '../support/auth-flow';
 import { AHMED, DM_AHMED, DM_SARA, GROUP_RELEASE, SARA } from '../support/chat-data';
 import type { Page } from '@playwright/test';
@@ -22,9 +23,18 @@ async function openSearchLive(page: Page, api: FakeApi, t: Translate, query: str
   page.on('request', (request) => {
     const onSearchPage = new URL(request.frame().url()).pathname.endsWith('/search');
     const path = new URL(request.url()).pathname;
-    if (onSearchPage && path === `/v1/orgs/${ACME.id}/conversations`) lists++;
+    if (onSearchPage && path === `/v1/workspaces/${ACME.workspaceId}/conversations`) lists++;
   });
-  await openAcmeAs(page, api, t, 'MEMBER', `/search?${query}`);
+
+  await signInLive(page, api, t);
+  api.realtime.autoReady = false;
+
+  await page.goto('/w/' + ACME.workspaceId + '/search?' + query);
+  await expect.poll(() => api.realtime.sockets.length).toBe(2);
+  await expect.poll(() => lists).toBe(1);
+  await expect(hits(page, t)).not.toHaveCount(0);
+  api.realtime.ready();
+  api.realtime.autoReady = true;
   await expect.poll(() => lists).toBeGreaterThan(1);
 }
 /** The parameters of the last message search, without the page size. */
@@ -138,7 +148,7 @@ test('SRC-03: every filter and the sort map to one query parameter', async ({
   await expect(hits(page, t)).not.toHaveCount(0);
 
   await page.getByRole('button', { name: t('search.clear') }).click();
-  await expect(page).toHaveURL(new RegExp(`/o/${ACME.id}/search$`));
+  await expect(page).toHaveURL(new RegExp(`/w/${ACME.workspaceId}/search$`));
   await expect(from).toBeVisible();
 });
 

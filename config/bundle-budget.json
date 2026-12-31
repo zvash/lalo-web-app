@@ -4,7 +4,7 @@
   "lazyChunkGzipKiB": 170,
   "firstConversationGzipKiB": 430,
   "firstConversation": [
-    "src/app/routes/OrgLayout.tsx",
+    "src/app/routes/WorkspaceLayout.tsx",
     "src/app/routes/ConversationPage.tsx",
     "realtime"
   ],

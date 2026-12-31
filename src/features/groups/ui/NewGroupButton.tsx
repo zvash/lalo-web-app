@@ -4,7 +4,13 @@ import { useNavigate } from 'react-router';
 import { CreateGroupDialog } from './CreateGroupDialog';
 
 /** The "+" in the sidebar's Groups heading (F6 Q20). After a create, the new group opens. */
-export function NewGroupButton({ orgId, meId }: { readonly orgId: string; readonly meId: string }) {
+export function NewGroupButton({
+  workspaceId,
+  meId,
+}: {
+  readonly workspaceId: string;
+  readonly meId: string;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -22,7 +28,7 @@ export function NewGroupButton({ orgId, meId }: { readonly orgId: string; readon
         <span className="sr-only">{t('groups.new')}</span>
       </button>
       <CreateGroupDialog
-        orgId={orgId}
+        workspaceId={workspaceId}
         meId={meId}
         open={open}
         onClose={() => {
@@ -30,7 +36,7 @@ export function NewGroupButton({ orgId, meId }: { readonly orgId: string; readon
         }}
         onCreated={(group) => {
           setOpen(false);
-          void navigate(`/o/${orgId}/c/${group.id}`);
+          void navigate(`/w/${workspaceId}/c/${group.id}`);
         }}
       />
     </>

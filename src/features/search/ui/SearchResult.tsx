@@ -8,7 +8,7 @@ import type { MessageHit } from '@/shared/api';
 import { Snippet } from './Snippet';
 
 export interface SearchResultProps {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly hit: MessageHit;
   readonly formatDateTime: (iso: string) => string;
@@ -19,19 +19,19 @@ export interface SearchResultProps {
  * so the keyboard, "open in a new tab" and Back work without code. memo (TRD 8.7): `hit` is the cached object.
  */
 export const SearchResult = memo(function SearchResult({
-  orgId,
+  workspaceId,
   meId,
   hit,
   formatDateTime,
 }: SearchResultProps) {
   const { t } = useTranslation();
-  const sender = usePerson(orgId, hit.senderId);
-  const place = useConversationPlace(orgId, hit.conversationId);
+  const sender = usePerson(workspaceId, hit.senderId);
+  const place = useConversationPlace(workspaceId, hit.conversationId);
   const mine = hit.senderId.toLowerCase() === meId.toLowerCase();
   return (
     <li>
       <Link
-        to={`/o/${orgId}/c/${hit.conversationId}?seq=${String(hit.seq)}`}
+        to={`/w/${workspaceId}/c/${hit.conversationId}?seq=${String(hit.seq)}`}
         className="flex flex-col gap-1 px-4 py-3 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none focus-visible:ring-inset"
       >
         <span className="flex flex-wrap items-baseline gap-x-2 text-sm text-ink-muted">

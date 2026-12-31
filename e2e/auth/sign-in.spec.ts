@@ -39,10 +39,10 @@ test('ID-01: Create account asks Keycloak for the registration page', async ({
   const keycloak = new FakeKeycloak();
   await keycloak.install(context);
   await new FakeApi().install(context);
-  await page.goto('/orgs?view=1');
+  await page.goto('/workspaces?view=1');
   await page.getByRole('button', { name: t('home.createAccount') }).click();
   await expect(page.getByRole('heading', { name: t('orgs.title') })).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe('/orgs');
+  expect(new URL(page.url()).pathname).toBe('/workspaces');
   expect(keycloak.authorizeParams?.get('prompt')).toBe('create');
   expect(new URL(page.url()).search).toBe('?view=1');
 });

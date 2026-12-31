@@ -7,7 +7,7 @@ import {
   settle,
   ticketError,
 } from '@/test/fakes/fake-realtime';
-import type { OrgEvent, SessionReady } from '../model/events';
+import type { WorkspaceEvent, SessionReady } from '../model/events';
 import {
   messageCreated,
   serverShutdown,
@@ -22,7 +22,7 @@ function harness(options: { random?: number; online?: boolean; rejectOpen?: bool
   const signals = new FakeSignals();
   signals.online = options.online ?? true;
   const tickets = new FakeTickets();
-  const dispatched: OrgEvent[] = [];
+  const dispatched: WorkspaceEvent[] = [];
   const reconciles: (SessionReady | null)[] = [];
   const onSessionEnded = vi.fn();
   const client = new RealtimeClient({

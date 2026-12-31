@@ -15,20 +15,20 @@ type Json = Record<string, unknown>;
 const org = (type: string, data: Json): Json => ({
   type,
   eventId: eventId(),
-  orgId: ORG,
+  workspaceId: ORG,
   occurredAt: AT,
   data,
 });
 const connection = (type: string, data: Json): Json => ({
   type,
   eventId: eventId(),
-  orgId: null,
+  workspaceId: null,
   occurredAt: AT,
   data,
 });
 
-export const sessionReady = (organizationIds: string[] = [ORG]) =>
-  connection('session.ready', { heartbeatIntervalMs: 25_000, organizationIds });
+export const sessionReady = (workspaceIds: string[] = [ORG]) =>
+  connection('session.ready', { heartbeatIntervalMs: 25_000, workspaceIds });
 export const sessionRevoked = () => connection('session.revoked', {});
 export const serverShutdown = (reconnectAfterMs = 1_500) =>
   connection('server.shutdown', { reconnectAfterMs });
@@ -36,6 +36,7 @@ export const serverShutdown = (reconnectAfterMs = 1_500) =>
 export const userMessage = (seq: number, over: Json = {}): Json => ({
   id: `${MESSAGE.slice(0, 24)}${seq.toString(16).padStart(12, '0')}`,
   seq,
+  previousSeq: seq - 1,
   version: 1,
   kind: 'USER',
   senderId: SENDER,
@@ -53,6 +54,7 @@ export const systemMessageCreated = (seq: number, system: Json) =>
     message: {
       id: userMessage(seq).id,
       seq,
+      previousSeq: seq - 1,
       version: 1,
       kind: 'SYSTEM',
       senderId: null,
@@ -135,9 +137,9 @@ export const validFrames: readonly (readonly [string, Json])[] = [
     }),
   ],
   [
-    'message.created SYSTEM memberLeftOrganization',
+    'message.created SYSTEM memberLeftWorkspace',
     systemMessageCreated(9, {
-      type: 'memberLeftOrganization',
+      type: 'memberLeftWorkspace',
       actorId: null,
       userIds: [PEER],
       name: null,
@@ -148,7 +150,7 @@ export const validFrames: readonly (readonly [string, Json])[] = [
   ['conversation.created DIRECT', conversationCreatedDirect()],
   ['conversation.created GROUP', conversationCreatedGroup()],
   ['conversation.joined', conversationJoined()],
-  ['conversation.left', conversationLeft('leftOrganization')],
+  ['conversation.left', conversationLeft('leftWorkspace')],
   ['conversation.updated', conversationUpdated()],
   ['conversation.updated closed group', conversationUpdated(0, null)],
   ['conversation.read', conversationRead(0)],
@@ -186,9 +188,10 @@ const withValue = (frame: Json, path: string[], value: unknown) =>
 export const invalidFrames: readonly (readonly [string, Json])[] = [
   ['no eventId', without(messageCreated(42), 'eventId')],
   ['eventId is not a UUID', withValue(messageCreated(42), ['eventId'], 'abc')],
-  ['orgId missing on an organization event', without(conversationRead(3), 'orgId')],
-  ['orgId on a connection event', withValue(sessionReady(), ['orgId'], ORG)],
+  ['workspaceId missing on an workspace event', without(conversationRead(3), 'workspaceId')],
+  ['workspaceId on a connection event', withValue(sessionReady(), ['workspaceId'], ORG)],
   ['occurredAt is not a time', withValue(messageCreated(42), ['occurredAt'], 'yesterday')],
+  ['negative previousSeq', withValue(messageCreated(42), ['data', 'message', 'previousSeq'], -1)],
   ['seq 0', withValue(messageCreated(42), ['data', 'message', 'seq'], 0)],
   ['seq as text', withValue(messageCreated(42), ['data', 'message', 'seq'], '42')],
   ['created with version 2', withValue(messageCreated(42), ['data', 'message', 'version'], 2)],

@@ -1,15 +1,17 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useApiClient } from '@/shared/api';
 import { ChevronIcon } from '@/shared/ui';
-import { orgQuery, orgsQuery } from '../api/queries';
+import { workspacesQuery } from '../api/queries';
 
-export function OrgSwitcher({ orgId }: { orgId: string }) {
+export function OrgSwitcher({ workspaceId }: { workspaceId: string }) {
   const { t } = useTranslation();
   const api = useApiClient();
-  const current = useQuery(orgQuery(api, orgId)).data;
+  const current = useQuery(workspacesQuery(api)).data?.find(
+    (row) => row.workspaceId === workspaceId,
+  );
   const [open, setOpen] = useState(false);
   const listId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -49,23 +51,23 @@ export function OrgSwitcher({ orgId }: { orgId: string }) {
         </span>
         <ChevronIcon open={open} />
       </button>
-      {open && <SwitcherList id={listId} currentId={orgId} />}
+      {open && <SwitcherList id={listId} currentId={workspaceId} />}
     </div>
   );
 }
 
 function SwitcherList({ id, currentId }: { id: string; currentId: string }) {
   const { t } = useTranslation();
-  const orgs = useInfiniteQuery(orgsQuery(useApiClient()));
-  const items = orgs.data?.pages.flatMap((page) => page.items) ?? [];
+  const orgs = useQuery(workspacesQuery(useApiClient()));
+  const items = orgs.data ?? [];
   return (
     <div id={id} className="mt-2 flex flex-col gap-1">
       <ul>
         {items.map((org) => (
-          <li key={org.id}>
+          <li key={org.workspaceId}>
             <Link
-              to={`/o/${org.id}`}
-              aria-current={org.id === currentId ? 'page' : undefined}
+              to={`/w/${org.workspaceId}`}
+              aria-current={org.workspaceId === currentId ? 'page' : undefined}
               className="block truncate rounded-md px-2 py-1.5 hover:bg-sidebar-hover aria-[current=page]:bg-sidebar-active aria-[current=page]:font-semibold"
             >
               <span dir="auto">{org.name}</span>
@@ -73,22 +75,10 @@ function SwitcherList({ id, currentId }: { id: string; currentId: string }) {
           </li>
         ))}
       </ul>
-      {orgs.hasNextPage && (
-        <button
-          type="button"
-          disabled={orgs.isFetchingNextPage}
-          onClick={() => {
-            void orgs.fetchNextPage();
-          }}
-          className="rounded-md px-2 py-1.5 text-start hover:bg-sidebar-hover"
-        >
-          {t('orgs.showMore')}
-        </button>
-      )}
       <Link to="/orgs/new" className="rounded-md px-2 py-1.5 hover:bg-sidebar-hover">
         {t('orgs.create')}
       </Link>
-      <Link to="/orgs" className="rounded-md px-2 py-1.5 hover:bg-sidebar-hover">
+      <Link to="/workspaces" className="rounded-md px-2 py-1.5 hover:bg-sidebar-hover">
         {t('switcher.all')}
       </Link>
     </div>

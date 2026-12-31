@@ -10,7 +10,7 @@ import { MessageActions } from './MessageActions';
 import { SystemMessageRow } from './SystemMessageRow';
 
 export interface MessageRowProps {
-  readonly orgId: string;
+  readonly workspaceId: string;
   /** F6: system sentences say "You" for the signed-in person (a primitive prop, TRD 8.7). */
   readonly meId: string;
   readonly row: TimelineMessageRow;
@@ -23,7 +23,7 @@ export interface MessageRowProps {
 
 /** One message. memo: it renders again only when its own props change (TRD 8.7). */
 export const MessageRow = memo(function MessageRow({
-  orgId,
+  workspaceId,
   meId,
   row,
   formatTime,
@@ -33,13 +33,13 @@ export const MessageRow = memo(function MessageRow({
 }: MessageRowProps) {
   const { t } = useTranslation();
   // TRD 8.11: the newest name of the sender; a select on ONE person, so a new nickname re-renders only these rows.
-  const person = usePerson(orgId, row.senderId ?? '');
+  const person = usePerson(workspaceId, row.senderId ?? '');
   if (row.system)
     return row.systemEvent === null ? (
       <p className="px-4 py-1 text-center text-sm text-ink-muted">{t('system.unknown')}</p>
     ) : (
       <RenderProbe id={`message:${row.key}`}>
-        <SystemMessageRow orgId={orgId} meId={meId} event={row.systemEvent} />
+        <SystemMessageRow workspaceId={workspaceId} meId={meId} event={row.systemEvent} />
       </RenderProbe>
     );
   const label = person === undefined ? null : memberLabel(person);

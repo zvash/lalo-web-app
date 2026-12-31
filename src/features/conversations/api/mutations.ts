@@ -1,7 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useWorkspaceMutation, type WorkspaceVariables } from '@/shared/api';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   type Conversation,
-  unwrapModel,
+  unwrap,
   checkConversation,
   queryKeys,
   writePeople,
@@ -23,47 +24,47 @@ import { notifications } from '@/shared/lib/notifications';
 import type { Seq } from '@/shared/lib/seq';
 
 /** "Show more" (Q16: a read that writes into the list entry). */
-export function useLoadMoreConversations(orgId: string) {
+export function useLoadMoreConversations(workspaceId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  return useMutation({
-    mutationKey: mutationKeys.moreConversations(orgId),
-    scope: { id: `conversations:${orgId}` },
+  return useWorkspaceMutation(workspaceId, {
+    mutationKey: mutationKeys.moreConversations(workspaceId),
+    scope: { id: `conversations:${workspaceId}` },
     retry: shouldRetryQuery,
     retryDelay: queryRetryDelay,
-    mutationFn: async () => {
-      const key = queryKeys.conversations(orgId);
+    mutationFn: async ({ workspaceId }) => {
+      const key = queryKeys.conversations(workspaceId);
       const cursor = client.getQueryData<ConversationListState>(key)?.nextCursor ?? null;
       if (cursor === null) return;
-      const page = await fetchConversations(api, orgId, cursor);
-      writePeople(client, orgId, peopleOf(page.items));
+      const page = await fetchConversations(api, workspaceId, cursor);
+      writePeople(client, workspaceId, peopleOf(page.items));
       // A reconcile may have replaced the cursor meanwhile: then this page is stale.
-      updateConversationList(client, orgId, (s) =>
-        s.nextCursor === cursor ? appendPage(s, currentPage(client, orgId, page, s)) : s,
+      updateConversationList(client, workspaceId, (s) =>
+        s.nextCursor === cursor ? appendPage(s, currentPage(client, workspaceId, page, s)) : s,
       );
     },
   });
 }
 
 /** CHT-01: get or create a DM. 200 and 201 both return the conversation (TRD 7.3: retry like a PATCH). */
-export function useOpenDirectMutation(orgId: string) {
+export function useOpenDirectMutation(workspaceId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  return useMutation({
-    mutationKey: mutationKeys.openDirect(orgId),
+  return useWorkspaceMutation(workspaceId, {
+    mutationKey: mutationKeys.openDirect(workspaceId),
     retry: shouldRetryIdempotentWrite,
     retryDelay: writeRetryDelay,
-    mutationFn: async (userId: string) =>
+    mutationFn: async ({ workspaceId, input: userId }: WorkspaceVariables<string>) =>
       checkConversation(
-        await unwrapModel<Conversation>(
-          api.POST('/v1/orgs/{orgId}/conversations/direct', {
-            params: { path: { orgId } },
+        await unwrap<Conversation>(
+          api.POST('/v1/workspaces/{workspaceId}/conversations/direct', {
+            params: { path: { workspaceId } },
             body: { userId },
           }),
         ),
       ),
     onSuccess: (conversation) => {
-      writeConversation(client, orgId, conversation);
+      writeConversation(client, workspaceId, conversation);
     },
     onError: (error) => {
       // 422 NOT_ACTIVE_MEMBERS and other errors: a notice (access loss is handled globally).
@@ -80,25 +81,25 @@ function accessLossCode(error: unknown) {
   );
 }
 
-export function useMarkReadMutation(orgId: string, conversationId: string) {
+export function useMarkReadMutation(workspaceId: string, conversationId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  return useMutation({
-    mutationKey: mutationKeys.markRead(orgId, conversationId),
+  return useWorkspaceMutation(workspaceId, {
+    mutationKey: mutationKeys.markRead(workspaceId, conversationId),
     scope: { id: `read:${conversationId}` },
     retry: shouldRetryIdempotentWrite, // TRD 7.3
     retryDelay: writeRetryDelay,
-    mutationFn: async (lastReadSeq: Seq) =>
+    mutationFn: async ({ workspaceId, input: lastReadSeq }: WorkspaceVariables<Seq>) =>
       checkConversation(
-        await unwrapModel<Conversation>(
-          api.PUT('/v1/orgs/{orgId}/conversations/{id}/read', {
-            params: { path: { orgId, id: conversationId } },
+        await unwrap<Conversation>(
+          api.PUT('/v1/workspaces/{workspaceId}/conversations/{id}/read', {
+            params: { path: { workspaceId, id: conversationId } },
             body: { lastReadSeq },
           }),
         ),
       ),
     onSuccess: (conversation) => {
-      writeConversation(client, orgId, conversation); // maximum merge: the badge goes down, never up
+      writeConversation(client, workspaceId, conversation); // maximum merge: the badge goes down, never up
     },
   });
 }

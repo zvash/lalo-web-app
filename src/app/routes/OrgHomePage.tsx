@@ -1,11 +1,11 @@
 import { PaneHeader } from '@/shared/ui';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
+import { useWorkspace } from '@/features/workspaces';
 import { useQuery } from '@tanstack/react-query';
 import { orgQuery } from '@/features/organizations';
 import { useApiClient } from '@/shared/api';
 export function OrgHomePage() {
-  const { orgId = '' } = useParams();
+  const orgId = useWorkspace().data?.orgId ?? '';
   const { t } = useTranslation();
   const org = useQuery(orgQuery(useApiClient(), orgId)).data;
   return (

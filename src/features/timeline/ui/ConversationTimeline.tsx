@@ -14,7 +14,7 @@ import { useMessageChange } from '../api/message-changes';
 import { reportVisibleRange, type SeqRange } from '../model/visible-range';
 
 export interface ConversationTimelineProps {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly conversationId: string;
   readonly meId: string;
   readonly timeZone: string;
@@ -33,7 +33,7 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
   const { t } = useTranslation();
   const api = useApiClient();
   const {
-    orgId,
+    workspaceId,
     conversationId,
     meId,
     unreadAfterSeq,
@@ -74,11 +74,11 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
   );
   // With ?seq= the jump loads the window, so the newest-page query waits (Q13).
   const timeline = useQuery({
-    ...timelineQuery(api, orgId, conversationId),
+    ...timelineQuery(api, workspaceId, conversationId),
     enabled: jumpSeq === null,
     select,
   });
-  const history = useHistory(orgId, conversationId);
+  const history = useHistory(workspaceId, conversationId);
   const { mutate: run, isPending: loading } = history;
 
   useEffect(() => {
@@ -87,7 +87,7 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
 
   const blocked = loading || history.isError;
   const retryHistory = () => {
-    if (history.variables) run(history.variables);
+    if (history.variables) run(history.variables.input);
     else void timeline.refetch();
   };
   const onNearStart = useCallback(() => {
@@ -109,7 +109,7 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
   }, [readable, onReadableChange]);
 
   const sectionRef = useRef<HTMLElement>(null); // passed to <Timeline sectionRef={sectionRef}>, the dialogs' focus fallback
-  const change = useMessageChange(orgId, conversationId);
+  const change = useMessageChange(workspaceId, conversationId);
   const [deleting, setDeleting] = useState<string | null>(null); // the message ID in the confirmation
   const onRowAction = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
@@ -161,7 +161,7 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
       )}
       <Timeline
         sectionRef={sectionRef}
-        orgId={orgId}
+        workspaceId={workspaceId}
         meId={meId}
         rows={data.rows}
         label={p.label}

@@ -1,3 +1,4 @@
+import { workspaceFixture } from '@/test/workspace';
 import { InfiniteQueryObserver, QueryClient } from '@tanstack/react-query';
 import { expect, it } from 'vitest';
 import { createApiClient, queryKeys, peopleQuery } from '@/shared/api';
@@ -32,13 +33,14 @@ it('USR-04: orgQuery uses the organization key', () => {
 
 it('ORG-19: organization details update my names', async () => {
   const client = new QueryClient();
+  client.setQueryData(queryKeys.workspaces(), [workspaceFixture('w', 'o')]);
   client.setQueryData(queryKeys.me(), { userId: 'A' });
   const api = createApiClient({
     baseUrl: 'http://localhost',
     fetch: () => Promise.resolve(Response.json({ username: 'ali', nickname: 'Al' })),
   });
   await client.query(orgQuery(api, 'o'));
-  expect((await client.query(peopleQuery('o'))).a).toEqual({
+  expect((await client.query(peopleQuery('w'))).a).toEqual({
     userId: 'a',
     username: 'ali',
     nickname: 'Al',

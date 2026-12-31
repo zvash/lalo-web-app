@@ -15,7 +15,7 @@ test('ORG-19: organization pages hide profile names', async ({
   await api.install(context);
   await openAcmeAs(page, api, t, 'MEMBER');
   for (const path of ['', '/settings', '/members']) {
-    await page.goto('/o/' + ACME.id + path);
+    await page.goto((path === '/settings' ? '/o/' + ACME.id : '/w/' + ACME.workspaceId) + path);
     await expect(page.getByTestId('sidebar').getByText('@mehmet')).toBeVisible();
     await expect(page.locator('body')).not.toContainText(api.profile.displayName);
     await expect(page.locator('body')).not.toContainText(api.profile.fullName);

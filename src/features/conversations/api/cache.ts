@@ -24,13 +24,13 @@ import {
 
 export function writeConversation(
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversation: Conversation,
 ): void {
-  if (predatesDeparture(client, orgId, conversation)) return;
-  writePeople(client, orgId, peopleOf([conversation]));
-  updateConversationList(client, orgId, (s) => upsert(s, conversation));
-  client.setQueryData<Conversation>(queryKeys.conversation(orgId, conversation.id), (old) =>
+  if (predatesDeparture(client, workspaceId, conversation)) return;
+  writePeople(client, workspaceId, peopleOf([conversation]));
+  updateConversationList(client, workspaceId, (s) => upsert(s, conversation));
+  client.setQueryData<Conversation>(queryKeys.conversation(workspaceId, conversation.id), (old) =>
     old === undefined ? conversation : mergeConversation(old, conversation),
   );
 }
@@ -38,19 +38,21 @@ export function writeConversation(
 /** A message I sent (Step 9.1) or, in F5, any new message: list and detail. */
 export function writeMessageCreated(
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   message: Message,
   meId: string,
 ): void {
-  const detail = client.getQueryData<Conversation>(queryKeys.conversation(orgId, conversationId));
-  updateConversationList(client, orgId, (s) => {
+  const detail = client.getQueryData<Conversation>(
+    queryKeys.conversation(workspaceId, conversationId),
+  );
+  updateConversationList(client, workspaceId, (s) => {
     // TRD 7.5: an unknown conversation (opened by URL, beyond the loaded pages) is upserted from its detail first.
     const known =
       s.items.some((c) => c.id === conversationId) || detail === undefined ? s : upsert(s, detail);
     return applyMessageCreated(known, conversationId, message, meId);
   });
-  client.setQueryData<Conversation>(queryKeys.conversation(orgId, conversationId), (d) =>
+  client.setQueryData<Conversation>(queryKeys.conversation(workspaceId, conversationId), (d) =>
     d === undefined ? d : conversationAfterMessage(d, message, meId),
   );
 }
@@ -58,11 +60,11 @@ export function writeMessageCreated(
 /** An edit or delete answer (Step 10.1) or, in F5, an event: the preview, if it shows this message. */
 export function writeMessageChanged(
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   change: MessageChange,
 ): void {
-  updateConversationList(client, orgId, (s) =>
+  updateConversationList(client, workspaceId, (s) =>
     'deletedAt' in change
       ? applyMessageDeleted(s, conversationId, change)
       : applyMessageUpdated(s, conversationId, change),
@@ -72,29 +74,35 @@ export function writeMessageChanged(
 /** F5 conversation.read: my read position from another device (CHT-11), list and detail, by maximum. */
 export function writeRead(
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   lastReadSeq: Seq,
 ): void {
-  updateConversationList(client, orgId, (s) => applyRead(s, conversationId, lastReadSeq));
-  client.setQueryData<Conversation>(queryKeys.conversation(orgId, conversationId), (d) =>
+  updateConversationList(client, workspaceId, (s) => applyRead(s, conversationId, lastReadSeq));
+  client.setQueryData<Conversation>(queryKeys.conversation(workspaceId, conversationId), (d) =>
     d === undefined ? d : conversationAfterRead(d, lastReadSeq),
   );
 }
 
 /** True when the cached list of the organization has this conversation. */
-export function listHas(client: QueryClient, orgId: string, conversationId: string): boolean {
-  return listedConversation(client, orgId, conversationId) !== undefined;
+export function listHas(client: QueryClient, workspaceId: string, conversationId: string): boolean {
+  return listedConversation(client, workspaceId, conversationId) !== undefined;
 }
 
-export function listedConversation(client: QueryClient, orgId: string, conversationId: string) {
+export function listedConversation(
+  client: QueryClient,
+  workspaceId: string,
+  conversationId: string,
+) {
   return client
-    .getQueryData<ConversationListState>(queryKeys.conversations(orgId))
+    .getQueryData<ConversationListState>(queryKeys.conversations(workspaceId))
     ?.items.find((c) => c.id === conversationId);
 }
 /** True when the organization's conversation list is cached (a screen showed it). */
-export function listCached(client: QueryClient, orgId: string): boolean {
-  return client.getQueryData<ConversationListState>(queryKeys.conversations(orgId)) !== undefined;
+export function listCached(client: QueryClient, workspaceId: string): boolean {
+  return (
+    client.getQueryData<ConversationListState>(queryKeys.conversations(workspaceId)) !== undefined
+  );
 }
 
 /**
@@ -104,11 +112,11 @@ export function listCached(client: QueryClient, orgId: string): boolean {
 export async function refreshConversation(
   api: ApiClient,
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
 ): Promise<void> {
   // A read already in flight can predate the change that triggered this refresh.
-  const options = conversationQuery(api, orgId, conversationId);
+  const options = conversationQuery(api, workspaceId, conversationId);
   void client.cancelQueries({ queryKey: options.queryKey, exact: true });
   await client.query({ ...options, staleTime: 0 });
 }

@@ -4,14 +4,14 @@ import { errorKey } from '@/shared/i18n';
 import { ConfirmDialog } from '@/shared/ui';
 import { useLeaveOrganizationMutation } from '../api/mutations';
 interface Props {
-  orgId: string;
+  workspaceId: string;
   orgName: string;
   onLeft: () => void;
 }
-export function LeaveOrganizationSection({ orgId, orgName, onLeft }: Props) {
+export function LeaveOrganizationSection({ workspaceId, orgName, onLeft }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const leave = useLeaveOrganizationMutation(orgId);
+  const leave = useLeaveOrganizationMutation(workspaceId);
   return (
     <section aria-labelledby="leave-title" className="mt-8 border-t border-line pt-6">
       <h2 id="leave-title" className="font-semibold">

@@ -2,11 +2,19 @@ import { can } from '@/features/organizations';
 import type { OrgRole } from '@/shared/api';
 import { NavLink } from 'react-router';
 import { useTranslation } from 'react-i18next';
-export function OrgNav({ orgId, role }: { readonly orgId: string; role: OrgRole }) {
+export function OrgNav({
+  orgId,
+  role,
+  workspaceId,
+}: {
+  workspaceId: string;
+  readonly orgId: string;
+  role: OrgRole;
+}) {
   const { t } = useTranslation();
   const links = [
-    { to: `/o/${orgId}/search`, label: t('shell.search') },
-    { to: `/o/${orgId}/members`, label: t('shell.members') },
+    { to: `/w/${workspaceId}/search`, label: t('shell.search') },
+    { to: `/w/${workspaceId}/members`, label: t('shell.members') },
     ...(can(role, 'invitations.manage')
       ? [{ to: `/o/${orgId}/invitations`, label: t('shell.invitations') }]
       : []),

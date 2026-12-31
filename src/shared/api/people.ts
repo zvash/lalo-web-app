@@ -1,5 +1,5 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
-import type { GroupMember, Member } from './models';
+import type { GroupMember, Member } from './index';
 import { queryKeys } from './query-keys';
 
 /** How a person appears inside one organization (TRD 8.11). Never profile names. */
@@ -34,10 +34,10 @@ export function mergePeople(current: People, incoming: readonly PersonName[]): P
   return next ?? current;
 }
 
-/** The entry is never fetched. If someone invalidates the ['org', orgId] prefix, it keeps what it has. */
-export function peopleQuery(orgId: string) {
+/** The entry is never fetched. If someone invalidates the ['workspace', workspaceId] prefix, it keeps what it has. */
+export function peopleQuery(workspaceId: string) {
   return queryOptions({
-    queryKey: queryKeys.people(orgId),
+    queryKey: queryKeys.people(workspaceId),
     queryFn: ({ client, queryKey }) => client.getQueryData<People>(queryKey) ?? NO_PEOPLE,
     staleTime: Infinity,
   });
@@ -45,19 +45,21 @@ export function peopleQuery(orgId: string) {
 
 export function writePeople(
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   incoming: readonly PersonName[],
 ): void {
   if (incoming.length === 0) return;
-  client.setQueryData<People>(queryKeys.people(orgId), (current) =>
+  client.setQueryData<People>(queryKeys.people(workspaceId), (current) =>
     mergePeople(current ?? NO_PEOPLE, incoming),
   );
 }
 
 /** After a removal: keep the names, change the status (rows then show "Removed member", TRD 8.11). */
-export function markRemoved(client: QueryClient, orgId: string, userId: string): void {
-  const current = client.getQueryData<People>(queryKeys.people(orgId))?.[userId.toLowerCase()];
-  writePeople(client, orgId, [
+export function markRemoved(client: QueryClient, workspaceId: string, userId: string): void {
+  const current = client.getQueryData<People>(queryKeys.people(workspaceId))?.[
+    userId.toLowerCase()
+  ];
+  writePeople(client, workspaceId, [
     {
       userId,
       username: current?.username ?? null,

@@ -25,7 +25,7 @@ export function callbackLoader(deps: {
     const returnTo = await pending;
     // TRD 7.2.5: the draft that waited for this sign-in goes back to its conversation (F7).
     const draft = returnTo === null ? null : deps.auth.takeRestoredDraft();
-    if (draft !== null) drafts.set(draft.orgId, draft.conversationId, draft.text);
+    if (draft !== null) drafts.set(draft.workspaceId, draft.conversationId, draft.text);
     if (returnTo !== null) return replace(returnTo); // replace: /callback leaves no history entry
     // "No matching state" after Back into Keycloak while still signed in: just go home.
     return signedIn() ? replace('/') : ({ failed: 'rejected' } satisfies CallbackFailure);

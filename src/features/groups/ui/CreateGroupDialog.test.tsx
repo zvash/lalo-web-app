@@ -37,9 +37,12 @@ function setup(answers: Response[]) {
     return answers.shift() ?? Response.json(GROUP, { status: 201 });
   });
   const onCreated = vi.fn();
-  render(<CreateGroupDialog orgId="o" meId="me" open onClose={vi.fn()} onCreated={onCreated} />, {
-    wrapper,
-  });
+  render(
+    <CreateGroupDialog workspaceId="o" meId="me" open onClose={vi.fn()} onCreated={onCreated} />,
+    {
+      wrapper,
+    },
+  );
   const name = screen.getByRole('textbox', { name: en.groups.name });
   const box = screen.getByRole('combobox', { name: en.groups.people });
   const choose = async (label: string) => {

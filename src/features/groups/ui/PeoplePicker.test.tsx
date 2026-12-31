@@ -40,7 +40,7 @@ function setup(
     const [selected, setSelected] = useState<readonly string[]>([]);
     return (
       <PeoplePicker
-        orgId="o"
+        workspaceId="o"
         meId="me"
         label="People"
         disabled={props.disabled ?? false}
@@ -164,7 +164,14 @@ it('SRC-01: typed text also finds people beyond the loaded pages, through member
   );
   const onChange = vi.fn();
   render(
-    <PeoplePicker orgId="o" meId="me" label="People" selected={[]} onChange={onChange} max={9} />,
+    <PeoplePicker
+      workspaceId="o"
+      meId="me"
+      label="People"
+      selected={[]}
+      onChange={onChange}
+      max={9}
+    />,
     { wrapper },
   );
   const box = screen.getByRole('combobox', { name: 'People' });
@@ -193,7 +200,14 @@ it('SRC-01: a failed member search shows its error, not "nobody matches"', async
     ),
   );
   render(
-    <PeoplePicker orgId="o" meId="me" label="People" selected={[]} onChange={vi.fn()} max={9} />,
+    <PeoplePicker
+      workspaceId="o"
+      meId="me"
+      label="People"
+      selected={[]}
+      onChange={vi.fn()}
+      max={9}
+    />,
     { wrapper },
   );
   await screen.findAllByRole('option', { hidden: true });

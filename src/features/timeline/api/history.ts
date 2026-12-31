@@ -1,5 +1,6 @@
+import { useWorkspaceMutation, type WorkspaceVariables } from '@/shared/api';
 import type { Seq } from '@/shared/lib/seq';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   queryKeys,
   mutationKeys,
@@ -28,21 +29,22 @@ export type HistoryOp =
  * reads, global error handling (access loss, conversation exit), and one operation at a time, so a jump never mixes
  * with an older page that was still on its way. mutationFn reads the window when it runs (every retry too).
  */
-export function useHistory(orgId: string, conversationId: string) {
+export function useHistory(workspaceId: string, conversationId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  const key = queryKeys.timeline(orgId, conversationId);
-  return useMutation({
-    mutationKey: mutationKeys.history(orgId, conversationId),
+  const key = queryKeys.timeline(workspaceId, conversationId);
+  return useWorkspaceMutation(workspaceId, {
+    mutationKey: mutationKeys.history(workspaceId, conversationId),
     scope: { id: `history:${conversationId}` },
     retry: shouldRetryQuery,
     retryDelay: queryRetryDelay,
-    mutationFn: async (op: HistoryOp) => {
+    mutationFn: async ({ workspaceId, input: op }: WorkspaceVariables<HistoryOp>) => {
       const owner = () => client.getQueryCache().find({ queryKey: key, exact: true });
       const initial = owner();
       if (!initial) return;
       const current = client.getQueryData<TimelineWindow>(key);
-      const read = (bounds: Bounds) => fetchHistory(api, client, orgId, conversationId, bounds);
+      const read = (bounds: Bounds) =>
+        fetchHistory(api, client, workspaceId, conversationId, bounds);
       switch (op.kind) {
         case 'older': {
           const first = current?.messages[0]?.seq;

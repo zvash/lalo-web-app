@@ -12,7 +12,7 @@ export interface paths {
             cookie?: never;
         };
         /** @description Public. Shows the organization name, inviter display name and expiry only (ORG-06). */
-        get: operations["preview"];
+        get: operations["previewInvitation"];
         put?: never;
         post?: never;
         delete?: never;
@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["accept"];
+        post: operations["acceptInvitation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -44,13 +44,29 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_2"];
+        get: operations["getMe"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_1"];
+        patch: operations["updateMe"];
+        trace?: never;
+    };
+    "/v1/me/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyWorkspaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/orgs": {
@@ -60,10 +76,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine"];
+        get: operations["listMyOrganizations"];
         put?: never;
         /** @description Creates an organization with the caller as Owner. A duplicate slug returns 409 SLUG_TAKEN. */
-        post: operations["create"];
+        post: operations["createOrganization"];
         delete?: never;
         options?: never;
         head?: never;
@@ -78,14 +94,14 @@ export interface paths {
             cookie?: never;
         };
         /** @description Requires the ORG_READ permission (Owner, Admin, Member). */
-        get: operations["get"];
+        get: operations["getOrganization"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /** @description Requires the ORG_UPDATE permission (Owner, Admin). Changing the slug also requires ORG_UPDATE_SLUG. */
-        patch: operations["update"];
+        patch: operations["updateOrganization"];
         trace?: never;
     };
     "/v1/orgs/{orgId}/audit-log": {
@@ -99,189 +115,8 @@ export interface paths {
          * Read the organization security audit log
          * @description Returns the last year of organization activity, newest first. Use nextCursor to continue. Requires the AUDIT_READ permission (Owner, Admin).
          */
-        get: operations["list_3"];
+        get: operations["listAuditEntries"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/orgs/{orgId}/conversations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Your conversations, newest message first. Conversations without messages come last. New messages can move a conversation above your cursor. Refresh from the first page. Requires the CHAT_USE permission (Owner, Admin, Member). */
-        get: operations["list_2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/orgs/{orgId}/conversations/direct": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Returns your direct conversation or creates it. You can still open it after the other person leaves. Choosing yourself gives 400 VALIDATION_FAILED (SELF). Requires the CHAT_USE permission (Owner, Admin, Member). */
-        post: operations["direct"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/orgs/{orgId}/conversations/groups": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Creates a group with you as the group creator and 1 or more other active members. Requires the CHAT_USE permission (Owner, Admin, Member). */
-        post: operations["create_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/orgs/{orgId}/conversations/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Requires the CHAT_USE permission (Owner, Admin, Member). */
-        get: operations["get_1"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** @description Requires the CHAT_USE permission (Owner, Admin, Member). */
-        patch: operations["rename"];
-        trace?: never;
-    };
-    "/v1/orgs/{orgId}/conversations/{id}/leave": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Requires the CHAT_USE permission (Owner, Admin, Member). */
-        post: operations["leave_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/orgs/{orgId}/conversations/{id}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Requires the CHAT_USE permission (Owner, Admin, Member). */
-        get: operations["members"];
-        put?: never;
-        /**
-         * @description Adds 1 to 50 active members of this organization to the group. Every group member can add people.
-         *     Added people can read the full history of the group, including messages from before they joined.
-         *     Apps must warn the person before they send this request (GRP-06). People who are already in the
-         *     group are listed in alreadyMembers and are not added again. Only the group creator can add back a
-         *     person whom the group creator removed. Each requested ID uses one unit of the group-add limit,
-         *     including people who are already in the group. Requires the CHAT_USE permission (Owner, Admin, Member).
-         */
-        post: operations["add"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/orgs/{orgId}/conversations/{id}/members/{userId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** @description Requires the CHAT_USE permission (Owner, Admin, Member). */
-        delete: operations["remove_1"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/orgs/{orgId}/conversations/{id}/messages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Read messages newest first, or oldest first when afterSeq is set. Both bounds are exclusive. To fill a gap, advance afterSeq to the last returned sequence and keep beforeSeq fixed. Requires the CHAT_USE permission (Owner, Admin, Member). */
-        get: operations["history"];
-        put?: never;
-        /** @description Send plain text in UTF-8. Leave non-ASCII characters unescaped to stay within the request size limit. Reuse the clientMessageId to retrieve an earlier send, even if the new text differs. Requires the CHAT_USE permission (Owner, Admin, Member). */
-        post: operations["send"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/orgs/{orgId}/conversations/{id}/messages/{messageId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** @description Deletes the text of your own message. The message keeps its place. Apps show "This message was deleted" when deletedAt is set. Requires the CHAT_USE permission (Owner, Admin, Member). */
-        delete: operations["delete"];
-        options?: never;
-        head?: never;
-        /** @description Changes the text of your own message. The same text rules as a send apply. Apps show the label "edited" when editedAt is set. Requires the CHAT_USE permission (Owner, Admin, Member). */
-        patch: operations["edit"];
-        trace?: never;
-    };
-    "/v1/orgs/{orgId}/conversations/{id}/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** @description Marks messages up to lastReadSeq as read. Read state only moves forward. A value above lastSeq stores lastSeq. Only you can see your read state. Requires the CHAT_USE permission (Owner, Admin, Member). */
-        put: operations["read"];
         post?: never;
         delete?: never;
         options?: never;
@@ -297,10 +132,10 @@ export interface paths {
             cookie?: never;
         };
         /** @description Requires the INVITATION_MANAGE permission (Owner, Admin). */
-        get: operations["list"];
+        get: operations["listInvitations"];
         put?: never;
         /** @description Invites 1 to 50 email addresses with one role. Active members and addresses with a pending invitation are skipped and reported. Only Owners may invite Admins. Other callers receive 403 FORBIDDEN. Requires the MEMBER_INVITE permission (Owner, Admin). Inviting an Admin also requires ADMIN_INVITE. */
-        post: operations["invite"];
+        post: operations["inviteMembers"];
         delete?: never;
         options?: never;
         head?: never;
@@ -318,7 +153,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** @description Requires the INVITATION_MANAGE permission (Owner, Admin). */
-        delete: operations["revoke"];
+        delete: operations["revokeInvitation"];
         options?: never;
         head?: never;
         patch?: never;
@@ -334,14 +169,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** @description Sends a new link. The old link stops working. Resending an Admin invitation also requires ADMIN_INVITE. Requires the INVITATION_MANAGE permission (Owner, Admin). */
-        post: operations["resend"];
+        post: operations["resendInvitation"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/orgs/{orgId}/leave": {
+    "/v1/realtime/tickets": {
         parameters: {
             query?: never;
             header?: never;
@@ -350,23 +185,22 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Requires the ORG_LEAVE permission (Owner, Admin, Member). */
-        post: operations["leave"];
+        post: operations["issueRealtimeTicket"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/orgs/{orgId}/members": {
+    "/v1/workspaces/{workspaceId}/conversations": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description Member details require MEMBER_DETAILS_READ. Members see active users only. Owners and Admins see all statuses by default. Requires the ORG_READ permission (Owner, Admin, Member). */
-        get: operations["list_1"];
+        /** @description Your conversations, newest message first. Conversations without messages come last. New messages can move a conversation above your cursor. Refresh from the first page. Requires the CHAT_USE permission (Owner, Admin, Member). */
+        get: operations["listConversations"];
         put?: never;
         post?: never;
         delete?: never;
@@ -375,7 +209,205 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/orgs/{orgId}/members/me": {
+    "/v1/workspaces/{workspaceId}/conversations/direct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Returns your direct conversation or creates it. You can still open it after the other person leaves. Choosing yourself gives 400 VALIDATION_FAILED (SELF). Requires the CHAT_USE permission (Owner, Admin, Member). */
+        post: operations["openDirectConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/conversations/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Creates a group with you as the group creator and 1 or more other active members. Requires the CHAT_USE permission (Owner, Admin, Member). */
+        post: operations["createGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requires the CHAT_USE permission (Owner, Admin, Member). */
+        get: operations["getConversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Requires the CHAT_USE permission (Owner, Admin, Member). */
+        patch: operations["renameGroup"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/conversations/{id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Requires the CHAT_USE permission (Owner, Admin, Member). */
+        post: operations["leaveGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/conversations/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requires the CHAT_USE permission (Owner, Admin, Member). */
+        get: operations["listGroupMembers"];
+        put?: never;
+        /**
+         * @description Adds 1 to 50 active members of this workspace to the group. Every group member can add people.
+         *     Added people can read the full history of the group, including messages from before they joined.
+         *     Apps must warn the person before they send this request (GRP-06). People who are already in the
+         *     group are listed in alreadyMembers and are not added again. Only the group creator can add back a
+         *     person whom the group creator removed. Each requested ID uses one unit of the group-add limit,
+         *     including people who are already in the group. Requires the CHAT_USE permission (Owner, Admin, Member).
+         */
+        post: operations["addGroupMembers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/conversations/{id}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Requires the CHAT_USE permission (Owner, Admin, Member). */
+        delete: operations["removeGroupMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read messages newest first, or oldest first when afterSeq is set. Both bounds are exclusive. To fill a gap, advance afterSeq to the last returned sequence and keep beforeSeq fixed. Requires the CHAT_USE permission (Owner, Admin, Member). */
+        get: operations["listMessages"];
+        put?: never;
+        /** @description Send plain text in UTF-8. Leave non-ASCII characters unescaped to stay within the request size limit. Reuse the clientMessageId to retrieve an earlier send, even if the new text differs. Requires the CHAT_USE permission (Owner, Admin, Member). */
+        post: operations["sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/conversations/{id}/messages/{messageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Deletes the text of your own message. The message keeps its place. Apps show "This message was deleted" when deletedAt is set. Requires the CHAT_USE permission (Owner, Admin, Member). */
+        delete: operations["deleteMessage"];
+        options?: never;
+        head?: never;
+        /** @description Changes the text of your own message. The same text rules as a send apply. Apps show the label "edited" when editedAt is set. Requires the CHAT_USE permission (Owner, Admin, Member). */
+        patch: operations["editMessage"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/conversations/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Marks messages up to lastReadSeq as read. Read state only moves forward. A value above lastSeq stores lastSeq. Only you can see your read state. Requires the CHAT_USE permission (Owner, Admin, Member). */
+        put: operations["markConversationRead"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Requires the WORKSPACE_LEAVE permission (Owner, Admin, Member). */
+        post: operations["leaveWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Member details require MEMBER_DETAILS_READ. Members see active users only. Owners and Admins see all statuses by default. Requires the WORKSPACE_READ permission (Owner, Admin, Member). */
+        get: operations["listWorkspaceMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/members/me": {
         parameters: {
             query?: never;
             header?: never;
@@ -392,7 +424,7 @@ export interface paths {
         patch: operations["updateOwnNames"];
         trace?: never;
     };
-    "/v1/orgs/{orgId}/members/{userId}": {
+    "/v1/workspaces/{workspaceId}/members/{userId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -403,14 +435,14 @@ export interface paths {
         put?: never;
         post?: never;
         /** @description Requires the MEMBER_REMOVE permission (Owner, Admin). Removing an Admin or Owner also requires ADMIN_REMOVE. */
-        delete: operations["remove"];
+        delete: operations["removeWorkspaceMember"];
         options?: never;
         head?: never;
         /** @description Requires the ROLE_CHANGE permission (Owner). */
-        patch: operations["changeRole"];
+        patch: operations["changeMemberRole"];
         trace?: never;
     };
-    "/v1/orgs/{orgId}/search/members": {
+    "/v1/workspaces/{workspaceId}/search/members": {
         parameters: {
             query?: never;
             header?: never;
@@ -418,7 +450,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Find members of this organization
+         * Find members of this workspace
          * @description Finds active members whose username, nickname or email address starts with the words in q (SRC-01). Nicknames also match with small spelling errors (SRC-08). Only Owners and Admins get email addresses and email highlights. Results never contain profile names (ORG-19). Requires the SEARCH_USE permission (Owner, Admin, Member).
          */
         get: operations["searchMembers"];
@@ -430,7 +462,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/orgs/{orgId}/search/messages": {
+    "/v1/workspaces/{workspaceId}/search/messages": {
         parameters: {
             query?: never;
             header?: never;
@@ -439,27 +471,11 @@ export interface paths {
         };
         /**
          * Search messages
-         * @description Finds messages only in the DMs and groups that you are in now, in this organization (SRC-02, SRC-07). Each hit has conversationId and seq. Open it with GET /v1/orgs/{orgId}/conversations/{conversationId}/messages ?afterSeq={seq − 1}. A page can hold fewer items than limit; continue while nextCursor is not null. Requires the SEARCH_USE permission (Owner, Admin, Member).
+         * @description Finds messages only in the DMs and groups that you are in now, in this workspace (SRC-02, SRC-07). Each hit has conversationId and seq. Open it with GET /v1/workspaces/{workspaceId}/conversations/{conversationId}/messages ?afterSeq={seq − 1}. A page can hold fewer items than limit; continue while nextCursor is not null. Requires the SEARCH_USE permission (Owner, Admin, Member).
          */
         get: operations["searchMessages"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/realtime/tickets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["issue"];
         delete?: never;
         options?: never;
         head?: never;
@@ -478,32 +494,32 @@ export interface components {
             userIds: string[];
         };
         AddMembersResponse: {
-            added?: string[];
-            alreadyMembers?: string[];
+            added: string[];
+            alreadyMembers: string[];
             /** Format: int32 */
-            memberCount?: number;
+            memberCount: number;
             /**
              * Format: int64
              * @description Sequence of the system message. Null when nobody was added.
              */
-            seq?: number | null;
+            seq: number | null;
         };
         AuditEntryResponse: {
             /** @description Known actions include ORGANIZATION_CREATED, ORGANIZATION_SLUG_CHANGED, MEMBER_ROLE_CHANGED, MEMBER_LEFT, MEMBER_USERNAME_CHANGED, MEMBER_REMOVED, INVITATION_CREATED, INVITATION_RESENT, INVITATION_REVOKED and INVITATION_ACCEPTED. Accept new values. */
-            action?: string;
+            action: string;
             /** Format: uuid */
-            actorUserId?: string | null;
-            details?: {
+            actorUserId: string | null;
+            details: {
                 [key: string]: string;
             };
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: date-time */
-            occurredAt?: string;
+            occurredAt: string;
             /** Format: uuid */
-            targetId?: string | null;
+            targetId: string | null;
             /** @description Known targets include USER, INVITATION and ORGANIZATION. Accept new values. */
-            targetType?: string | null;
+            targetType: string | null;
         };
         ChangeRoleRequest: {
             /** @enum {string} */
@@ -511,28 +527,28 @@ export interface components {
         };
         ConversationResponse: {
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: uuid */
-            creatorId?: string | null;
+            creatorId: string | null;
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** @enum {string} */
-            kind?: "DIRECT" | "GROUP";
-            lastMessage?: components["schemas"]["MessagePreviewResponse"] | null;
+            kind: "DIRECT" | "GROUP";
+            lastMessage: components["schemas"]["MessagePreviewResponse"] | null;
             /** Format: date-time */
-            lastMessageAt?: string | null;
+            lastMessageAt: string | null;
             /** Format: int64 */
-            lastReadSeq?: number;
+            lastReadSeq: number;
             /** Format: int64 */
-            lastSeq?: number;
+            lastSeq: number;
             /** Format: int32 */
-            memberCount?: number;
-            name?: string | null;
-            otherUser?: components["schemas"]["PersonResponse"] | null;
+            memberCount: number;
+            name: string | null;
+            otherUser: components["schemas"]["PersonResponse"] | null;
             /** Format: uuid */
-            otherUserId?: string | null;
+            otherUserId: string | null;
             /** Format: int64 */
-            unreadCount?: number;
+            unreadCount: number;
         };
         CreateDirectRequest: {
             /** Format: uuid */
@@ -550,28 +566,28 @@ export interface components {
             username?: string | null;
         };
         CursorPageAuditEntryResponse: {
-            items?: components["schemas"]["AuditEntryResponse"][];
-            nextCursor?: string;
+            items: components["schemas"]["AuditEntryResponse"][];
+            nextCursor: string | null;
         };
         CursorPageConversationResponse: {
-            items?: components["schemas"]["ConversationResponse"][];
-            nextCursor?: string;
+            items: components["schemas"]["ConversationResponse"][];
+            nextCursor: string | null;
         };
         CursorPageGroupMemberResponse: {
-            items?: components["schemas"]["GroupMemberResponse"][];
-            nextCursor?: string;
+            items: components["schemas"]["GroupMemberResponse"][];
+            nextCursor: string | null;
         };
         CursorPageInvitationResponse: {
-            items?: components["schemas"]["InvitationResponse"][];
-            nextCursor?: string;
+            items: components["schemas"]["InvitationResponse"][];
+            nextCursor: string | null;
         };
         CursorPageMemberResponse: {
-            items?: components["schemas"]["MemberResponse"][];
-            nextCursor?: string;
+            items: components["schemas"]["MemberResponse"][];
+            nextCursor: string | null;
         };
         CursorPageMyOrganizationResponse: {
-            items?: components["schemas"]["MyOrganizationResponse"][];
-            nextCursor?: string;
+            items: components["schemas"]["MyOrganizationResponse"][];
+            nextCursor: string | null;
         };
         EditMessageRequest: {
             text: string;
@@ -583,52 +599,52 @@ export interface components {
         };
         GroupMemberResponse: {
             /** Format: date-time */
-            joinedAt?: string;
-            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
-            nickname?: string | null;
+            joinedAt: string;
+            /** @description The nickname in this workspace, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
+            nickname: string | null;
             /** @enum {string} */
-            role?: "CREATOR" | "MEMBER";
+            role: "CREATOR" | "MEMBER";
             /** @enum {string} */
-            status?: "ACTIVE" | "REMOVED";
+            status: "ACTIVE" | "REMOVED";
             /** Format: uuid */
-            userId?: string;
-            username?: string | null;
+            userId: string;
+            username: string | null;
         };
         InvitationPreviewResponse: {
             /** Format: date-time */
-            expiresAt?: string;
-            inviterName?: string;
-            organizationName?: string;
+            expiresAt: string;
+            inviterName: string;
+            organizationName: string;
         };
         InvitationResponse: {
             /** Format: date-time */
-            acceptedAt?: string | null;
+            acceptedAt: string | null;
             /** Format: uuid */
-            acceptedBy?: string | null;
+            acceptedBy: string | null;
             /** Format: date-time */
-            createdAt?: string;
-            email?: string;
+            createdAt: string;
+            email: string;
             /** Format: date-time */
-            expiresAt?: string;
+            expiresAt: string;
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: uuid */
-            invitedBy?: string;
+            invitedBy: string;
             /** Format: date-time */
-            lastSentAt?: string;
+            lastSentAt: string;
             /** @enum {string} */
-            role?: "MEMBER" | "ADMIN";
+            role: "MEMBER" | "ADMIN";
             /** @enum {string} */
-            status?: "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";
+            status: "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";
         };
         InvitationResultItem: {
-            email?: string;
+            email: string;
             /** Format: date-time */
-            expiresAt?: string | null;
+            expiresAt: string | null;
             /** Format: uuid */
-            invitationId?: string | null;
+            invitationId: string | null;
             /** @enum {string} */
-            result?: "INVITED" | "ALREADY_MEMBER" | "ALREADY_INVITED";
+            result: "INVITED" | "ALREADY_MEMBER" | "ALREADY_INVITED";
         };
         InviteRequest: {
             emails: string[];
@@ -636,31 +652,31 @@ export interface components {
             role: "MEMBER" | "ADMIN";
         };
         InviteResponse: {
-            items?: components["schemas"]["InvitationResultItem"][];
+            items: components["schemas"]["InvitationResultItem"][];
             /** @enum {string} */
-            role?: "MEMBER" | "ADMIN";
+            role: "MEMBER" | "ADMIN";
         };
         MeResponse: {
-            displayName?: string;
-            email?: string;
-            fullName?: string;
+            displayName: string;
+            email: string;
+            fullName: string;
             /** @description A BCP 47 language tag stored for later use. Phase 1 apps and backend text are English for every value. */
-            locale?: string;
-            memberships?: components["schemas"]["MyMembershipResponse"][];
-            timeZone?: string;
+            locale: string;
+            memberships: components["schemas"]["MyMembershipResponse"][];
+            timeZone: string;
             /** Format: uuid */
-            userId?: string;
+            userId: string;
         };
         MemberDetailsResponse: {
-            email?: string;
+            email: string;
             /** Format: date-time */
-            endedAt?: string | null;
+            endedAt: string | null;
             /** Format: date-time */
-            joinedAt?: string;
+            joinedAt: string;
             /** @enum {string} */
-            role?: "OWNER" | "ADMIN" | "MEMBER";
+            role: "OWNER" | "ADMIN" | "MEMBER";
             /** @enum {string} */
-            status?: "ACTIVE" | "LEFT" | "REMOVED";
+            status: "ACTIVE" | "LEFT" | "REMOVED";
         };
         MemberHighlightsResponse: {
             email?: components["schemas"]["TextPartResponse"][];
@@ -672,149 +688,165 @@ export interface components {
         MemberHitResponse: {
             /** @description Only for Owners and Admins (ORG-07). */
             email?: string;
-            highlights?: components["schemas"]["MemberHighlightsResponse"];
-            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
-            nickname?: string | null;
+            highlights: components["schemas"]["MemberHighlightsResponse"];
+            /** @description The nickname in this workspace, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
+            nickname: string | null;
             /** Format: uuid */
-            userId?: string;
-            username?: string;
+            userId: string;
+            username: string;
         };
         MemberNamesResponse: {
-            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
-            nickname?: string | null;
+            /** @description The nickname in this workspace, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
+            nickname: string | null;
             /** Format: uuid */
-            userId?: string;
-            username?: string;
+            userId: string;
+            username: string;
         };
         /** @description Show the nickname, or @username when the nickname is null or has fewer than 2 visible characters. Isolate each name. Never use profile names here. */
         MemberResponse: {
             details?: components["schemas"]["MemberDetailsResponse"];
-            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
-            nickname?: string | null;
+            /** @description The nickname in this workspace, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
+            nickname: string | null;
             /** Format: uuid */
-            userId?: string;
-            username?: string;
+            userId: string;
+            username: string;
         };
         MemberSearchResponse: {
-            items?: components["schemas"]["MemberHitResponse"][];
-            nextCursor?: string;
+            items: components["schemas"]["MemberHitResponse"][];
+            nextCursor: string | null;
         };
         MessageHitResponse: {
             /** Format: uuid */
-            conversationId?: string;
+            conversationId: string;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            editedAt?: string | null;
+            editedAt: string | null;
             /** Format: uuid */
-            messageId?: string;
+            messageId: string;
             /** Format: uuid */
-            senderId?: string;
+            senderId: string;
             /** Format: int64 */
-            seq?: number;
+            seq: number;
             /** @description About 120 characters of the message. Parts with match=true hold the search words. */
-            snippet?: components["schemas"]["TextPartResponse"][];
+            snippet: components["schemas"]["TextPartResponse"][];
         };
         MessagePageResponse: {
-            hasMore?: boolean;
-            items?: components["schemas"]["MessageResponse"][];
-            people?: components["schemas"]["PersonResponse"][];
+            hasMore: boolean;
+            items: components["schemas"]["MessageResponse"][];
+            people: components["schemas"]["PersonResponse"][];
         };
         MessagePreviewResponse: {
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            deletedAt?: string | null;
+            deletedAt: string | null;
             /** Format: date-time */
-            editedAt?: string | null;
+            editedAt: string | null;
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** @enum {string} */
-            kind?: "USER" | "SYSTEM";
+            kind: "USER" | "SYSTEM";
             /** Format: uuid */
-            senderId?: string | null;
+            senderId: string | null;
             /** Format: int64 */
-            seq?: number;
-            system?: components["schemas"]["SystemEventResponse"] | null;
+            seq: number;
+            system: components["schemas"]["SystemEventResponse"] | null;
             /** @description Null for a deleted message. */
-            text?: string | null;
-            textTruncated?: boolean;
+            text: string | null;
+            textTruncated: boolean;
             /** Format: int32 */
-            version?: number;
+            version: number;
         };
         MessageResponse: {
             /** Format: uuid */
-            clientMessageId?: string | null;
+            clientMessageId: string | null;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            deletedAt?: string | null;
+            deletedAt: string | null;
             /** Format: date-time */
-            editedAt?: string | null;
+            editedAt: string | null;
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** @enum {string} */
-            kind?: "USER" | "SYSTEM";
+            kind: "USER" | "SYSTEM";
             /** Format: uuid */
-            senderId?: string | null;
+            senderId: string | null;
             /** Format: int64 */
-            seq?: number;
-            system?: components["schemas"]["SystemEventResponse"] | null;
-            text?: string | null;
+            seq: number;
+            system: components["schemas"]["SystemEventResponse"] | null;
+            text: string | null;
             /** Format: int32 */
-            version?: number;
+            version: number;
         };
         MessageSearchResponse: {
-            items?: components["schemas"]["MessageHitResponse"][];
-            nextCursor?: string;
-            people?: components["schemas"]["SearchPersonResponse"][];
+            items: components["schemas"]["MessageHitResponse"][];
+            nextCursor: string | null;
+            people: components["schemas"]["SearchPersonResponse"][];
         };
         MyMembershipResponse: {
-            name?: string;
-            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
-            nickname?: string | null;
+            name: string;
+            /** @description The nickname in this workspace, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
+            nickname: string | null;
             /** Format: uuid */
-            orgId?: string;
+            orgId: string;
             /** @enum {string} */
-            role?: "OWNER" | "ADMIN" | "MEMBER";
-            slug?: string;
-            username?: string;
+            role: "OWNER" | "ADMIN" | "MEMBER";
+            slug: string;
+            username: string;
         };
         MyOrganizationResponse: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: date-time */
-            joinedAt?: string;
-            name?: string;
+            joinedAt: string;
+            name: string;
             /** @enum {string} */
-            role?: "OWNER" | "ADMIN" | "MEMBER";
-            slug?: string;
+            role: "OWNER" | "ADMIN" | "MEMBER";
+            slug: string;
+        };
+        MyWorkspaceResponse: {
+            displayName: string | null;
+            fullName: string;
+            name: string;
+            /** Format: uuid */
+            orgId: string;
+            organizationName: string;
+            /** @enum {string} */
+            organizationRole: "OWNER" | "ADMIN" | "MEMBER";
+            /** @enum {string} */
+            role: "OWNER" | "ADMIN" | "MEMBER";
+            slug: string;
+            username: string;
+            /** Format: uuid */
+            workspaceId: string;
         };
         OrganizationResponse: {
             /** Format: date-time */
-            createdAt?: string;
-            description?: string | null;
+            createdAt: string;
+            description: string | null;
             /** Format: uuid */
-            id?: string;
-            name?: string;
-            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
-            nickname?: string | null;
+            id: string;
+            name: string;
+            /** @description The nickname in this workspace, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
+            nickname: string | null;
             /** @enum {string} */
-            role?: "OWNER" | "ADMIN" | "MEMBER";
-            slug?: string;
-            username?: string;
+            role: "OWNER" | "ADMIN" | "MEMBER";
+            slug: string;
+            username: string;
         };
         PersonResponse: {
-            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
-            nickname?: string | null;
+            /** @description The nickname in this workspace, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
+            nickname: string | null;
             /**
              * @description Clients must accept new values.
              * @enum {string}
              */
-            status?: "ACTIVE" | "REMOVED";
+            status: "ACTIVE" | "REMOVED";
             /** Format: uuid */
-            userId?: string;
-            username?: string | null;
+            userId: string;
+            username: string | null;
         };
         Problem: {
             /** @description Stable error code. Apps use it to translate the error. */
@@ -842,12 +874,12 @@ export interface components {
             name: string;
         };
         SearchPersonResponse: {
-            /** @description The nickname in this organization, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
-            nickname?: string | null;
-            status?: string;
+            /** @description The nickname in this workspace, or null. Show the nickname in its own bidirectional isolate. Show @username instead when the nickname is null or has fewer than 2 visible characters. Count a code point as visible unless it is White_Space, Default_Ignorable_Code_Point, Cc, Cf, Cs, M or U+2800. Apps refuse nicknames with fewer than 2 visible characters before sending. The server accepts otherwise valid nicknames and preserves invisible marks. */
+            nickname: string | null;
+            status: string;
             /** Format: uuid */
-            userId?: string;
-            username?: string;
+            userId: string;
+            username: string | null;
         };
         SendMessageRequest: {
             /** Format: uuid */
@@ -856,16 +888,16 @@ export interface components {
         };
         SystemEventResponse: {
             /** Format: uuid */
-            actorId?: string | null;
+            actorId: string | null;
             /** @description The new name. Only for groupRenamed. */
-            name?: string | null;
-            /** @description groupCreated, membersAdded, memberRemoved, memberLeft, memberLeftOrganization, creatorChanged or groupRenamed. Clients must accept new values. */
-            type?: string;
-            userIds?: string[];
+            name: string | null;
+            /** @description groupCreated, membersAdded, memberRemoved, memberLeft, memberLeftWorkspace, creatorChanged or groupRenamed. Clients must accept new values. */
+            type: string;
+            userIds: string[];
         };
         TextPartResponse: {
-            match?: boolean;
-            text?: string;
+            match: boolean;
+            text: string;
         };
         /** @description Missing and null fields stay unchanged. Change your email in Keycloak. */
         UpdateMeRequest: {
@@ -888,7 +920,7 @@ export interface components {
             username?: string | null;
         };
         ValidationProblem: {
-            errors?: components["schemas"]["FieldViolation"][];
+            errors: components["schemas"]["FieldViolation"][];
         } & components["schemas"]["Problem"];
     };
     responses: {
@@ -990,7 +1022,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    preview: {
+    previewInvitation: {
         parameters: {
             query?: never;
             header?: never;
@@ -1053,7 +1085,7 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    accept: {
+    acceptInvitation: {
         parameters: {
             query?: never;
             header?: never;
@@ -1120,7 +1152,7 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    get_2: {
+    getMe: {
         parameters: {
             query?: never;
             header?: never;
@@ -1145,7 +1177,7 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    update_1: {
+    updateMe: {
         parameters: {
             query?: never;
             header?: never;
@@ -1175,7 +1207,32 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    mine: {
+    listMyWorkspaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyWorkspaceResponse"][];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            403: components["responses"]["EMAIL_NOT_VERIFIED"];
+            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    listMyOrganizations: {
         parameters: {
             query?: {
                 /** @description Use nextCursor from the previous page. */
@@ -1204,7 +1261,7 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    create: {
+    createOrganization: {
         parameters: {
             query?: never;
             header: {
@@ -1267,7 +1324,7 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    get: {
+    getOrganization: {
         parameters: {
             query?: never;
             header?: never;
@@ -1296,7 +1353,7 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    update: {
+    updateOrganization: {
         parameters: {
             query?: never;
             header?: never;
@@ -1338,7 +1395,7 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    list_3: {
+    listAuditEntries: {
         parameters: {
             query?: {
                 /** @description Use nextCursor from the previous page. */
@@ -1371,659 +1428,7 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    list_2: {
-        parameters: {
-            query?: {
-                /** @description Use nextCursor from the previous page. */
-                cursor?: string | null;
-                limit?: number | null;
-                kind?: "DIRECT" | "GROUP";
-            };
-            header?: never;
-            path: {
-                orgId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPageConversationResponse"];
-                };
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
-            403: components["responses"]["NOT_A_MEMBER"];
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
-            500: components["responses"]["INTERNAL_ERROR"];
-        };
-    };
-    direct: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                orgId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateDirectRequest"];
-            };
-        };
-        responses: {
-            /** @description The existing DM. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConversationResponse"];
-                };
-            };
-            /** @description A new DM. Location points to it. */
-            201: {
-                headers: {
-                    Location?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConversationResponse"];
-                };
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
-            403: components["responses"]["NOT_A_MEMBER"];
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
-            413: components["responses"]["PAYLOAD_TOO_LARGE"];
-            /** @description NOT_ACTIVE_MEMBERS. Choose an active member for a new conversation. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            500: components["responses"]["INTERNAL_ERROR"];
-        };
-    };
-    create_1: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Use one UUID for each request. Send the same UUID when you retry. */
-                "Idempotency-Key": string;
-            };
-            path: {
-                orgId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateGroupRequest"];
-            };
-        };
-        responses: {
-            /** @description The new group. */
-            201: {
-                headers: {
-                    Location?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConversationResponse"];
-                };
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
-            403: components["responses"]["NOT_A_MEMBER"];
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            /** @description GROUP_FULL or IDEMPOTENCY_KEY_IN_USE. This can also mean PROFILE_EMAIL_CONFLICT. */
-            409: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            413: components["responses"]["PAYLOAD_TOO_LARGE"];
-            /** @description NOT_ACTIVE_MEMBERS with indexed memberIds errors or IDEMPOTENCY_KEY_REUSED. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Too many requests. Wait and try again. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After": number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            500: components["responses"]["INTERNAL_ERROR"];
-        };
-    };
-    get_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                orgId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConversationResponse"];
-                };
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
-            403: components["responses"]["NOT_A_MEMBER"];
-            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
-            500: components["responses"]["INTERNAL_ERROR"];
-        };
-    };
-    rename: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                orgId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RenameGroupRequest"];
-            };
-        };
-        responses: {
-            /** @description Success. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConversationResponse"];
-                };
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            /** @description NOT_A_MEMBER, FORBIDDEN or NOT_GROUP_CREATOR. This can also mean EMAIL_NOT_VERIFIED. */
-            403: components["responses"]["NOT_A_MEMBER"];
-            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            /** @description NOT_A_GROUP This can also mean PROFILE_EMAIL_CONFLICT. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            413: components["responses"]["PAYLOAD_TOO_LARGE"];
-            500: components["responses"]["INTERNAL_ERROR"];
-        };
-    };
-    leave_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                orgId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
-            403: components["responses"]["NOT_A_MEMBER"];
-            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            /** @description NOT_A_GROUP This can also mean PROFILE_EMAIL_CONFLICT. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            500: components["responses"]["INTERNAL_ERROR"];
-        };
-    };
-    members: {
-        parameters: {
-            query?: {
-                /** @description Use nextCursor from the previous page. */
-                cursor?: string | null;
-                limit?: number | null;
-            };
-            header?: never;
-            path: {
-                orgId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPageGroupMemberResponse"];
-                };
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
-            403: components["responses"]["NOT_A_MEMBER"];
-            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            /** @description NOT_A_GROUP This can also mean PROFILE_EMAIL_CONFLICT. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            500: components["responses"]["INTERNAL_ERROR"];
-        };
-    };
-    add: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Use one UUID for each request. Send the same UUID when you retry. */
-                "Idempotency-Key": string;
-            };
-            path: {
-                orgId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AddMembersRequest"];
-            };
-        };
-        responses: {
-            /** @description Success. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AddMembersResponse"];
-                };
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            /** @description NOT_A_MEMBER, FORBIDDEN or REMOVED_BY_CREATOR with indexed userIds errors. This can also mean EMAIL_NOT_VERIFIED. */
-            403: components["responses"]["NOT_A_MEMBER"];
-            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            /** @description NOT_A_GROUP, GROUP_FULL or IDEMPOTENCY_KEY_IN_USE. This can also mean PROFILE_EMAIL_CONFLICT. */
-            409: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            413: components["responses"]["PAYLOAD_TOO_LARGE"];
-            /** @description NOT_ACTIVE_MEMBERS with indexed userIds errors or IDEMPOTENCY_KEY_REUSED. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description RATE_LIMITED */
-            429: {
-                headers: {
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            500: components["responses"]["INTERNAL_ERROR"];
-        };
-    };
-    remove_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                orgId: string;
-                id: string;
-                userId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            /** @description NOT_A_MEMBER, FORBIDDEN or NOT_GROUP_CREATOR. This can also mean EMAIL_NOT_VERIFIED. */
-            403: components["responses"]["NOT_A_MEMBER"];
-            /** @description ORGANIZATION_NOT_FOUND, CONVERSATION_NOT_FOUND or NOT_A_GROUP_MEMBER. */
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            /** @description NOT_A_GROUP or CANNOT_REMOVE_SELF This can also mean PROFILE_EMAIL_CONFLICT. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            500: components["responses"]["INTERNAL_ERROR"];
-        };
-    };
-    history: {
-        parameters: {
-            query?: {
-                /** @description Return messages with a lower sequence number. */
-                beforeSeq?: number | null;
-                /** @description Return messages with a higher sequence number, oldest first. */
-                afterSeq?: number | null;
-                limit?: number | null;
-            };
-            header?: never;
-            path: {
-                orgId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MessagePageResponse"];
-                };
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
-            403: components["responses"]["NOT_A_MEMBER"];
-            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
-            500: components["responses"]["INTERNAL_ERROR"];
-        };
-    };
-    send: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                orgId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SendMessageRequest"];
-            };
-        };
-        responses: {
-            /** @description The stored message. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MessageResponse"];
-                };
-            };
-            /** @description The new message. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MessageResponse"];
-                };
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
-            403: components["responses"]["NOT_A_MEMBER"];
-            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            /** @description PARTICIPANT_NOT_ACTIVE. The other person has left the organization. This can also mean PROFILE_EMAIL_CONFLICT. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            413: components["responses"]["PAYLOAD_TOO_LARGE"];
-            /** @description Too many requests. Wait and try again. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After": number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            500: components["responses"]["INTERNAL_ERROR"];
-        };
-    };
-    delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                orgId: string;
-                id: string;
-                messageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MessageResponse"];
-                };
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            /** @description NOT_A_MEMBER or FORBIDDEN. You can only change your own messages. This can also mean EMAIL_NOT_VERIFIED. */
-            403: components["responses"]["NOT_A_MEMBER"];
-            /** @description ORGANIZATION_NOT_FOUND, CONVERSATION_NOT_FOUND or MESSAGE_NOT_FOUND. */
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
-            /** @description Too many requests. Wait and try again. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After": number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            500: components["responses"]["INTERNAL_ERROR"];
-        };
-    };
-    edit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                orgId: string;
-                id: string;
-                messageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EditMessageRequest"];
-            };
-        };
-        responses: {
-            /** @description The current message. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MessageResponse"];
-                };
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            /** @description NOT_A_MEMBER or FORBIDDEN. You can only change your own messages. This can also mean EMAIL_NOT_VERIFIED. */
-            403: components["responses"]["NOT_A_MEMBER"];
-            /** @description ORGANIZATION_NOT_FOUND, CONVERSATION_NOT_FOUND or MESSAGE_NOT_FOUND. */
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            /** @description MESSAGE_DELETED. This message was deleted. This can also mean PROFILE_EMAIL_CONFLICT. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            413: components["responses"]["PAYLOAD_TOO_LARGE"];
-            /** @description Too many requests. Wait and try again. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After": number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            500: components["responses"]["INTERNAL_ERROR"];
-        };
-    };
-    read: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                orgId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReadRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConversationResponse"];
-                };
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
-            403: components["responses"]["NOT_A_MEMBER"];
-            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
-            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
-            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
-            413: components["responses"]["PAYLOAD_TOO_LARGE"];
-            500: components["responses"]["INTERNAL_ERROR"];
-        };
-    };
-    list: {
+    listInvitations: {
         parameters: {
             query?: {
                 /** @description Use nextCursor from the previous page. */
@@ -2057,7 +1462,7 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    invite: {
+    inviteMembers: {
         parameters: {
             query?: never;
             header: {
@@ -2122,7 +1527,7 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    revoke: {
+    revokeInvitation: {
         parameters: {
             query?: never;
             header?: never;
@@ -2166,7 +1571,7 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    resend: {
+    resendInvitation: {
         parameters: {
             query?: never;
             header: {
@@ -2235,12 +1640,711 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    leave: {
+    issueRealtimeTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RealtimeTicket"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            403: components["responses"]["EMAIL_NOT_VERIFIED"];
+            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
+            /** @description Too many requests. Wait and try again. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["INTERNAL_ERROR"];
+            /** @description Real-time updates are not available right now. Try again later. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listConversations: {
+        parameters: {
+            query?: {
+                /** @description Use nextCursor from the previous page. */
+                cursor?: string | null;
+                limit?: number | null;
+                kind?: "DIRECT" | "GROUP";
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageConversationResponse"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    openDirectConversation: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                orgId: string;
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDirectRequest"];
+            };
+        };
+        responses: {
+            /** @description The existing DM. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            /** @description A new DM. Location points to it. */
+            201: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
+            413: components["responses"]["PAYLOAD_TOO_LARGE"];
+            /** @description NOT_ACTIVE_MEMBERS. Choose an active member for a new conversation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    createGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Use one UUID for each request. Send the same UUID when you retry. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGroupRequest"];
+            };
+        };
+        responses: {
+            /** @description The new group. */
+            201: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            /** @description GROUP_FULL or IDEMPOTENCY_KEY_IN_USE. This can also mean PROFILE_EMAIL_CONFLICT. */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["PAYLOAD_TOO_LARGE"];
+            /** @description NOT_ACTIVE_MEMBERS with indexed memberIds errors or IDEMPOTENCY_KEY_REUSED. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests. Wait and try again. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    getConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    renameGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameGroupRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER, FORBIDDEN or NOT_GROUP_CREATOR. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            /** @description NOT_A_GROUP This can also mean PROFILE_EMAIL_CONFLICT. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["PAYLOAD_TOO_LARGE"];
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    leaveGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            /** @description NOT_A_GROUP This can also mean PROFILE_EMAIL_CONFLICT. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    listGroupMembers: {
+        parameters: {
+            query?: {
+                /** @description Use nextCursor from the previous page. */
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageGroupMemberResponse"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            /** @description NOT_A_GROUP This can also mean PROFILE_EMAIL_CONFLICT. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    addGroupMembers: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Use one UUID for each request. Send the same UUID when you retry. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                workspaceId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddMembersRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddMembersResponse"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER, FORBIDDEN or REMOVED_BY_CREATOR with indexed userIds errors. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            /** @description NOT_A_GROUP, GROUP_FULL or IDEMPOTENCY_KEY_IN_USE. This can also mean PROFILE_EMAIL_CONFLICT. */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["PAYLOAD_TOO_LARGE"];
+            /** @description NOT_ACTIVE_MEMBERS with indexed userIds errors or IDEMPOTENCY_KEY_REUSED. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    removeGroupMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                id: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER, FORBIDDEN or NOT_GROUP_CREATOR. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            /** @description ORGANIZATION_NOT_FOUND, CONVERSATION_NOT_FOUND or NOT_A_GROUP_MEMBER. */
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            /** @description NOT_A_GROUP or CANNOT_REMOVE_SELF This can also mean PROFILE_EMAIL_CONFLICT. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    listMessages: {
+        parameters: {
+            query?: {
+                /** @description Return messages with a lower sequence number. */
+                beforeSeq?: number | null;
+                /** @description Return messages with a higher sequence number, oldest first. */
+                afterSeq?: number | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePageResponse"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    sendMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description The stored message. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description The new message. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            /** @description PARTICIPANT_NOT_ACTIVE. The other person has left the workspace. This can also mean PROFILE_EMAIL_CONFLICT. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["PAYLOAD_TOO_LARGE"];
+            /** @description Too many requests. Wait and try again. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    deleteMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                id: string;
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER or FORBIDDEN. You can only change your own messages. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            /** @description ORGANIZATION_NOT_FOUND, CONVERSATION_NOT_FOUND or MESSAGE_NOT_FOUND. */
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
+            /** @description Too many requests. Wait and try again. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    editMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                id: string;
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description The current message. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER or FORBIDDEN. You can only change your own messages. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            /** @description ORGANIZATION_NOT_FOUND, CONVERSATION_NOT_FOUND or MESSAGE_NOT_FOUND. */
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            /** @description MESSAGE_DELETED. This message was deleted. This can also mean PROFILE_EMAIL_CONFLICT. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["PAYLOAD_TOO_LARGE"];
+            /** @description Too many requests. Wait and try again. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    markConversationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            400: components["responses"]["VALIDATION_FAILED"];
+            401: components["responses"]["UNAUTHENTICATED"];
+            /** @description NOT_A_MEMBER. This can also mean EMAIL_NOT_VERIFIED. */
+            403: components["responses"]["NOT_A_MEMBER"];
+            /** @description ORGANIZATION_NOT_FOUND or CONVERSATION_NOT_FOUND. */
+            404: components["responses"]["ORGANIZATION_NOT_FOUND"];
+            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
+            413: components["responses"]["PAYLOAD_TOO_LARGE"];
+            500: components["responses"]["INTERNAL_ERROR"];
+        };
+    };
+    leaveWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
             };
             cookie?: never;
         };
@@ -2270,7 +2374,7 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    list_1: {
+    listWorkspaceMembers: {
         parameters: {
             query?: {
                 /** @description Use nextCursor from the previous page. */
@@ -2280,7 +2384,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                orgId: string;
+                workspaceId: string;
             };
             cookie?: never;
         };
@@ -2316,7 +2420,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                orgId: string;
+                workspaceId: string;
             };
             cookie?: never;
         };
@@ -2326,7 +2430,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Your names in this organization. */
+            /** @description Your names in this workspace. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2373,12 +2477,12 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    remove: {
+    removeWorkspaceMember: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                orgId: string;
+                workspaceId: string;
                 userId: string;
             };
             cookie?: never;
@@ -2417,12 +2521,12 @@ export interface operations {
             500: components["responses"]["INTERNAL_ERROR"];
         };
     };
-    changeRole: {
+    changeMemberRole: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                orgId: string;
+                workspaceId: string;
                 userId: string;
             };
             cookie?: never;
@@ -2479,7 +2583,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                orgId: string;
+                workspaceId: string;
             };
             cookie?: never;
         };
@@ -2545,7 +2649,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                orgId: string;
+                workspaceId: string;
             };
             cookie?: never;
         };
@@ -2580,53 +2684,6 @@ export interface operations {
             /** @description SEARCH_UNAVAILABLE. Try again after Retry-After seconds. */
             503: {
                 headers: {
-                    "Retry-After": number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    issue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RealtimeTicket"];
-                };
-            };
-            400: components["responses"]["VALIDATION_FAILED"];
-            401: components["responses"]["UNAUTHENTICATED"];
-            403: components["responses"]["EMAIL_NOT_VERIFIED"];
-            409: components["responses"]["PROFILE_EMAIL_CONFLICT"];
-            /** @description Too many requests. Wait and try again. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After": number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            500: components["responses"]["INTERNAL_ERROR"];
-            /** @description Real-time updates are not available right now. Try again later. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
                     "Retry-After": number;
                     [name: string]: unknown;
                 };

@@ -11,12 +11,12 @@ const store: KeyValueStore = {
     map.delete(k);
   },
 };
-const draft = { orgId: '1', conversationId: '2', text: 'draft' };
+const draft = { workspaceId: '1', conversationId: '2', text: 'draft' };
 beforeEach(() => {
-  saveReauth(store, { now: 0, userId: 'a', returnTo: '/o/1', draft });
+  saveReauth(store, { now: 0, userId: 'a', returnTo: '/w/1', draft });
 });
 it('ID-03: restores the same user once within ten minutes', () => {
-  expect(takeReauth(store, 1, 'a')).toEqual({ draft, returnTo: '/o/1' });
+  expect(takeReauth(store, 1, 'a')).toEqual({ draft, returnTo: '/w/1' });
   expect(takeReauth(store, 2, 'a')).toBeNull();
 });
 it('ID-03: deletes the record for another user', () => {

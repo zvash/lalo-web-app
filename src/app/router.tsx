@@ -15,10 +15,11 @@ import { RootLayout } from './routes/RootLayout';
  *   /callback                       OIDC redirect (F1)
  *   /signed-out                     after sign-out or session end (F1)
  *   /invite                         invitation preview and accept (F3); fragment = token
- *   /o/:orgId                       organization home (F2)
- *   /o/:orgId/c/:conversationId     conversation; ?seq=<n> opens near a message (F4, F8)
- *   /o/:orgId/members | invitations | settings | audit-log   (F2, F3, F9)
- *   /o/:orgId/search?q=             message search (F8)
+ *   /w/:workspaceId                 workspace home (F2)
+ *   /w/:workspaceId/c/:conversationId     conversation; ?seq=<n> opens near a message (F4, F8)
+ *   /w/:workspaceId/members
+ *   /o/:orgId/invitations | settings   (F2, F3, F9)
+ *   /w/:workspaceId/search?q=             message search (F8)
  *   /settings/profile               own profile (F2)
  */
 export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof callbackLoader>[0]) {
@@ -56,23 +57,19 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
           lazy: async () => ({ Component: (await import('./routes/ProfilePage')).ProfilePage }),
         },
         {
-          path: 'orgs',
+          path: 'workspaces',
           lazy: async () => ({ Component: (await import('./routes/OrgsPage')).OrgsPage }),
         },
         {
-          path: 'o/:orgId',
-          lazy: async () => ({ Component: (await import('./routes/OrgLayout')).OrgLayout }),
+          path: 'w/:workspaceId',
+          lazy: async () => ({
+            Component: (await import('./routes/WorkspaceLayout')).WorkspaceLayout,
+          }),
           children: [
             {
               index: true,
               id: ORG_HOME_ROUTE_ID,
               lazy: async () => ({ Component: (await import('./routes/OrgHomePage')).OrgHomePage }),
-            },
-            {
-              path: 'invitations',
-              lazy: async () => ({
-                Component: (await import('./routes/InvitationsPage')).InvitationsPage,
-              }),
             },
             {
               path: 'c/:conversationId',
@@ -88,7 +85,20 @@ export function createAppRouter(config: RuntimeConfig, deps: Parameters<typeof c
               path: 'search',
               lazy: async () => ({ Component: (await import('./routes/SearchPage')).SearchPage }),
             },
-
+          ],
+        },
+        {
+          path: 'o/:orgId',
+          lazy: async () => ({
+            Component: (await import('./routes/WorkspaceLayout')).WorkspaceLayout,
+          }),
+          children: [
+            {
+              path: 'invitations',
+              lazy: async () => ({
+                Component: (await import('./routes/InvitationsPage')).InvitationsPage,
+              }),
+            },
             {
               path: 'settings',
               lazy: async () => ({

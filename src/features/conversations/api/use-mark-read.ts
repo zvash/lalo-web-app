@@ -11,19 +11,24 @@ import { useMarkReadMutation } from './mutations';
 const selectLastReadSeq = (c: Conversation) => c.lastReadSeq;
 
 /** CHT-11 / TRD 7.7: mark read when the person can see the newest message; one request per burst (E10). */
-export function useMarkRead(orgId: string, conversationId: string, readableSeq: Seq | null): void {
+export function useMarkRead(
+  workspaceId: string,
+  conversationId: string,
+  readableSeq: Seq | null,
+): void {
   const api = useApiClient();
   const attentive = usePageAttention();
   const selectRead = useCallback(
     (s: ConversationListState) => s.items.find((c) => c.id === conversationId)?.lastReadSeq ?? 0,
     [conversationId],
   );
-  const fromList = useQuery({ ...conversationsQuery(api, orgId), select: selectRead }).data ?? 0;
+  const fromList =
+    useQuery({ ...conversationsQuery(api, workspaceId), select: selectRead }).data ?? 0;
   const fromDetail =
-    useQuery({ ...conversationQuery(api, orgId, conversationId), select: selectLastReadSeq })
+    useQuery({ ...conversationQuery(api, workspaceId, conversationId), select: selectLastReadSeq })
       .data ?? 0;
   const target = seqToMark({ attentive, readableSeq, knownReadSeq: maxSeq(fromList, fromDetail) });
-  const { mutate } = useMarkReadMutation(orgId, conversationId);
+  const { mutate } = useMarkReadMutation(workspaceId, conversationId);
   useEffect(() => {
     if (target === null) return;
     const timer = setTimeout(() => {

@@ -22,13 +22,13 @@ export interface MemberSearch {
  * when the text changes again. While the person refines the same text, the old rows stay on screen until the new
  * answer is here (K4); for another text they would be wrong, so then the list starts empty.
  */
-export function useMemberSearch(orgId: string, text: string): MemberSearch {
+export function useMemberSearch(workspaceId: string, text: string): MemberSearch {
   const api = useApiClient();
   const typed = memberSearchText(text);
   const settled = useDebouncedValue(typed, SEARCH_DELAY_MS);
   const q = typed === null ? null : settled; // an emptied box stops at once, without the delay
   const search = useQuery({
-    ...memberSearchQuery(api, orgId, q ?? ''),
+    ...memberSearchQuery(api, workspaceId, q ?? ''),
     enabled: q !== null,
     placeholderData: (previous, previousQuery) =>
       previousQuery !== undefined && refinesSearch(previousQuery.queryKey[4], q ?? '')

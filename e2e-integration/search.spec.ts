@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '../e2e/support/fixtures';
-import { orgIdBySlug, profileOf, tokenFor } from './support/backend';
+import { workspaceIdBySlug, profileOf, tokenFor } from './support/backend';
 import { signInOnKeycloak } from './support/keycloak';
 
 const API = 'http://127.0.0.1:8080';
@@ -15,16 +15,16 @@ test('SRC-02 (integration): flow F6 finds a new message within seconds and opens
   t,
   expectNoA11yViolations,
 }) => {
-  const orgId = await orgIdBySlug(request, 'ines@acme.test', 'acme-design');
+  const workspaceId = await workspaceIdBySlug(request, 'ines@acme.test', 'acme-design');
   const ines = { Authorization: `Bearer ${await tokenFor(request, 'ines@acme.test')}` };
-  const probe = await request.get(`${API}/v1/orgs/${orgId}/search/messages?q=plan`, {
+  const probe = await request.get(`${API}/v1/workspaces/${workspaceId}/search/messages?q=plan`, {
     headers: ines,
   });
   test.skip(probe.status() === 404, 'The backend has no search endpoints yet (milestone 17).');
   expect(probe.status()).toBe(200);
 
   const { userId } = await profileOf(request, 'mehmet@acme.test');
-  const opened = await request.post(`${API}/v1/orgs/${orgId}/conversations/direct`, {
+  const opened = await request.post(`${API}/v1/workspaces/${workspaceId}/conversations/direct`, {
     headers: ines,
     data: { userId },
   });
@@ -33,7 +33,7 @@ test('SRC-02 (integration): flow F6 finds a new message within seconds and opens
     throw new Error('No conversation.');
   const phrase = `release plan ${randomUUID().slice(0, 8)}`;
   const sent = await request.post(
-    `${API}/v1/orgs/${orgId}/conversations/${String(conversation.id)}/messages`,
+    `${API}/v1/workspaces/${workspaceId}/conversations/${String(conversation.id)}/messages`,
     { headers: ines, data: { clientMessageId: randomUUID(), text: `Here is the ${phrase}.` } },
   );
   expect(sent.status()).toBe(201);

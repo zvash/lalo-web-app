@@ -7,7 +7,7 @@ import { ConfirmDialog } from '@/shared/ui';
 import { useRemoveMemberMutation } from '../api/mutations';
 import { useLabelString, usePerson } from './use-person';
 interface Props {
-  orgId: string;
+  workspaceId: string;
   orgName: string;
   userId: string;
   open: boolean;
@@ -15,7 +15,7 @@ interface Props {
   fallbackFocus: RefObject<HTMLElement | null>;
 }
 export function RemoveMemberDialog({
-  orgId,
+  workspaceId,
   orgName,
   userId,
   open,
@@ -23,8 +23,8 @@ export function RemoveMemberDialog({
   fallbackFocus,
 }: Props) {
   const { t } = useTranslation();
-  const remove = useRemoveMemberMutation(orgId);
-  const name = useLabelString(usePerson(orgId, userId));
+  const remove = useRemoveMemberMutation(workspaceId);
+  const name = useLabelString(usePerson(workspaceId, userId));
   const error =
     remove.isError && !(isApiError(remove.error) && remove.error.is(ErrorCodes.MEMBER_NOT_FOUND))
       ? t(errorKey(remove.error))

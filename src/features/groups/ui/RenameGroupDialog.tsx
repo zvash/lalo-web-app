@@ -9,14 +9,14 @@ import { checkGroupName, normalizeGroupName } from '../model/group-rules';
 
 /** GRP-19: the creator changes the name. An unchanged name sends nothing (the server would answer 200 anyway). */
 export function RenameGroupDialog(props: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly conversationId: string;
   readonly currentName: string;
   readonly open: boolean;
   readonly onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const rename = useRenameGroupMutation(props.orgId, props.conversationId);
+  const rename = useRenameGroupMutation(props.workspaceId, props.conversationId);
   const close = () => {
     rename.reset();
     props.onClose();

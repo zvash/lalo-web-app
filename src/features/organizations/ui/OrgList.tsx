@@ -1,4 +1,5 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { workspacesQuery } from '@/features/workspaces';
+import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useApiClient } from '@/shared/api';
@@ -7,8 +8,10 @@ import { orgsQuery } from '../api/queries';
 
 export function OrgList() {
   const { t } = useTranslation();
+  const list = useQuery(workspacesQuery(useApiClient()));
   const orgs = useInfiniteQuery(orgsQuery(useApiClient()));
-  if (orgs.isPending) return <p aria-busy="true">{t('orgs.loading')}</p>;
+  if (list.isError) throw list.error;
+  if (orgs.isPending || list.isPending) return <p aria-busy="true">{t('orgs.loading')}</p>;
   if (orgs.isError) {
     return (
       <InlineError
@@ -19,7 +22,9 @@ export function OrgList() {
       />
     );
   }
-  const items = orgs.data.pages.flatMap((page) => page.items);
+  const items = orgs.data.pages.flatMap((page) =>
+    page.items.flatMap((org) => list.data.filter((row) => row.orgId === org.id)),
+  );
   if (items.length === 0) {
     return (
       <section
@@ -37,9 +42,9 @@ export function OrgList() {
     <div className="flex flex-col gap-3">
       <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
         {items.map((org) => (
-          <li key={org.id}>
+          <li key={org.workspaceId}>
             <Link
-              to={`/o/${org.id}`}
+              to={`/w/${org.workspaceId}`}
               className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
             >
               <span className="min-w-0">

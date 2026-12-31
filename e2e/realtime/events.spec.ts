@@ -31,7 +31,7 @@ test('FQA-08: the same event twice, and my own echo, show one row each', async (
   await signInLive(page, api, t);
   await openFromSidebar(page, AHMED_LINK);
   const m = api.conversations.receive(DM_AHMED, 'سلام از احمد');
-  const frame = messageCreated(ACME.id, DM_AHMED, m);
+  const frame = messageCreated(ACME.workspaceId, DM_AHMED, m);
   api.realtime.send(frame);
   api.realtime.send(again(frame));
   const timeline = page.getByTestId('timeline');
@@ -48,7 +48,7 @@ test('FQA-08: the same event twice, and my own echo, show one row each', async (
   await expect.poll(() => api.conversations.sends.length).toBe(1);
   const mine = api.conversations.messagesOf(DM_AHMED).at(-1);
   if (mine === undefined) throw new Error('send missing');
-  api.realtime.send(messageCreated(ACME.id, DM_AHMED, mine));
+  api.realtime.send(messageCreated(ACME.workspaceId, DM_AHMED, mine));
   await expect(timeline.locator(`li[data-key="${mine.id}"]`)).toBeVisible(); // the echo is in
   hold.release(); // now the HTTP answer: it removes the pending row and dedupes by id
   await expect(page.getByText(t('timeline.sending'))).toHaveCount(0);
@@ -65,9 +65,9 @@ test('FQA-08: message.updated before message.created ends with the newest versio
   await signInLive(page, api, t);
   await openFromSidebar(page, AHMED_LINK);
   const m = api.conversations.receive(DM_AHMED, 'first text');
-  const created = messageCreated(ACME.id, DM_AHMED, m); // built now: version 1, "first text"
+  const created = messageCreated(ACME.workspaceId, DM_AHMED, m); // built now: version 1, "first text"
   api.conversations.edit(DM_AHMED, m.seq, 'second text'); // the server is at version 2
-  api.realtime.send(messageUpdated(ACME.id, DM_AHMED, m)); // the edit arrives first
+  api.realtime.send(messageUpdated(ACME.workspaceId, DM_AHMED, m)); // the edit arrives first
   api.realtime.send(created); // then the late create
   const timeline = page.getByTestId('timeline');
   await expect(page.getByRole('navigation').getByRole('link', { name: AHMED_LINK })).toContainText(
@@ -95,8 +95,8 @@ test('CHT-09: a gap (121, then 124) triggers one gap-fill request and shows 122�
   const [first, , , fourth] = messages;
   if (first === undefined || fourth === undefined) throw new Error('fixture');
   const before = api.conversations.historyQueries.length;
-  api.realtime.send(messageCreated(ACME.id, DM_AHMED, first)); // 121
-  api.realtime.send(messageCreated(ACME.id, DM_AHMED, fourth)); // 124
+  api.realtime.send(messageCreated(ACME.workspaceId, DM_AHMED, first)); // 121
+  api.realtime.send(messageCreated(ACME.workspaceId, DM_AHMED, fourth)); // 124
   const rows = page.getByTestId('timeline').locator('li[data-seq]');
   await expect
     .poll(() => rows.evaluateAll((li) => li.slice(-4).map((x) => x.getAttribute('data-seq'))))
@@ -117,7 +117,7 @@ test('CHT-11: conversation.read from another device clears the badge; this tab s
     .locator(`a[href$="${DM_AHMED}"]`)
     .getByText(t('shell.unread_other', { count: 3 }));
   await expect(badge).toBeAttached();
-  api.realtime.send(conversationRead(ACME.id, DM_AHMED, 120));
+  api.realtime.send(conversationRead(ACME.workspaceId, DM_AHMED, 120));
   await expect(badge).toHaveCount(0);
   expect(api.conversations.reads).toEqual([]);
 });
@@ -133,8 +133,8 @@ test('ID-11: membership.removed leaves the organization with a notice and remove
   await enableTestHooks(context);
   await signInLive(page, api, t);
   api.removedFrom.add(ACME.id); // REST agrees from now on
-  api.realtime.send(membershipRemoved(ACME.id, 'removed'));
-  await expect(page).toHaveURL(/\/orgs$/);
+  api.realtime.send(membershipRemoved(ACME.workspaceId, 'removed'));
+  await expect(page).toHaveURL(/\/workspaces$/);
   await expect(page.getByRole('status').filter({ hasText: ACME.name })).toContainText(
     t('access.lost', { org: ACME.name }),
   );
@@ -160,7 +160,7 @@ test('CHT-01: conversation.created shows a new DM in the sidebar without a reloa
     messages: [],
     myReadSeq: 0,
   });
-  api.realtime.send(conversationCreated(ACME.id, id, [OLIVIA, ME_ID]));
+  api.realtime.send(conversationCreated(ACME.workspaceId, id, [OLIVIA, ME_ID]));
   await expect(page.getByRole('navigation').getByRole('link', { name: /Olivia/ })).toBeVisible();
 });
 
@@ -199,7 +199,7 @@ test('FQA-06: a pushed message is in the DOM within 100 ms of the frame', async 
   await signInLive(page, api, t);
   await openFromSidebar(page, AHMED_LINK);
   const m = api.conversations.receive(DM_AHMED, 'fast');
-  api.realtime.send(messageCreated(ACME.id, DM_AHMED, m));
+  api.realtime.send(messageCreated(ACME.workspaceId, DM_AHMED, m));
   await expect(page.getByTestId('timeline').getByText('fast', { exact: true })).toBeVisible();
   const elapsed = await page.evaluate((id) => {
     const marks: unknown = Reflect.get(window, '__fqa06');
@@ -219,7 +219,7 @@ test('Q9: the polite live region says who wrote a new message', async ({ page, c
   await signInLive(page, api, t);
   await openFromSidebar(page, AHMED_LINK);
   const m = api.conversations.receive(DM_AHMED, 'hello');
-  api.realtime.send(messageCreated(ACME.id, DM_AHMED, m));
+  api.realtime.send(messageCreated(ACME.workspaceId, DM_AHMED, m));
   const region = page.getByTestId('main').locator('[aria-live="polite"]'); // Lexical has its own one in <body>
   await expect(region).toHaveText(t('timeline.newMessageFrom', { name: 'احمد' }));
   await expect(region.locator('bdi:dir(rtl)')).toHaveCount(1);
@@ -272,9 +272,9 @@ test('FQA-08: a late create keeps the deleted label in the timeline and sidebar'
   await signInLive(page, api, t);
   await openFromSidebar(page, AHMED_LINK);
   const m = api.conversations.receive(DM_AHMED, 'removed before delivery');
-  const created = messageCreated(ACME.id, DM_AHMED, m);
+  const created = messageCreated(ACME.workspaceId, DM_AHMED, m);
   Object.assign(m, { version: 2, text: null, deletedAt: new Date().toISOString() });
-  api.realtime.send(messageDeleted(ACME.id, DM_AHMED, m));
+  api.realtime.send(messageDeleted(ACME.workspaceId, DM_AHMED, m));
   api.realtime.send(created);
   await expect(
     page.getByTestId('timeline').locator(`li[data-seq="${String(m.seq)}"]`),

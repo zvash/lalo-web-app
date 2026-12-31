@@ -1,3 +1,4 @@
+import type { MyWorkspace } from '@/shared/api';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   conversationOfKey,
@@ -6,16 +7,19 @@ import {
   queryKeys,
   recheckMessageSearches,
   type ApiClient,
-  type Me,
 } from '@/shared/api';
 import { reconcileTimeline } from '@/features/timeline';
 import type { SessionReady } from '../model/events';
-import { memberOrgIds, type RemovalReason } from './dispatch';
+import { memberWorkspaceIds, type RemovalReason } from './dispatch';
 
 export interface ReconcileDeps {
   readonly api: ApiClient;
   readonly client: QueryClient;
-  readonly leaveOrganization: (orgId: string, reason: RemovalReason) => void;
+  readonly leaveWorkspace: (
+    workspaceId: string,
+    reason: RemovalReason,
+    previous?: MyWorkspace,
+  ) => void;
 }
 
 /**
@@ -25,23 +29,36 @@ export interface ReconcileDeps {
 export function createReconciler(deps: ReconcileDeps) {
   const { api, client } = deps;
 
-  /** Step 2 (Q5): compare organizations; confirm a missing one over REST before leaving it. */
-  async function checkOrganizations(organizationIds: readonly string[]): Promise<void> {
-    const known = memberOrgIds(client.getQueryData<Me>(queryKeys.me()));
-    const listed = new Set(organizationIds);
-    const missing = known.filter((orgId) => !listed.has(orgId));
-    const added = organizationIds.some((orgId) => !known.includes(orgId));
+  /** Step 2 (Q5): compare workspaces; confirm a missing one over REST before leaving it. */
+  async function checkWorkspaces(workspaceIds: readonly string[]): Promise<void> {
+    // The refresh removes the mapping needed to clear the old organization's cache.
+    const previous = client.getQueryData<MyWorkspace[]>(queryKeys.workspaces());
+    const known = memberWorkspaceIds(previous);
+    const listed = new Set(workspaceIds);
+    const missing = known.filter((workspaceId) => !listed.has(workspaceId));
+    const added = workspaceIds.some((workspaceId) => !known.includes(workspaceId));
     if (missing.length === 0 && !added) return;
-    await client.refetchQueries({ queryKey: queryKeys.me(), exact: true }, { throwOnError: true });
+    await client.refetchQueries(
+      { queryKey: queryKeys.workspaces(), exact: true },
+      { throwOnError: true },
+    );
     void client.invalidateQueries({ queryKey: queryKeys.orgs() });
-    const fresh = new Set(memberOrgIds(client.getQueryData<Me>(queryKeys.me())));
-    for (const orgId of missing) if (!fresh.has(orgId)) deps.leaveOrganization(orgId, null);
+    const fresh = new Set(
+      memberWorkspaceIds(client.getQueryData<{ workspaceId: string }[]>(queryKeys.workspaces())),
+    );
+    for (const workspaceId of missing)
+      if (!fresh.has(workspaceId))
+        deps.leaveWorkspace(
+          workspaceId,
+          null,
+          previous?.find((row) => row.workspaceId === workspaceId),
+        );
   }
 
   return async function reconcile(ready: SessionReady | null, signal: AbortSignal): Promise<void> {
     // A profile failure cannot confirm removal. Still repair the other screens.
     const profile =
-      ready === null ? [] : await Promise.allSettled([checkOrganizations(ready.organizationIds)]);
+      ready === null ? [] : await Promise.allSettled([checkWorkspaces(ready.workspaceIds)]);
     const cancelled = () => signal.aborted;
     if (cancelled()) return;
     recheckMessageSearches(client); // step 3b (SRC-07): a lost conversation.left leaves no hits behind
@@ -66,7 +83,9 @@ export function createReconciler(deps: ReconcileDeps) {
         );
       }),
       // Step 4: every timeline on screen.
-      ...timelines.map((t) => reconcileTimeline(api, client, t.orgId, t.conversationId, signal)),
+      ...timelines.map((t) =>
+        reconcileTimeline(api, client, t.workspaceId, t.conversationId, signal),
+      ),
     ]);
     if (signal.aborted) return;
     // Step 5: everything not on screen is stale and reloads when a screen uses it.

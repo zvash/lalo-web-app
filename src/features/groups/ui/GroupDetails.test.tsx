@@ -49,7 +49,7 @@ function setup(conversation: Conversation) {
   const onLeft = vi.fn();
   render(
     <GroupDetails
-      orgId="o"
+      workspaceId="o"
       meId="me"
       conversation={conversation}
       onLeft={onLeft}
@@ -93,7 +93,7 @@ it('GRP-07: the creator removes after a confirmation', async () => {
   expect(within(confirm).getByRole('button', { name: en.common.cancel })).toHaveFocus();
   fireEvent.click(within(confirm).getByRole('button', { name: en.groups.remove }));
   await vi.waitFor(() => {
-    expect(posts).toEqual(['DELETE /v1/orgs/o/conversations/g/members/s']);
+    expect(posts).toEqual(['DELETE /v1/workspaces/o/conversations/g/members/s']);
   });
 });
 
@@ -106,5 +106,5 @@ it('GRP-10: the creator reads the hand-over note before leaving; the page runs t
   await vi.waitFor(() => {
     expect(onLeft).toHaveBeenCalledOnce();
   });
-  expect(posts).toEqual(['POST /v1/orgs/o/conversations/g/leave']);
+  expect(posts).toEqual(['POST /v1/workspaces/o/conversations/g/leave']);
 });

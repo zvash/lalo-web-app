@@ -5,9 +5,9 @@ import { ACME, type FakeApi, type Role } from './fake-api';
 /** Signed in: the organization page of `org` (the FakeApi default lands on Acme Design). */
 export async function expectSignedIn(
   page: Page,
-  org: { id: string; name: string } = ACME,
+  org: { workspaceId: string; name: string } = ACME,
 ): Promise<void> {
-  await expect(page).toHaveURL(new RegExp(`/o/${org.id}$`));
+  await expect(page).toHaveURL(new RegExp(`/w/${org.workspaceId}$`));
   await expect(page.getByRole('button').filter({ hasText: org.name })).toBeVisible();
 }
 
@@ -28,7 +28,10 @@ export async function openAcmeAs(
 ): Promise<void> {
   api.setMyRole(ACME.id, role); // the detail, me.memberships and the member list agree
   await signIn(page, t);
-  await page.goto(`/o/${ACME.id}${path}`);
+  await page.goto(
+    (path === '/settings' || path === '/invitations' ? '/o/' + ACME.id : '/w/' + ACME.workspaceId) +
+      path,
+  );
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 

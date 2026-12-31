@@ -1,3 +1,4 @@
+import { workspaceFixture } from '@/test/workspace';
 import { renderHook, act } from '@testing-library/react';
 import { it, expect, vi } from 'vitest';
 import { queryKeys, peopleQuery } from '@/shared/api';
@@ -15,12 +16,13 @@ it('ORG-17: sends changed fields and updates people and organization', async () 
     expect(await req.json()).toEqual({ nickname: 'Al' });
     return Response.json(names);
   });
-  queryClient.setQueryData(queryKeys.org('o'), { id: 'o' });
+  queryClient.setQueryData(queryKeys.workspaces(), [workspaceFixture('o', 'org')]);
+  queryClient.setQueryData(queryKeys.org('org'), { id: 'o' });
   const { result } = renderHook(() => useUpdateOwnNamesMutation('o'), { wrapper });
   await act(async () => {
     await result.current.mutateAsync({ nickname: 'Al' });
   });
-  expect(queryClient.getQueryData(queryKeys.org('o'))).toMatchObject({ nickname: 'Al' });
+  expect(queryClient.getQueryData(queryKeys.org('org'))).toMatchObject({ nickname: 'Al' });
   expect((await queryClient.query(peopleQuery('o'))).a?.nickname).toBe('Al');
 });
 it('ORG-08: replaces the member across filters without another request', async () => {
@@ -46,7 +48,8 @@ it.each([204, 404, 403])(
           : Response.json({ code: status === 404 ? 'MEMBER_NOT_FOUND' : 'FORBIDDEN' }, { status }),
       ),
     );
-    for (const k of [...keys, queryKeys.org('o')]) queryClient.setQueryData(k, {});
+    queryClient.setQueryData(queryKeys.workspaces(), [workspaceFixture('o', 'org')]);
+    for (const k of [...keys, queryKeys.org('org')]) queryClient.setQueryData(k, {});
     const { result } = renderHook(() => useRemoveMemberMutation('o'), { wrapper });
     await act(async () => {
       const call = result.current.mutateAsync({ userId: 'a' });
@@ -54,7 +57,7 @@ it.each([204, 404, 403])(
       else await expect(call).rejects.toMatchObject({ status });
     });
     for (const k of keys) expect(queryClient.getQueryState(k)?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(queryKeys.org('o'))?.isInvalidated).toBe(status === 403);
+    expect(queryClient.getQueryState(queryKeys.org('org'))?.isInvalidated).toBe(status === 403);
     expect((await queryClient.query(peopleQuery('o'))).a?.status).toBe(
       status === 403 ? undefined : 'REMOVED',
     );

@@ -16,6 +16,6 @@ it.each([
   expect(safeReturnTo(value)).toBe('/');
 });
 it('ID-03: keeps local queries and drops fragments', () => {
-  expect(safeReturnTo('/o/1/c/2?seq=40')).toBe('/o/1/c/2?seq=40');
+  expect(safeReturnTo('/w/1/c/2?seq=40')).toBe('/w/1/c/2?seq=40');
   expect(safeReturnTo('/invite#token')).toBe('/invite');
 });

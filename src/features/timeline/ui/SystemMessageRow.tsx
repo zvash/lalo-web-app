@@ -11,18 +11,18 @@ import { systemSentence } from '../model/system-message';
  * nickname keeps its own direction and never reorders the English words around it (G2, G3).
  */
 export const SystemMessageText = memo(function SystemMessageText({
-  orgId,
+  workspaceId,
   meId,
   event,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly event: SystemEvent;
 }) {
   const s = systemSentence(event, meId);
   // The actor always starts its sentence; the person starts it only when there is no actor.
-  const actor = useSentenceName(orgId, meId, s.actorId, true);
-  const person = useSentenceName(orgId, meId, s.personId, s.actorId === null);
+  const actor = useSentenceName(workspaceId, meId, s.actorId, true);
+  const person = useSentenceName(workspaceId, meId, s.personId, s.actorId === null);
   return (
     // The explicit key type keeps TypeScript from expanding every key's values (TS2590, F5 Step 10.1).
     <Trans<ParseKeys>
@@ -32,7 +32,7 @@ export const SystemMessageText = memo(function SystemMessageText({
         actor: <bdi dir={actor.dir} />,
         person: <bdi dir={person.dir} />,
         name: <bdi dir="auto" />,
-        people: <PeopleList orgId={orgId} meId={meId} ids={s.peopleIds} />,
+        people: <PeopleList workspaceId={workspaceId} meId={meId} ids={s.peopleIds} />,
       }}
     />
   );
@@ -40,17 +40,17 @@ export const SystemMessageText = memo(function SystemMessageText({
 
 /** The row: a centred, muted line without an avatar (rows are memo, TRD 8.7). */
 export const SystemMessageRow = memo(function SystemMessageRow({
-  orgId,
+  workspaceId,
   meId,
   event,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly event: SystemEvent;
 }) {
   return (
     <p className="px-4 py-1 text-center text-sm text-ink-muted" data-system={event.type}>
-      <SystemMessageText orgId={orgId} meId={meId} event={event} />
+      <SystemMessageText workspaceId={workspaceId} meId={meId} event={event} />
     </p>
   );
 });

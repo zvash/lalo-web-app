@@ -1,5 +1,5 @@
 import { test, expect } from '../e2e/support/fixtures';
-import { profileOf, orgIdBySlug } from './support/backend';
+import { profileOf, workspaceIdBySlug } from './support/backend';
 import { signInOnKeycloak } from './support/keycloak';
 test('ORG-19 (integration): Olivia sees membership names in their own direction', async ({
   page,
@@ -8,9 +8,9 @@ test('ORG-19 (integration): Olivia sees membership names in their own direction'
   expectNoA11yViolations,
 }) => {
   const owner = 'olivia@acme.test';
-  const id = await orgIdBySlug(request, owner, 'acme-design');
+  const id = await workspaceIdBySlug(request, owner, 'acme-design');
   await signInOnKeycloak(page, t, owner);
-  await page.goto('/o/' + id + '/members');
+  await page.goto('/w/' + id + '/members');
   const main = page.getByRole('main');
   await expect(main.locator('span:dir(rtl)').filter({ hasText: 'احمد' })).toBeVisible();
   await expect(main.locator('span:dir(ltr)').filter({ hasText: '@mehmet' })).toBeVisible();
@@ -29,9 +29,9 @@ test('ORG-07 (integration): Mehmet sees no email addresses or status filter', as
   expectNoA11yViolations,
 }) => {
   const email = 'mehmet@acme.test';
-  const id = await orgIdBySlug(request, email, 'acme-design');
+  const id = await workspaceIdBySlug(request, email, 'acme-design');
   await signInOnKeycloak(page, t, email);
-  await page.goto('/o/' + id + '/members');
+  await page.goto('/w/' + id + '/members');
   const main = page.getByRole('main');
   await expect(main.getByText('@mehmet', { exact: true })).toBeVisible();
   await expect(main).not.toContainText(/\S+@\S+\.\S+/);

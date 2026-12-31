@@ -3,7 +3,7 @@ import {
   type ApiClient,
   type Conversation,
   unwrapPage,
-  unwrapModel,
+  unwrap,
   checkConversation,
   personName,
   queryKeys,
@@ -23,15 +23,15 @@ const PAGE_SIZE = 50;
 
 export async function fetchConversations(
   api: ApiClient,
-  orgId: string,
+  workspaceId: string,
   cursor: string | null,
   signal?: AbortSignal,
 ): Promise<ConversationPage> {
   const page = await unwrapPage<Conversation>(
-    api.GET('/v1/orgs/{orgId}/conversations', {
+    api.GET('/v1/workspaces/{workspaceId}/conversations', {
       // Q1: no kind filter. One list for both kinds.
       params: {
-        path: { orgId },
+        path: { workspaceId },
         query: { limit: PAGE_SIZE, ...(cursor === null ? {} : { cursor }) },
       },
       signal,
@@ -43,17 +43,17 @@ export async function fetchConversations(
 export const peopleOf = (items: readonly Conversation[]) =>
   items.flatMap((c) => (c.otherUser === null ? [] : [personName(c.otherUser)]));
 
-/** TRD 7.4: ['org', orgId, 'conversations'], kept fresh by writes; a refetch reconciles (TRD 7.5). */
-export function conversationsQuery(api: ApiClient, orgId: string) {
+/** TRD 7.4: ['workspace', workspaceId, 'conversations'], kept fresh by writes; a refetch reconciles (TRD 7.5). */
+export function conversationsQuery(api: ApiClient, workspaceId: string) {
   return queryOptions({
-    queryKey: queryKeys.conversations(orgId),
+    queryKey: queryKeys.conversations(workspaceId),
     queryFn: async ({ signal, client, queryKey }) => {
-      const page = await fetchConversations(api, orgId, null, signal);
+      const page = await fetchConversations(api, workspaceId, null, signal);
       signal.throwIfAborted();
-      writePeople(client, orgId, peopleOf(page.items));
+      writePeople(client, workspaceId, peopleOf(page.items));
       // E1: read the cached state AFTER the await, then return synchronously.
       const cached = client.getQueryData<ConversationListState>(queryKey);
-      return reconcile(cached, currentPage(client, orgId, page, cached), Date.now());
+      return reconcile(cached, currentPage(client, workspaceId, page, cached), Date.now());
     },
     staleTime: Infinity,
     // A move to the top must preserve unchanged objects by ID, not array index.
@@ -61,21 +61,21 @@ export function conversationsQuery(api: ApiClient, orgId: string) {
   });
 }
 
-export function conversationQuery(api: ApiClient, orgId: string, conversationId: string) {
+export function conversationQuery(api: ApiClient, workspaceId: string, conversationId: string) {
   return queryOptions({
-    queryKey: queryKeys.conversation(orgId, conversationId),
+    queryKey: queryKeys.conversation(workspaceId, conversationId),
     queryFn: async ({ signal, client, queryKey }) => {
       const conversation = checkConversation(
-        await unwrapModel<Conversation>(
-          api.GET('/v1/orgs/{orgId}/conversations/{id}', {
-            params: { path: { orgId, id: conversationId } },
+        await unwrap<Conversation>(
+          api.GET('/v1/workspaces/{workspaceId}/conversations/{id}', {
+            params: { path: { workspaceId, id: conversationId } },
             signal,
           }),
         ),
       );
       signal.throwIfAborted();
-      writePeople(client, orgId, peopleOf([conversation]));
-      updateConversationList(client, orgId, (s) => upsert(s, conversation));
+      writePeople(client, workspaceId, peopleOf([conversation]));
+      updateConversationList(client, workspaceId, (s) => upsert(s, conversation));
       const cached = client.getQueryData<Conversation>(queryKey);
       return cached === undefined ? conversation : mergeConversation(cached, conversation);
     },
@@ -87,10 +87,10 @@ export function conversationQuery(api: ApiClient, orgId: string, conversationId:
 // setQueryData marks the query fresh, so restore any previous invalidation.
 export function updateConversationList(
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   update: (s: ConversationListState) => ConversationListState,
 ): void {
-  const key = queryKeys.conversations(orgId);
+  const key = queryKeys.conversations(workspaceId);
   const query = client.getQueryCache().find({ queryKey: key, exact: true });
   const stale = query?.state.isInvalidated;
   client.setQueryData<ConversationListState>(key, (s) => s && update(s));

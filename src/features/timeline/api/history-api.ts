@@ -5,7 +5,7 @@ import {
   type ApiClient,
   type MessagePage,
   checkPage,
-  unwrapModel,
+  unwrap,
   personName,
   writePeople,
 } from '@/shared/api';
@@ -21,7 +21,7 @@ export interface Bounds {
 export async function fetchHistory(
   api: ApiClient,
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   bounds: Bounds,
   signal?: AbortSignal,
@@ -29,13 +29,13 @@ export async function fetchHistory(
   const owner = () =>
     client
       .getQueryCache()
-      .find({ queryKey: queryKeys.timeline(orgId, conversationId), exact: true });
+      .find({ queryKey: queryKeys.timeline(workspaceId, conversationId), exact: true });
   const initial = owner();
   const page = checkPage(
-    await unwrapModel<MessagePage>(
-      api.GET('/v1/orgs/{orgId}/conversations/{id}/messages', {
+    await unwrap<MessagePage>(
+      api.GET('/v1/workspaces/{workspaceId}/conversations/{id}/messages', {
         params: {
-          path: { orgId, id: conversationId },
+          path: { workspaceId, id: conversationId },
           query: {
             limit: bounds.limit ?? PAGE_SIZE,
             ...(bounds.beforeSeq === undefined ? {} : { beforeSeq: bounds.beforeSeq }),
@@ -47,6 +47,6 @@ export async function fetchHistory(
     ),
   );
   if (!signal?.aborted && initial && owner() === initial)
-    writePeople(client, orgId, page.people.map(personName));
+    writePeople(client, workspaceId, page.people.map(personName));
   return page;
 }

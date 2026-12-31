@@ -7,7 +7,12 @@ import {
   type ConnectionSnapshot,
   type ConnectionStatus,
 } from '../model/connection-state';
-import { parseFrame, type OrgEvent, type ParsedFrame, type SessionReady } from '../model/events';
+import {
+  parseFrame,
+  type WorkspaceEvent,
+  type ParsedFrame,
+  type SessionReady,
+} from '../model/events';
 import { createIntake, type Intake } from '../model/intake';
 import type {
   Clock,
@@ -34,8 +39,8 @@ export interface RealtimeClientDeps {
   readonly clock: Clock;
   readonly random: () => number;
   readonly signals: LifecycleSignals;
-  /** An organization event after parse, dedupe and the reconciliation hold (TRD 7.8.5). */
-  readonly dispatch: (event: OrgEvent) => void;
+  /** An workspace event after parse, dedupe and the reconciliation hold (TRD 7.8.5). */
+  readonly dispatch: (event: WorkspaceEvent) => void;
   /** TRD 7.8.5 steps 2–5. `ready` is null when a live socket reconciles (the tab was hidden > 60 s). */
   readonly reconcile: (ready: SessionReady | null, signal: AbortSignal) => Promise<void>;
   /** session.revoked or close 4001: start the session end flow (TRD 7.2.5). */

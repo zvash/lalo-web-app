@@ -22,7 +22,7 @@ it('FQA-08: a message that arrives while the first page loads waits for that pag
   await vi.waitFor(() => {
     expect(fetch).toHaveBeenCalledOnce();
   });
-  const applied = applyLiveMessage(api, client, 'o', 'c', message(3)); // the page was read before message 3
+  const applied = applyLiveMessage(api, client, 'o', 'c', message(3), 2); // the page was read before message 3
   reply(Response.json(page(2, 1))); // newest first
   await applied;
   const window = client.getQueryData<TimelineWindow>(queryKeys.timeline('o', 'c'));

@@ -16,7 +16,7 @@ const SYSTEM_PREVIEWS: Readonly<Record<string, SystemPreviewKey>> = {
   membersAdded: 'membersAdded',
   memberRemoved: 'memberRemoved',
   memberLeft: 'memberLeft',
-  memberLeftOrganization: 'memberLeft',
+  memberLeftWorkspace: 'memberLeft',
   creatorChanged: 'creatorChanged',
   groupRenamed: 'groupRenamed',
 };

@@ -31,24 +31,24 @@ import { GroupDetails } from '@/features/groups';
 import { useGroupExit } from '../conversation-exit';
 
 export function ConversationPage() {
-  const { orgId = '', conversationId = '' } = useParams();
+  const { workspaceId = '', conversationId = '' } = useParams();
   if (!isUuid(conversationId)) return <NotFoundPage />; // no request for /c/not-an-id
   const id = conversationId.toLowerCase(); // TRD 7.10: IDs compare as lowercase strings
   // key: another conversation starts with fresh UI state (marker, dialogs, scroll target)
-  return <ConversationView key={id} orgId={orgId} conversationId={id} />;
+  return <ConversationView key={id} workspaceId={workspaceId} conversationId={id} />;
 }
 
 function ConversationView({
-  orgId,
+  workspaceId,
   conversationId,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly conversationId: string;
 }) {
   const { t } = useTranslation();
   const api = useApiClient();
   const me = useQuery(meQuery(api)).data; // loaded by SignedInGate
-  const detail = useQuery(conversationQuery(api, orgId, conversationId));
+  const detail = useQuery(conversationQuery(api, workspaceId, conversationId));
   const heading = useRef<HTMLHeadingElement>(null);
   const [params, setParams] = useSearchParams();
   const jumpSeq = parseSeqParam(params.get('seq'));
@@ -62,17 +62,17 @@ function ConversationView({
     setUnreadAfterSeq(detail.data.unreadCount > 0 ? detail.data.lastReadSeq : null);
 
   const peer = usePerson(
-    orgId,
+    workspaceId,
     detail.data?.otherUserId ?? '',
     detail.data?.otherUser ? personName(detail.data.otherUser) : undefined,
   );
   const name = useLabelString(peer);
   const [readable, setReadable] = useState<Seq | null>(null);
-  useMarkRead(orgId, conversationId, readable);
+  useMarkRead(workspaceId, conversationId, readable);
 
   // Observe readiness only. ConversationTimeline owns the history request.
   const ready = useQuery({
-    ...timelineQuery(api, orgId, conversationId),
+    ...timelineQuery(api, workspaceId, conversationId),
     enabled: false,
     select: hasWindow,
   }).data;
@@ -82,7 +82,7 @@ function ConversationView({
   const exitGroup = useGroupExit();
   const peerLeft = isDirect && peer !== undefined && peer.status !== 'ACTIVE'; // Q10
   const { send, retry, discard } = useSendMessage(
-    orgId,
+    workspaceId,
     conversationId,
     me?.userId ?? '',
     detail.data?.otherUserId ?? null,
@@ -105,12 +105,12 @@ function ConversationView({
 
   // F7 (Q2): the composer edits the message. `editing` holds the text of the moment the edit started.
   const queryClient = useQueryClient();
-  const { mutate: change } = useMessageChange(orgId, conversationId);
+  const { mutate: change } = useMessageChange(workspaceId, conversationId);
   const [editing, setEditing] = useState<EditedMessage | null>(null);
   const editingId = editing?.messageId ?? null;
   const cachedWindow = useCallback(
-    () => queryClient.getQueryData<TimelineWindow>(queryKeys.timeline(orgId, conversationId)),
-    [queryClient, orgId, conversationId],
+    () => queryClient.getQueryData<TimelineWindow>(queryKeys.timeline(workspaceId, conversationId)),
+    [queryClient, workspaceId, conversationId],
   );
   const onEdit = useCallback(
     (messageId: string) => {
@@ -138,7 +138,7 @@ function ConversationView({
   );
   // The message was deleted meanwhile (here or on another device): there is nothing left to edit.
   const editedIsGone = useQuery({
-    ...timelineQuery(api, orgId, conversationId),
+    ...timelineQuery(api, workspaceId, conversationId),
     enabled: false,
     select: (w) => editingId !== null && (findMessage(w, editingId)?.deletedAt ?? null) !== null,
   }).data;
@@ -148,30 +148,30 @@ function ConversationView({
   const session = useAuthSession();
   useEffect(() => {
     session.setDraftSource(() => {
-      const text = drafts.get(orgId, conversationId);
-      return text === '' ? null : { orgId, conversationId, text };
+      const text = drafts.get(workspaceId, conversationId);
+      return text === '' ? null : { workspaceId, conversationId, text };
     });
     return () => {
       session.setDraftSource(null);
     };
-  }, [session, orgId, conversationId]);
+  }, [session, workspaceId, conversationId]);
 
   if (me === undefined) return null;
   return (
     <>
       <ConversationHeader
-        orgId={orgId}
+        workspaceId={workspaceId}
         conversation={detail.data}
         headingRef={heading}
         actions={
           isGroup && detail.data !== undefined ? (
             <GroupDetails
-              orgId={orgId}
+              workspaceId={workspaceId}
               meId={me.userId}
               conversation={detail.data}
               fallbackFocus={heading}
               onLeft={() => {
-                void exitGroup(orgId, conversationId, 'left'); // rtl-check-ignore: a contract value
+                void exitGroup(workspaceId, conversationId, 'left'); // rtl-check-ignore: a contract value
               }}
             />
           ) : undefined
@@ -186,7 +186,7 @@ function ConversationView({
         />
       )}
       <ConversationTimeline
-        orgId={orgId}
+        workspaceId={workspaceId}
         conversationId={conversationId}
         meId={me.userId}
         timeZone={me.timeZone}
@@ -205,7 +205,7 @@ function ConversationView({
         <div className="border-t border-line bg-surface p-3">
           <ComposerNote peerLeft={peerLeft} />
           <MessageComposer
-            orgId={orgId}
+            workspaceId={workspaceId}
             conversationId={conversationId}
             label={t('composer.label', { name: isGroup ? groupName : name })}
             onSend={onSend}

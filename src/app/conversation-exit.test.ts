@@ -20,12 +20,12 @@ it('TRD 7.9: leave before clearing only the missing conversation', async () => {
   });
   const exit = createConversationExit({
     queryClient,
-    currentPath: () => '/o/o/c/c',
+    currentPath: () => '/w/o/c/c',
     navigate,
     notify: vi.fn(),
   });
   await exit(new ApiError({ status: 404, code: 'CONVERSATION_NOT_FOUND', title: 'x' }), key);
-  expect(navigate).toHaveBeenCalledWith('/o/o');
+  expect(navigate).toHaveBeenCalledWith('/w/o');
   expect(queryClient.getQueryData(key)).toBeUndefined();
   expect(queryClient.getQueryData(queryKeys.timeline('o', 'b'))).toBeDefined();
   queryClient.clear();
@@ -63,13 +63,13 @@ describe('GRP-08: leaving a group', () => {
   it.each([
     ['left', 'conversations.leftGroup'],
     ['removed', 'conversations.removedFromGroup'],
-    ['leftOrganization', 'conversations.noLongerInGroup'],
+    ['leftWorkspace', 'conversations.noLongerInGroup'],
   ] as const)(
     'GRP-08: reason %s closes the open group with %s and its name',
     async (reason, key) => {
-      const { queryClient, deps } = setup('/o/o/c/g');
+      const { queryClient, deps } = setup('/w/o/c/g');
       await exitGroup(deps, 'o', 'g', reason);
-      expect(deps.navigate).toHaveBeenCalledWith('/o/o');
+      expect(deps.navigate).toHaveBeenCalledWith('/w/o');
       expect(queryClient.getQueryData(queryKeys.groupMembers('o', 'g'))).toBeUndefined();
       expect(queryClient.getQueryData(queryKeys.timeline('o', 'g'))).toBeUndefined();
       expect(deps.notify).toHaveBeenCalledWith({
@@ -80,7 +80,7 @@ describe('GRP-08: leaving a group', () => {
     },
   );
   it('GRP-08: a concurrent 404 shares cleanup and an older read receipt cannot restore the group', async () => {
-    const { deps, queryClient } = setup('/o/o/c/g');
+    const { deps, queryClient } = setup('/w/o/c/g');
     const missing = createConversationExit(deps);
     const key = queryKeys.conversation('o', 'g');
     await Promise.all([
@@ -93,7 +93,7 @@ describe('GRP-08: leaving a group', () => {
     expect(deps.notify).toHaveBeenCalledOnce();
   });
   it('GRP-11: a REST admission during navigation survives cleanup', async () => {
-    const { deps, queryClient } = setup('/o/o/c/g');
+    const { deps, queryClient } = setup('/w/o/c/g');
     const key = queryKeys.conversations('o');
     recordDeparture(queryClient, 'o', 'g', 2, 'event');
     const exiting = exitGroup(deps, 'o', 'g', 'removed');
@@ -104,14 +104,14 @@ describe('GRP-08: leaving a group', () => {
     expect(queryClient.getQueryData(queryKeys.timeline('o', 'g'))).toBeUndefined();
   });
   it('GRP-09: overlapping leave and echo share navigation and one notice', async () => {
-    const { deps } = setup('/o/o/c/g');
+    const { deps } = setup('/w/o/c/g');
     const leave = () => exitGroup(deps, 'o', 'g', 'left'); // rtl-check-ignore: a contract value
     await Promise.all([leave(), leave()]);
     expect(deps.navigate).toHaveBeenCalledOnce();
     expect(deps.notify).toHaveBeenCalledOnce();
   });
   it('GRP-09: the echo of my own leave finds nothing cached and shows no second notice', async () => {
-    const { deps } = setup('/o/o');
+    const { deps } = setup('/w/o');
     await exitGroup(deps, 'o', 'g', 'left'); // rtl-check-ignore: a contract value
     await exitGroup(deps, 'o', 'g', 'left'); // rtl-check-ignore: a contract value
     expect(deps.notify).toHaveBeenCalledOnce();
@@ -124,7 +124,7 @@ it('TRD 7.9: a conversation that is gone takes only its own draft with it', asyn
   drafts.set('o', 'b', 'y');
   const exit = createConversationExit({
     queryClient: new QueryClient(),
-    currentPath: () => '/o/o',
+    currentPath: () => '/w/o',
     navigate: vi.fn(),
     notify: vi.fn(),
   });
@@ -146,7 +146,7 @@ it('SRC-07: a conversation that is gone takes its search hits with it, not the h
   });
   const deps = {
     queryClient,
-    currentPath: () => '/o/o/search',
+    currentPath: () => '/w/o/search',
     navigate: vi.fn(() => Promise.resolve()),
     notify: vi.fn(),
   };

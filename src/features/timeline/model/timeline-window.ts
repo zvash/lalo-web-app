@@ -170,7 +170,11 @@ export interface Applied {
 }
 
 /** TRD 7.6 message.created — also my own confirmed send (Q4, Step 3.1). */
-export function applyMessageCreated(current: TimelineWindow, message: Message): Applied {
+export function applyMessageCreated(
+  current: TimelineWindow,
+  message: Message,
+  previousSeq = message.seq - 1,
+): Applied {
   if (current.messages.some((m) => m.id === message.id))
     return { window: settleMessages(current, [message]), gap: null }; // a repeat: version gate only
   if (current.hasNewer) {
@@ -186,9 +190,9 @@ export function applyMessageCreated(current: TimelineWindow, message: Message): 
     };
   }
   const last = current.messages.at(-1)?.seq ?? 0;
-  if (message.seq === last + 1)
+  if (message.seq > last && previousSeq <= last)
     return { window: trimOldest(settleMessages(current, [message])), gap: null };
-  if (message.seq > last + 1)
+  if (previousSeq > last)
     return {
       window: { ...current, highestSeq: maxSeq(current.highestSeq, message.seq) },
       gap: { afterSeq: last, beforeSeq: message.seq },

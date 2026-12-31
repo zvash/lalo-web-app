@@ -16,24 +16,24 @@ export interface ConversationPlace {
  * not exist.
  */
 export function useConversationPlace(
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
 ): ConversationPlace | null {
   const api = useApiClient();
   const client = useQueryClient();
   const id = conversationId.toLowerCase();
   const list = useQuery({
-    ...conversationsQuery(api, orgId),
+    ...conversationsQuery(api, workspaceId),
     select: (state) => state.items.find((c) => c.id === id) ?? null,
   });
   const detail = useQuery({
-    ...conversationQuery(api, orgId, id),
+    ...conversationQuery(api, workspaceId, id),
     // The list is loaded and does not have it, and the exit did not remove it (D-18).
-    enabled: id !== '' && list.data === null && !isGone(client, orgId, id),
+    enabled: id !== '' && list.data === null && !isGone(client, workspaceId, id),
   });
   const conversation = list.data ?? detail.data;
   const peer = usePerson(
-    orgId,
+    workspaceId,
     conversation?.otherUserId ?? '',
     conversation?.otherUser ? personName(conversation.otherUser) : undefined,
   );

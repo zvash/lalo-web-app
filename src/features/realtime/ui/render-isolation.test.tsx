@@ -15,7 +15,7 @@ import { renderProbe } from '@/shared/ui';
 import { installFakeLayout } from '@/test/fake-layout';
 import { withQuery } from '@/test/render-with-query';
 import { createDispatcher } from '../api/dispatch';
-import { isOrgEvent, parseFrame } from '../model/events';
+import { isWorkspaceEvent, parseFrame } from '../model/events';
 import { meWith } from '../api/fake-backend.test-data';
 
 /**
@@ -64,7 +64,7 @@ function seed(client: QueryClient) {
     lastReadSeq: 20,
     unreadCount: 0,
   }));
-  client.setQueryData(queryKeys.me(), meWith(ORG));
+  client.setQueryData(queryKeys.workspaces(), meWith(ORG));
   client.setQueryData(
     queryKeys.conversations(ORG),
     firstPage({ items, nextCursor: null }, Date.now()),
@@ -85,12 +85,12 @@ const frame = (type: string, conversationId: string, data: Record<string, unknow
     JSON.stringify({
       type,
       eventId: crypto.randomUUID(),
-      orgId: ORG,
+      workspaceId: ORG,
       occurredAt: '2026-12-08T10:00:00Z',
       data: { conversationId, ...data },
     }),
   );
-  if (parsed.kind !== 'event' || !isOrgEvent(parsed.event)) throw new Error('fixture');
+  if (parsed.kind !== 'event' || !isWorkspaceEvent(parsed.event)) throw new Error('fixture');
   return parsed.event;
 };
 
@@ -103,10 +103,10 @@ async function setup(open: string) {
   const { queryClient, wrapper } = withQuery(serve);
   seed(queryClient);
   render(
-    <MemoryRouter initialEntries={[`/o/${ORG}/c/${open}`]}>
-      <ConversationList orgId={ORG} meId={ME} />
+    <MemoryRouter initialEntries={[`/w/${ORG}/c/${open}`]}>
+      <ConversationList workspaceId={ORG} meId={ME} />
       <ConversationTimeline
-        orgId={ORG}
+        workspaceId={ORG}
         conversationId={open}
         meId={ME}
         timeZone="UTC"
@@ -128,7 +128,7 @@ async function setup(open: string) {
   const dispatch = createDispatcher({
     api: createApiClient({ baseUrl: '/', fetch: serve }),
     client: queryClient,
-    leaveOrganization: vi.fn(),
+    leaveWorkspace: vi.fn(),
     leaveConversation: vi.fn(),
     onError: (error: unknown) => {
       throw error;
@@ -143,7 +143,7 @@ it('TRD 8.7: message.created in A (B is open) re-renders only A’s list item', 
   const m = messageOf(A, 21);
   dispatch(
     frame('message.created', A, {
-      message: { ...m, clientMessageId: undefined, system: undefined },
+      message: { ...m, previousSeq: 20, clientMessageId: undefined, system: undefined },
     }),
   );
   await screen.findByText('1 unread message'); // A's badge: the event has been rendered

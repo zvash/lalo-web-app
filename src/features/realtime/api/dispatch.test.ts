@@ -7,7 +7,7 @@ import {
   type ConversationListState,
 } from '@/features/conversations';
 import type { TimelineWindow } from '@/features/timeline';
-import { isOrgEvent, parseFrame, type OrgEvent } from '../model/events';
+import { isWorkspaceEvent, parseFrame, type WorkspaceEvent } from '../model/events';
 import {
   CONVERSATION,
   ORG,
@@ -28,9 +28,9 @@ import { createReconciler } from './reconcile';
 import { createDispatcher } from './dispatch';
 import { conversation, fakeBackend, meWith, msg } from './fake-backend.test-data';
 
-const event = (frame: Record<string, unknown>): OrgEvent => {
+const event = (frame: Record<string, unknown>): WorkspaceEvent => {
   const parsed = parseFrame(JSON.stringify(frame));
-  if (parsed.kind !== 'event' || !isOrgEvent(parsed.event)) throw new Error('fixture');
+  if (parsed.kind !== 'event' || !isWorkspaceEvent(parsed.event)) throw new Error('fixture');
   return parsed.event;
 };
 /** The pushed frame of a message that the fake server also has (same id, seq and text). */
@@ -42,12 +42,12 @@ const seqs = (w: TimelineWindow | undefined) => w?.messages.map((m) => m.seq) ??
 
 function setup(serverSeqs: number) {
   const backend = fakeBackend(Array.from({ length: serverSeqs }, (_, i) => msg(i + 1)));
-  const leaveOrganization = vi.fn();
+  const leaveWorkspace = vi.fn();
   const leaveConversation = vi.fn();
   const dispatch = createDispatcher({
     api: backend.api,
     client: backend.client,
-    leaveOrganization,
+    leaveWorkspace,
     leaveConversation,
     onError: (e: unknown) => {
       throw e;
@@ -57,12 +57,12 @@ function setup(serverSeqs: number) {
     backend.client.getQueryData<TimelineWindow>(queryKeys.timeline(ORG, CONVERSATION));
   const list = () =>
     backend.client.getQueryData<ConversationListState>(queryKeys.conversations(ORG));
-  return { ...backend, dispatch, leaveOrganization, leaveConversation, timeline, list };
+  return { ...backend, dispatch, leaveWorkspace, leaveConversation, timeline, list };
 }
 
 const recover = (s: ReturnType<typeof setup>) =>
   createReconciler(s)(
-    { organizationIds: [ORG], heartbeatIntervalMs: 25_000 },
+    { workspaceIds: [ORG], heartbeatIntervalMs: 25_000 },
     new AbortController().signal,
   );
 describe('dispatcher (TRD 7.8.6)', () => {
@@ -79,6 +79,15 @@ describe('dispatcher (TRD 7.8.6)', () => {
     expect(s.requests).toEqual([]);
   });
 
+  it('TRD 7.6: a matching previousSeq skips unrelated sequence numbers without a request', async () => {
+    const s = setup(40);
+    await s.show();
+    s.dispatch(event(messageCreated(44, { previousSeq: 40 })));
+    await vi.waitFor(() => {
+      expect(seqs(s.timeline()).slice(-2)).toEqual([40, 44]);
+    });
+    expect(s.requests).toEqual([]);
+  });
   it('CHT-09: seq 41 then 44 → one gap fill (afterSeq 41, beforeSeq 44), then 42–44 in order', async () => {
     const s = setup(40);
     await s.show();
@@ -160,8 +169,8 @@ describe('dispatcher (TRD 7.8.6)', () => {
     s.dispatch(event(membershipRemoved('removed')));
     s.dispatch(event(membershipRemoved('removed')));
     s.dispatch(push(41));
-    expect(s.leaveOrganization).toHaveBeenCalledTimes(1);
-    expect(s.leaveOrganization).toHaveBeenCalledWith(ORG, 'removed');
+    expect(s.leaveWorkspace).toHaveBeenCalledTimes(1);
+    expect(s.leaveWorkspace).toHaveBeenCalledWith(ORG, 'removed');
     await vi.waitFor(() => {
       expect(s.client.isFetching()).toBe(0);
     });
@@ -181,7 +190,7 @@ describe('dispatcher (TRD 7.8.6)', () => {
   it('Q6: frames of an organization that is not in my profile are ignored', async () => {
     const s = setup(40);
     await s.show();
-    s.client.setQueryData(queryKeys.me(), meWith('0193a2c4-0000-7000-8000-0000000000ff'));
+    s.client.setQueryData(queryKeys.workspaces(), meWith('0193a2c4-0000-7000-8000-0000000000ff'));
     s.dispatch(push(41));
     await vi.waitFor(() => {
       expect(s.client.isFetching()).toBe(0);
@@ -196,7 +205,9 @@ describe('dispatcher (TRD 7.8.6)', () => {
     const other = '0193a2c4-7c1e-7b55-9f1a-2a1f4d1e9cff';
     s.dispatch(event(conversationCreatedDirect(other)));
     await vi.waitFor(() => {
-      expect(s.requests.map((u) => u.pathname)).toEqual([`/v1/orgs/${ORG}/conversations/${other}`]);
+      expect(s.requests.map((u) => u.pathname)).toEqual([
+        `/v1/workspaces/${ORG}/conversations/${other}`,
+      ]);
     });
   });
 

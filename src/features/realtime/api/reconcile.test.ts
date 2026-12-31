@@ -7,20 +7,20 @@ import { CONVERSATION, ORG } from '../model/frames.test-data';
 import { createReconciler } from './reconcile';
 import { fakeBackend, meWith, msg } from './fake-backend.test-data';
 
-const ready = (...organizationIds: string[]) => ({ heartbeatIntervalMs: 25_000, organizationIds });
+const ready = (...workspaceIds: string[]) => ({ heartbeatIntervalMs: 25_000, workspaceIds });
 const OTHER = '0193a2c4-0000-7000-8000-0000000000ff';
 
 function setup(serverSeqs: number) {
   const backend = fakeBackend(Array.from({ length: serverSeqs }, (_, i) => msg(i + 1)));
-  const leaveOrganization = vi.fn();
+  const leaveWorkspace = vi.fn();
   const reconcile = createReconciler({
     api: backend.api,
     client: backend.client,
-    leaveOrganization,
+    leaveWorkspace,
   });
   return {
     ...backend,
-    leaveOrganization,
+    leaveWorkspace,
     reconcile: (r = ready(ORG)) => reconcile(r, new AbortController().signal),
   };
 }
@@ -44,30 +44,30 @@ describe('reconciliation on session.ready (TRD 7.8.5)', () => {
       ['50', '40', '9007199254740991'], // the gap from the last message (TRD 7.8.5 step 4)
       ['100', '20', '41'], // the rendered range 21–40 (Q4)
     ]);
-    expect(s.requests.some((u) => u.pathname === `/v1/orgs/${ORG}/conversations`)).toBe(true);
+    expect(s.requests.some((u) => u.pathname === `/v1/workspaces/${ORG}/conversations`)).toBe(true);
     const window = s.client.getQueryData<TimelineWindow>(queryKeys.timeline(ORG, CONVERSATION));
     expect(window?.messages.at(-1)?.seq).toBe(42);
     expect(window?.messages.find((m) => m.seq === 30)?.text).toBe('edited while away');
-    expect(s.leaveOrganization).not.toHaveBeenCalled();
+    expect(s.leaveWorkspace).not.toHaveBeenCalled();
     reportVisibleRange(CONVERSATION, null);
   });
 
   it('TRD 7.8.5 step 2: the same organizations need no profile request', async () => {
     const s = setup(1);
     await s.reconcile(ready(ORG));
-    expect(s.requests.some((u) => u.pathname === '/v1/me')).toBe(false);
+    expect(s.requests.some((u) => u.pathname === '/v1/me/workspaces')).toBe(false);
   });
 
-  it('Q5: an organization missing from session.ready is left only when GET /v1/me agrees', async () => {
+  it('Q5: an organization missing from session.ready is left only when GET /v1/me/workspaces agrees', async () => {
     const s = setup(1);
-    s.client.setQueryData(queryKeys.me(), meWith(ORG, OTHER));
+    s.client.setQueryData(queryKeys.workspaces(), meWith(ORG, OTHER));
     s.watchMe(); // SignedInGate observes ['me'] in the app
     s.setMe(meWith(ORG, OTHER)); // REST still lists it: a race, not a removal
     await s.reconcile(ready(ORG));
-    expect(s.leaveOrganization).not.toHaveBeenCalled();
+    expect(s.leaveWorkspace).not.toHaveBeenCalled();
     s.setMe(meWith(ORG));
     await s.reconcile(ready(ORG));
-    expect(s.leaveOrganization).toHaveBeenCalledWith(OTHER, null);
+    expect(s.leaveWorkspace).toHaveBeenCalledWith(OTHER, null, meWith(OTHER)[0]);
   });
 
   it('GRP-08: a missed removal reaches the history access-loss hook and inactive lists still expire', async () => {
@@ -157,7 +157,7 @@ describe('reconciliation on session.ready (TRD 7.8.5)', () => {
     ).toBe(41);
   });
 
-  it.each(['/v1/me', `/v1/orgs/${ORG}/conversations`])(
+  it.each(['/v1/me/workspaces', `/v1/workspaces/${ORG}/conversations`])(
     'Q22: reports a failed %s refresh after independent repairs',
     async (path) => {
       const s = setup(40);
@@ -175,7 +175,7 @@ describe('reconciliation on session.ready (TRD 7.8.5)', () => {
       await expect(s.reconcile(ready())).rejects.toBeDefined();
       expect(s.historyRequests()).toHaveLength(1);
       expect(s.client.getQueryState(other)?.isInvalidated).toBe(true);
-      expect(s.leaveOrganization).not.toHaveBeenCalled();
+      expect(s.leaveWorkspace).not.toHaveBeenCalled();
     },
   );
 });

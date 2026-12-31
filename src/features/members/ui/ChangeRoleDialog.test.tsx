@@ -9,7 +9,7 @@ it('ORG-08: unchanged role closes without a request', () => {
   const close = vi.fn();
   render(
     <ChangeRoleDialog
-      orgId="o"
+      workspaceId="o"
       open
       userId="a"
       currentRole="ADMIN"

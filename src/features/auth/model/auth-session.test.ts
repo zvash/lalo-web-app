@@ -24,7 +24,7 @@ function createSession({
     reauth: sessionStore,
     signedOutPath: '/signed-out',
     browser: {
-      currentPath: () => '/o/1',
+      currentPath: () => '/w/1',
       navigate: vi.fn(),
       submitSignOut: vi.fn(),
       onWake: () => vi.fn(),
@@ -233,7 +233,7 @@ describe('AuthSession tokens', () => {
   });
   it('ID-12: saves the re-sign-in record and runs hooks in order once', () => {
     const { session } = setup();
-    const draft = { orgId: '1', conversationId: '2', text: 'unsent' };
+    const draft = { workspaceId: '1', conversationId: '2', text: 'unsent' };
     const events: string[] = [];
     session.setDraftSource(() => {
       events.push('draft');
@@ -251,7 +251,7 @@ describe('AuthSession tokens', () => {
     session.onUnauthorized();
     session.endSession('revoked');
     expect(events).toEqual(['draft', 'stop', 'clear', 'ended']);
-    expect(takeReauth(sessionStore, Date.now(), 'user-1')).toEqual({ draft, returnTo: '/o/1' });
+    expect(takeReauth(sessionStore, Date.now(), 'user-1')).toEqual({ draft, returnTo: '/w/1' });
   });
   it('ID-04: does not remove storage twice or end a signed out session', async () => {
     const hub = createStorageHub();
@@ -280,13 +280,13 @@ describe('AuthSession tokens', () => {
   });
   it('ID-03: exchanges once, stores tokens and restores the same user once', async () => {
     const { session, hub, keycloak } = setup();
-    const draft = { orgId: '1', conversationId: '2', text: 'draft' };
+    const draft = { workspaceId: '1', conversationId: '2', text: 'draft' };
     session.setDraftSource(() => draft);
     session.endSession('revoked');
     const exchange = vi.spyOn(keycloak, 'completeSignIn');
     const result = session.completeSignIn('callback');
     expect(session.completeSignIn('callback')).toBe(result);
-    expect(await result).toBe('/o/1');
+    expect(await result).toBe('/w/1');
     expect(exchange).toHaveBeenCalledOnce();
     expect(hub.raw()).not.toBeNull();
     expect(session.takeRestoredDraft()).toEqual(draft);

@@ -18,11 +18,11 @@ import { SearchResults } from './SearchResults';
  * form writes it, the results read it. So reload, Back, Forward and a copied link all work.
  */
 export function MessageSearch({
-  orgId,
+  workspaceId,
   meId,
   timeZone,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly timeZone: string;
 }) {
@@ -37,18 +37,21 @@ export function MessageSearch({
       if (address.toString() !== toUrlParams(state).toString()) setParams(address);
       // The same search again means "look again": start over from page 1.
       else if (isSearch(next))
-        void client.resetQueries({ queryKey: queryKeys.messageSearch(orgId, query), exact: true });
+        void client.resetQueries({
+          queryKey: queryKeys.messageSearch(workspaceId, query),
+          exact: true,
+        });
     },
-    [client, orgId, query, setParams, state],
+    [client, workspaceId, query, setParams, state],
   );
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <SearchForm orgId={orgId} meId={meId} state={state} onSearch={onSearch} />
+      <SearchForm workspaceId={workspaceId} meId={meId} state={state} onSearch={onSearch} />
       {!isSearch(state) ? (
         <p className="text-ink-muted">{t('search.start')}</p>
       ) : (
         <SearchResults
-          orgId={orgId}
+          workspaceId={workspaceId}
           meId={meId}
           timeZone={timeZone}
           query={query}

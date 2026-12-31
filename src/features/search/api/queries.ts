@@ -3,7 +3,7 @@ import {
   checkMessage,
   queryKeys,
   throughSearchGate,
-  unwrapModel,
+  unwrap,
   writePeople,
   type ApiClient,
   type MessageSearchPage,
@@ -18,15 +18,15 @@ const FIRST_PAGE: string | null = null;
  * Back shows the old one from the cache. The answer is a snapshot: real-time events do not change it (F8 Q11), only
  * lost access does (message-hits.ts).
  */
-export function messageSearchQuery(api: ApiClient, orgId: string, query: SearchQuery) {
+export function messageSearchQuery(api: ApiClient, workspaceId: string, query: SearchQuery) {
   return infiniteQueryOptions({
-    queryKey: queryKeys.messageSearch(orgId, query),
+    queryKey: queryKeys.messageSearch(workspaceId, query),
     queryFn: ({ pageParam, signal, client }) =>
       throughSearchGate(signal, async () => {
-        const page = await unwrapModel<MessageSearchPage>(
-          api.GET('/v1/orgs/{orgId}/search/messages', {
+        const page = await unwrap<MessageSearchPage>(
+          api.GET('/v1/workspaces/{workspaceId}/search/messages', {
             params: {
-              path: { orgId },
+              path: { workspaceId },
               query: {
                 ...query,
                 limit: PAGE_SIZE,
@@ -38,7 +38,7 @@ export function messageSearchQuery(api: ApiClient, orgId: string, query: SearchQ
         );
         signal.throwIfAborted();
         page.items.forEach(checkMessage); // FE-ADR-010: `seq` goes into a URL and back
-        writePeople(client, orgId, page.people);
+        writePeople(client, workspaceId, page.people);
         return page;
       }),
     initialPageParam: FIRST_PAGE,

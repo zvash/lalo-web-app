@@ -8,6 +8,7 @@ import { FakeSearch } from './fake-search';
 
 export type Role = 'OWNER' | 'ADMIN' | 'MEMBER';
 export interface FakeOrg {
+  workspaceId: string;
   id: string;
   name: string;
   slug: string;
@@ -20,6 +21,7 @@ export interface FakeOrg {
 }
 export const ACME: Readonly<FakeOrg> = {
   id: '0193a2c4-0000-7000-8000-00000000a001',
+  workspaceId: '0193a2c4-0000-7000-8000-00000000b001',
   name: 'Acme Design',
   slug: 'acme-design',
   description: null,
@@ -31,6 +33,7 @@ export const ACME: Readonly<FakeOrg> = {
 };
 export const GLOBEX: Readonly<FakeOrg> = {
   id: '0193a2c4-0000-7000-8000-00000000a002',
+  workspaceId: '0193a2c4-0000-7000-8000-00000000b002',
   name: 'Globex',
   slug: 'globex',
   description: 'Second team',
@@ -80,7 +83,7 @@ export class FakeApi {
   readonly search = new FakeSearch(this.members, this.conversations);
   readonly invitations = new FakeInvitations(this.members, () => this.orgs);
   /** F5: tickets and the WebSocket; session.ready lists the organizations visible at that moment. */
-  readonly realtime = new FakeRealtime(() => this.#visible().map((org) => org.id));
+  readonly realtime = new FakeRealtime(() => this.#visible().map((org) => org.workspaceId));
   setMyRole(id: string, role: Role) {
     const org = this.orgs.find((o) => o.id === id);
     const me = this.members.list.find((m) => m.userId === ME_ID);
@@ -100,6 +103,34 @@ export class FakeApi {
 
   async install(context: BrowserContext): Promise<void> {
     await this.realtime.install(context);
+    await context.route('**/v1/me/workspaces', (route) =>
+      route.fulfill({
+        json: this.#visible().map(({ workspaceId, id, name, slug, role, username }) => ({
+          workspaceId,
+          orgId: id,
+          name,
+          organizationName: name,
+          slug,
+          role,
+          organizationRole: role,
+          username,
+          fullName: this.profile.fullName,
+          displayName: this.profile.displayName,
+        })),
+      }),
+    );
+    await context.route('**/v1/workspaces/**', (route) => {
+      const [, , , workspaceId, ...rest] = new URL(route.request().url()).pathname.split('/');
+      const org = this.orgs.find((row) => row.workspaceId === workspaceId);
+      if (!org) return this.#problem(route, { status: 404, code: 'ORGANIZATION_NOT_FOUND' });
+      if (this.removedFrom.has(org.id))
+        return this.#problem(route, { status: 403, code: 'NOT_A_MEMBER' });
+      if (rest[0] === 'conversations') return this.conversations.handle(route, org, rest);
+      if (rest[0] === 'search') return this.search.handle(route, org, rest[1]);
+      if (rest[0] === 'members' || rest[0] === 'leave')
+        return this.members.handle(route, org, rest);
+      return route.fallback();
+    });
     await context.route('**/v1/invitations/**', (route) => this.invitations.token(route));
     await context.route('**/v1/me', (route) => this.#me(route));
     await context.route(
@@ -176,10 +207,6 @@ export class FakeApi {
       const org = this.orgs.find((candidate) => candidate.id === orgId);
       if (org === undefined)
         return this.#problem(route, { status: 404, code: 'ORGANIZATION_NOT_FOUND' });
-      if (rest[0] === 'conversations') return this.conversations.handle(route, org, rest);
-      if (rest[0] === 'search') return this.search.handle(route, org, rest[1]);
-      if (rest[0] === 'members' || rest[0] === 'leave')
-        return this.members.handle(route, org, rest);
       if (rest[0] === 'invitations') return this.invitations.handle(route, org, rest);
       if (rest.length) return route.fallback();
       if (request.method() === 'GET') return route.fulfill({ json: detail(org) });
@@ -224,6 +251,7 @@ export class FakeApi {
       }
       const now = new Date().toISOString();
       org = {
+        workspaceId: `0193a2c4-0001-7000-8000-${String(this.orgs.length + 1).padStart(12, '0')}`,
         id: `0193a2c4-0000-7000-8000-${String(this.orgs.length + 1).padStart(12, '0')}`,
         name,
         slug,

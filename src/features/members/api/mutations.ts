@@ -1,9 +1,5 @@
-import {
-  useQueryClient,
-  useMutation,
-  type InfiniteData,
-  type QueryClient,
-} from '@tanstack/react-query';
+import { useWorkspaceMutation, type WorkspaceVariables } from '@/shared/api';
+import { useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import {
   queryKeys,
   mutationKeys,
@@ -12,7 +8,6 @@ import {
   markRemoved,
   replaceInPages,
   unwrap,
-  unwrapModel,
   isApiError,
   ErrorCodes,
   useApiClient,
@@ -24,41 +19,48 @@ import {
   type Organization,
   type OrgRole,
 } from '@/shared/api';
+import { organizationKeyForWorkspace } from '@/features/workspaces';
 import type { NamesPatch } from '../model/own-names';
 // src/features/members/api/mutations.ts
 type MemberPages = InfiniteData<CursorPage<Member>, string | null>;
 const sameUser = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** My role may have changed (D6): load the organization detail and the lists again. */
-function refreshMyRole(client: QueryClient, orgId: string): void {
-  void client.invalidateQueries({ queryKey: queryKeys.org(orgId), exact: true });
+function refreshMyRole(client: QueryClient, workspaceId: string): void {
+  const key = organizationKeyForWorkspace(client, workspaceId);
+  if (key) void client.invalidateQueries({ queryKey: key, exact: true });
   void client.invalidateQueries({ queryKey: queryKeys.me() });
-  void client.invalidateQueries({ queryKey: queryKeys.membersAll(orgId) }); // details may appear or go away
+  void client.invalidateQueries({ queryKey: queryKeys.membersAll(workspaceId) }); // details may appear or go away
 }
-const onForbidden = (client: QueryClient, orgId: string) => (error: unknown) => {
-  if (isApiError(error) && error.is(ErrorCodes.FORBIDDEN)) refreshMyRole(client, orgId);
+const onForbidden = (client: QueryClient, workspaceId: string) => (error: unknown) => {
+  if (isApiError(error) && error.is(ErrorCodes.FORBIDDEN)) refreshMyRole(client, workspaceId);
 };
 
-export function useUpdateOwnNamesMutation(orgId: string) {
+export function useUpdateOwnNamesMutation(workspaceId: string) {
   const api = useApiClient();
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: mutationKeys.updateOwnNames(orgId),
-    scope: { id: `names:${orgId}` }, // two quick saves run one after another (F2 C5)
-    mutationFn: (patch: NamesPatch) =>
-      unwrapModel<MemberNames>(
-        api.PATCH('/v1/orgs/{orgId}/members/me', { params: { path: { orgId } }, body: patch }),
+  return useWorkspaceMutation(workspaceId, {
+    mutationKey: mutationKeys.updateOwnNames(workspaceId),
+    scope: { id: `names:${workspaceId}` }, // two quick saves run one after another (F2 C5)
+    mutationFn: ({ workspaceId, input: patch }: WorkspaceVariables<NamesPatch>) =>
+      unwrap<MemberNames>(
+        api.PATCH('/v1/workspaces/{workspaceId}/members/me', {
+          params: { path: { workspaceId } },
+          body: patch,
+        }),
       ),
     retry: shouldRetryIdempotentWrite,
     retryDelay: writeRetryDelay,
-    onError: onForbidden(queryClient, orgId),
+    onError: onForbidden(queryClient, workspaceId),
     onSuccess: (names) => {
-      writePeople(queryClient, orgId, [{ ...names, status: 'ACTIVE' }]); // every label of mine updates (D3)
-      queryClient.setQueryData<Organization>(queryKeys.org(orgId), (org) =>
-        org === undefined
-          ? undefined
-          : { ...org, username: names.username, nickname: names.nickname },
-      );
+      writePeople(queryClient, workspaceId, [{ ...names, status: 'ACTIVE' }]); // every label of mine updates (D3)
+      const key = organizationKeyForWorkspace(queryClient, workspaceId);
+      if (key)
+        queryClient.setQueryData<Organization>(key, (org) =>
+          org === undefined
+            ? undefined
+            : { ...org, username: names.username, nickname: names.nickname },
+        );
       void queryClient.invalidateQueries({ queryKey: queryKeys.me() }); // memberships carry my names
     },
   });
@@ -69,15 +71,15 @@ export interface RoleChange {
   readonly role: OrgRole;
 }
 
-export function useChangeRoleMutation(orgId: string) {
+export function useChangeRoleMutation(workspaceId: string) {
   const api = useApiClient();
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: mutationKeys.changeRole(orgId),
-    mutationFn: ({ userId, role }: RoleChange) =>
-      unwrapModel<Member>(
-        api.PATCH('/v1/orgs/{orgId}/members/{userId}', {
-          params: { path: { orgId, userId } },
+  return useWorkspaceMutation(workspaceId, {
+    mutationKey: mutationKeys.changeRole(workspaceId),
+    mutationFn: ({ workspaceId, input: { userId, role } }: WorkspaceVariables<RoleChange>) =>
+      unwrap<Member>(
+        api.PATCH('/v1/workspaces/{workspaceId}/members/{userId}', {
+          params: { path: { workspaceId, userId } },
           body: { role },
         }),
       ),
@@ -85,51 +87,58 @@ export function useChangeRoleMutation(orgId: string) {
     retryDelay: writeRetryDelay,
     onSuccess: (member) => {
       // D2: the answer holds the new state → write it; no list refetch.
-      writePeople(queryClient, orgId, [personOfMember(member)]);
-      queryClient.setQueriesData<MemberPages>({ queryKey: queryKeys.membersAll(orgId) }, (data) =>
-        replaceInPages(data, (item) => sameUser(item.userId, member.userId), member),
+      writePeople(queryClient, workspaceId, [personOfMember(member)]);
+      queryClient.setQueriesData<MemberPages>(
+        { queryKey: queryKeys.membersAll(workspaceId) },
+        (data) => replaceInPages(data, (item) => sameUser(item.userId, member.userId), member),
       );
       // Q11: the UI never changes my own role, so my role is refreshed only after a 403 (onForbidden).
     },
-    onError: onForbidden(queryClient, orgId),
+    onError: onForbidden(queryClient, workspaceId),
   });
 }
 
-export function useRemoveMemberMutation(orgId: string) {
+export function useRemoveMemberMutation(workspaceId: string) {
   const api = useApiClient();
   const queryClient = useQueryClient();
   const afterRemoval = (userId: string) => {
-    markRemoved(queryClient, orgId, userId); // labels elsewhere become "Removed member" (TRD 8.11)
+    markRemoved(queryClient, workspaceId, userId); // labels elsewhere become "Removed member" (TRD 8.11)
     // D2: 204 has no body and the row moves between filters → invalidate every filter.
-    void queryClient.invalidateQueries({ queryKey: queryKeys.membersAll(orgId) });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.memberSearchAll(orgId) }); // F8: search finds active members only
+    void queryClient.invalidateQueries({ queryKey: queryKeys.membersAll(workspaceId) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.memberSearchAll(workspaceId) }); // F8: search finds active members only
   };
-  return useMutation({
-    mutationKey: mutationKeys.removeMember(orgId),
-    mutationFn: ({ userId }: { readonly userId: string }) =>
+  return useWorkspaceMutation(workspaceId, {
+    mutationKey: mutationKeys.removeMember(workspaceId),
+    mutationFn: ({
+      workspaceId,
+      input: { userId },
+    }: WorkspaceVariables<{ readonly userId: string }>) =>
       unwrap(
-        api.DELETE('/v1/orgs/{orgId}/members/{userId}', { params: { path: { orgId, userId } } }),
+        api.DELETE('/v1/workspaces/{workspaceId}/members/{userId}', {
+          params: { path: { workspaceId, userId } },
+        }),
       ),
     retry: shouldRetryIdempotentWrite,
     retryDelay: writeRetryDelay,
-    onSuccess: (_data, { userId }) => {
+    onSuccess: (_data, { input: { userId } }) => {
       afterRemoval(userId);
     },
-    onError: (error, { userId }) => {
+    onError: (error, { input: { userId } }) => {
       // Q2: after a lost 204 the retry finds no active member; someone else may also have removed them.
       if (isApiError(error) && error.is(ErrorCodes.MEMBER_NOT_FOUND)) afterRemoval(userId);
-      onForbidden(queryClient, orgId)(error);
+      onForbidden(queryClient, workspaceId)(error);
     },
   });
 }
 
-export function useLeaveOrganizationMutation(orgId: string) {
+export function useLeaveOrganizationMutation(workspaceId: string) {
   const queryClient = useQueryClient();
   const api = useApiClient();
-  return useMutation({
-    mutationKey: mutationKeys.leaveOrg(orgId),
-    mutationFn: () => unwrap(api.POST('/v1/orgs/{orgId}/leave', { params: { path: { orgId } } })),
-    onError: onForbidden(queryClient, orgId),
+  return useWorkspaceMutation(workspaceId, {
+    mutationKey: mutationKeys.leaveOrg(workspaceId),
+    mutationFn: ({ workspaceId }) =>
+      unwrap(api.POST('/v1/workspaces/{workspaceId}/leave', { params: { path: { workspaceId } } })),
+    onError: onForbidden(queryClient, workspaceId),
     retry: false, // Q2: not idempotent; the caller runs the organization exit on success (Step 8.3)
   });
 }

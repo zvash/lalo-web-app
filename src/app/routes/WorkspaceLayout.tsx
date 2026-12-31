@@ -1,3 +1,5 @@
+import { useWorkspace, OrgSwitcher, rememberLastWorkspace } from '@/features/workspaces';
+import { useOrgExit } from '../org-exit';
 import { AppShell } from '../shell/AppShell';
 import { FindPeople } from '../shell/FindPeople';
 import { OrgNav } from '../shell/OrgNav';
@@ -6,7 +8,7 @@ import { useRouteFocus } from '../shell/use-route-focus';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useLocation, Outlet, useParams } from 'react-router';
-import { OrgSwitcher, accessLossOf, orgQuery, rememberLastOrg } from '@/features/organizations';
+import { accessLossOf, orgQuery } from '@/features/organizations';
 import { meQuery } from '@/features/profile';
 import { isApiError, useApiClient } from '@/shared/api';
 import { isUuid } from '@/shared/lib/ids';
@@ -19,16 +21,36 @@ import { usePendingSendsGuard } from '../shell/use-pending-sends-guard';
 import { useConversationKeys } from '../shell/use-conversation-keys';
 import { RealtimeBanner } from '../realtime/RealtimeBanner';
 
-export function OrgLayout() {
-  const { orgId = '' } = useParams();
-  if (!isUuid(orgId)) return <NotFoundPage />; // no request for /o/not-an-id
-  // key: another organization starts with fresh UI state (open switcher, form input) (C8)
-  return <OrgArea key={orgId} orgId={orgId} />;
+export function WorkspaceLayout() {
+  const { orgId, workspaceId } = useParams();
+  if (!isUuid(workspaceId ?? orgId ?? '')) return <NotFoundPage />;
+  return <ResolvedArea />;
 }
-
-function OrgArea({ orgId }: { orgId: string }) {
+function Missing({ id }: { id: string }) {
+  const exit = useOrgExit();
+  useEffect(() => {
+    void exit(id, 'ORGANIZATION_NOT_FOUND');
+  }, [id, exit]);
+  return <LoadingScreen />;
+}
+function ResolvedArea() {
+  const workspace = useWorkspace();
+  const { workspaceId } = useParams();
+  if (workspace.isPending) return <LoadingScreen />;
+  if (workspace.isError)
+    return <InlineError error={workspace.error} onRetry={() => void workspace.refetch()} />;
+  if (!workspace.data) return workspaceId ? <Missing id={workspaceId} /> : <NotFoundPage />;
+  return (
+    <OrgArea
+      key={workspace.data.workspaceId}
+      orgId={workspace.data.orgId}
+      workspaceId={workspace.data.workspaceId}
+    />
+  );
+}
+function OrgArea({ orgId, workspaceId }: { orgId: string; workspaceId: string }) {
   usePendingSendsGuard();
-  useConversationKeys(orgId);
+  useConversationKeys(workspaceId);
   const location = useLocation();
   const shellRef = useRef<HTMLDivElement>(null);
   useRouteFocus(shellRef, location.pathname);
@@ -38,8 +60,8 @@ function OrgArea({ orgId }: { orgId: string }) {
   const userId = me?.userId;
   useEffect(() => {
     // Remember only an organization that loaded: then the person is a member (Q4).
-    if (org.isSuccess && userId !== undefined) rememberLastOrg({ userId, orgId });
-  }, [org.isSuccess, userId, orgId]);
+    if (org.isSuccess && userId !== undefined) rememberLastWorkspace({ userId, workspaceId });
+  }, [org.isSuccess, userId, workspaceId]);
 
   if (org.isPending) return <LoadingScreen />;
   if (org.isError) {
@@ -60,17 +82,17 @@ function OrgArea({ orgId }: { orgId: string }) {
       <AppShell
         sidebar={
           <FeatureErrorBoundary area="sidebar" resetKey={location.pathname}>
-            <OrgSwitcher orgId={orgId} />
-            {userId && <FindPeople orgId={orgId} meId={userId} />}
+            <OrgSwitcher workspaceId={workspaceId} />
+            {userId && <FindPeople workspaceId={workspaceId} meId={userId} />}
             {userId && (
               <ConversationList
-                orgId={orgId}
+                workspaceId={workspaceId}
                 meId={userId}
-                groupAction={<NewGroupButton orgId={orgId} meId={userId} />}
+                groupAction={<NewGroupButton workspaceId={workspaceId} meId={userId} />}
               />
             )}
-            <OrgNav orgId={orgId} role={org.data.role} />
-            <UserMenu org={org.data} />
+            <OrgNav workspaceId={workspaceId} orgId={orgId} role={org.data.role} />
+            <UserMenu workspaceId={workspaceId} org={org.data} />
           </FeatureErrorBoundary>
         }
         connectionStatus={<RealtimeBanner />}

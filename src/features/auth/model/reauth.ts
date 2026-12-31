@@ -4,7 +4,11 @@ import { safeReturnTo } from './return-to';
 
 export const REAUTH_TTL_MS = 10 * 60_000;
 
-const draftSchema = z.object({ orgId: z.string(), conversationId: z.string(), text: z.string() });
+const draftSchema = z.object({
+  workspaceId: z.string(),
+  conversationId: z.string(),
+  text: z.string(),
+});
 const recordSchema = z.object({
   v: z.literal(1),
   savedAt: z.number(),

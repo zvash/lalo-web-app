@@ -28,7 +28,7 @@ import { filterPeople } from '../model/people-filter';
 import { toggleChoice } from '../model/group-rules';
 
 export interface PeoplePickerProps {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly label: string;
   readonly hint?: string;
@@ -58,7 +58,7 @@ const ACTIVE_ONLY = { status: 'ACTIVE' } as const; // allowed for every role (ba
  * matches among the loaded people at once, then the answer of member search, which knows the whole organization.
  */
 export function PeoplePicker({
-  orgId,
+  workspaceId,
   meId,
   label,
   hint,
@@ -73,7 +73,7 @@ export function PeoplePicker({
 }: PeoplePickerProps) {
   const { t } = useTranslation();
   const api = useApiClient();
-  const members = useInfiniteQuery(membersQuery(api, orgId, ACTIVE_ONLY));
+  const members = useInfiniteQuery(membersQuery(api, workspaceId, ACTIVE_ONLY));
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
@@ -85,7 +85,7 @@ export function PeoplePicker({
     () => members.data?.pages.flatMap((page) => page.items.map(personOfMember)) ?? [],
     [members.data],
   );
-  const search = useMemberSearch(orgId, query);
+  const search = useMemberSearch(workspaceId, query);
   const paused = useSearchPause() > 0 && search.pending;
   const found = search.members;
   const options = useMemo(() => {
@@ -204,7 +204,7 @@ export function PeoplePicker({
           {selected.map((userId) => (
             <Chip
               key={userId}
-              orgId={orgId}
+              workspaceId={workspaceId}
               userId={userId}
               problem={problems.get(userId) ?? null}
               disabled={disabled}
@@ -271,7 +271,7 @@ export function PeoplePicker({
             <PickerOption
               key={person.userId}
               id={optionId(person.userId)}
-              orgId={orgId}
+              workspaceId={workspaceId}
               person={person}
               selected={selected.includes(person.userId)}
               disabled={!choosable(person.userId)}
@@ -325,7 +325,7 @@ export function PeoplePicker({
 /** One option (memo, TRD 8.7). `tabIndex={-1}`: never in the Tab order; focus stays in the text box (G1). */
 const PickerOption = memo(function PickerOption(props: {
   readonly id: string;
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly person: PersonName;
   readonly selected: boolean;
   readonly disabled: boolean;
@@ -334,7 +334,7 @@ const PickerOption = memo(function PickerOption(props: {
   readonly onMouseDown: (event: MouseEvent<HTMLDivElement>) => void;
 }) {
   const { t } = useTranslation();
-  const person = usePerson(props.orgId, props.person.userId, props.person) ?? props.person;
+  const person = usePerson(props.workspaceId, props.person.userId, props.person) ?? props.person;
   return (
     <div
       id={props.id}
@@ -362,14 +362,14 @@ const PickerOption = memo(function PickerOption(props: {
 });
 
 function Chip(props: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly userId: string;
   readonly problem: string | null;
   readonly disabled: boolean;
   readonly onRemove: (userId: string) => void;
 }) {
   const { t } = useTranslation();
-  const person = usePerson(props.orgId, props.userId);
+  const person = usePerson(props.workspaceId, props.userId);
   const name = useLabelString(person);
   return (
     <li

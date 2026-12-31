@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useWorkspaceMutation, type WorkspaceVariables } from '@/shared/api';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   checkConversation,
   ErrorCodes,
@@ -9,7 +10,6 @@ import {
   shouldRetryIdempotentPost,
   shouldRetryIdempotentWrite,
   unwrap,
-  unwrapModel,
   useApiClient,
   writeRetryDelay,
   type AddMembersResult,
@@ -30,10 +30,10 @@ export interface AddPeopleBody {
 }
 
 /** The people picker's source may hold someone who left meanwhile (422 NOT_ACTIVE_MEMBERS): reload it. */
-function onAdmissionError(client: ReturnType<typeof useQueryClient>, orgId: string) {
+function onAdmissionError(client: ReturnType<typeof useQueryClient>, workspaceId: string) {
   return (error: unknown) => {
     if (isApiError(error) && error.is(ErrorCodes.NOT_ACTIVE_MEMBERS))
-      void client.invalidateQueries({ queryKey: queryKeys.membersAll(orgId) });
+      void client.invalidateQueries({ queryKey: queryKeys.membersAll(workspaceId) });
   };
 }
 
@@ -41,13 +41,13 @@ function onAdmissionError(client: ReturnType<typeof useQueryClient>, orgId: stri
 function onCreatorError(
   api: ReturnType<typeof useApiClient>,
   client: ReturnType<typeof useQueryClient>,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
 ) {
   return (error: unknown) => {
     if (!isApiError(error) || !error.is(ErrorCodes.NOT_GROUP_CREATOR)) return;
-    void refreshConversation(api, client, orgId, conversationId).catch(() => undefined);
-    invalidateGroupMembers(client, orgId, conversationId);
+    void refreshConversation(api, client, workspaceId, conversationId).catch(() => undefined);
+    invalidateGroupMembers(client, workspaceId, conversationId);
   };
 }
 
@@ -55,16 +55,19 @@ function onCreatorError(
  * GRP-01–GRP-04: POST /groups with an Idempotency-Key per action (TRD 7.3, F2 C5). The key travels in the
  * variables, so TanStack's retries send the same one; the dialog makes the attempt once per click (nextAttempt).
  */
-export function useCreateGroupMutation(orgId: string) {
+export function useCreateGroupMutation(workspaceId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  return useMutation({
-    mutationKey: mutationKeys.createGroup(orgId),
-    mutationFn: async ({ key, body }: IdempotentAttempt<CreateGroupBody>) =>
+  return useWorkspaceMutation(workspaceId, {
+    mutationKey: mutationKeys.createGroup(workspaceId),
+    mutationFn: async ({
+      workspaceId,
+      input: { key, body },
+    }: WorkspaceVariables<IdempotentAttempt<CreateGroupBody>>) =>
       checkConversation(
-        await unwrapModel<Conversation>(
-          api.POST('/v1/orgs/{orgId}/conversations/groups', {
-            params: { path: { orgId }, header: { 'Idempotency-Key': key } },
+        await unwrap<Conversation>(
+          api.POST('/v1/workspaces/{workspaceId}/conversations/groups', {
+            params: { path: { workspaceId }, header: { 'Idempotency-Key': key } },
             body: { name: body.name, memberIds: [...body.memberIds] },
           }),
         ),
@@ -72,23 +75,26 @@ export function useCreateGroupMutation(orgId: string) {
     retry: shouldRetryIdempotentPost, // network, 408, 5xx, 409 IDEMPOTENCY_KEY_IN_USE; never 429
     retryDelay: writeRetryDelay,
     onSuccess: (group) => {
-      writeConversation(client, orgId, group); // the sidebar shows it at once; the page opens it next
+      writeConversation(client, workspaceId, group); // the sidebar shows it at once; the page opens it next
     },
-    onError: onAdmissionError(client, orgId),
+    onError: onAdmissionError(client, workspaceId),
   });
 }
 
 /** GRP-05, GRP-06, GRP-11: add 1–50 people. Every member may add; the dialog warns first (Q6). */
-export function useAddPeopleMutation(orgId: string, conversationId: string) {
+export function useAddPeopleMutation(workspaceId: string, conversationId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  const onAdmission = onAdmissionError(client, orgId);
-  return useMutation({
-    mutationKey: mutationKeys.addToGroup(orgId, conversationId),
-    mutationFn: async ({ key, body }: IdempotentAttempt<AddPeopleBody>) => {
-      const result = await unwrapModel<AddMembersResult>(
-        api.POST('/v1/orgs/{orgId}/conversations/{id}/members', {
-          params: { path: { orgId, id: conversationId }, header: { 'Idempotency-Key': key } },
+  const onAdmission = onAdmissionError(client, workspaceId);
+  return useWorkspaceMutation(workspaceId, {
+    mutationKey: mutationKeys.addToGroup(workspaceId, conversationId),
+    mutationFn: async ({
+      workspaceId,
+      input: { key, body },
+    }: WorkspaceVariables<IdempotentAttempt<AddPeopleBody>>) => {
+      const result = await unwrap<AddMembersResult>(
+        api.POST('/v1/workspaces/{workspaceId}/conversations/{id}/members', {
+          params: { path: { workspaceId, id: conversationId }, header: { 'Idempotency-Key': key } },
           body: { userIds: [...body.userIds] },
         }),
       );
@@ -100,11 +106,11 @@ export function useAddPeopleMutation(orgId: string, conversationId: string) {
     onSuccess: (result) => {
       // Nobody new (seq null): nothing changed on the server (backend TRD 8.6 step 4.5).
       if (result.seq !== null)
-        void afterGroupChange(api, client, orgId, conversationId, toSeq(result.seq));
+        void afterGroupChange(api, client, workspaceId, conversationId, toSeq(result.seq));
     },
     onError: (error) => {
       onAdmission(error);
-      onCreatorError(api, client, orgId, conversationId)(error);
+      onCreatorError(api, client, workspaceId, conversationId)(error);
     },
   });
 }
@@ -113,26 +119,29 @@ export function useAddPeopleMutation(orgId: string, conversationId: string) {
  * GRP-07: the creator removes one person. DELETE repeats safely (TRD 7.3): after a lost 204 the retry gets
  * 404 NOT_A_GROUP_MEMBER, which means "already removed" (Q10).
  */
-export function useRemoveFromGroupMutation(orgId: string, conversationId: string) {
+export function useRemoveFromGroupMutation(workspaceId: string, conversationId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  return useMutation({
-    mutationKey: mutationKeys.removeFromGroup(orgId, conversationId),
-    mutationFn: ({ userId }: { readonly userId: string }) =>
+  return useWorkspaceMutation(workspaceId, {
+    mutationKey: mutationKeys.removeFromGroup(workspaceId, conversationId),
+    mutationFn: ({
+      workspaceId,
+      input: { userId },
+    }: WorkspaceVariables<{ readonly userId: string }>) =>
       unwrap(
-        api.DELETE('/v1/orgs/{orgId}/conversations/{id}/members/{userId}', {
-          params: { path: { orgId, id: conversationId, userId } },
+        api.DELETE('/v1/workspaces/{workspaceId}/conversations/{id}/members/{userId}', {
+          params: { path: { workspaceId, id: conversationId, userId } },
         }),
       ),
     retry: shouldRetryIdempotentWrite,
     retryDelay: writeRetryDelay,
     onSuccess: () => {
-      void afterGroupChange(api, client, orgId, conversationId, null);
+      void afterGroupChange(api, client, workspaceId, conversationId, null);
     },
     onError: (error) => {
       if (isApiError(error) && error.is(ErrorCodes.NOT_A_GROUP_MEMBER))
-        void afterGroupChange(api, client, orgId, conversationId, null);
-      onCreatorError(api, client, orgId, conversationId)(error);
+        void afterGroupChange(api, client, workspaceId, conversationId, null);
+      onCreatorError(api, client, workspaceId, conversationId)(error);
     },
   });
 }
@@ -142,14 +151,17 @@ export function useRemoveFromGroupMutation(orgId: string, conversationId: string
  * the conversation prefix, so the global exit does not show "We could not find this conversation." for a manual retry
  * after a lost 204: the dialog treats that 404 as "you left" (Q10). The page runs the exit (onLeft).
  */
-export function useLeaveGroupMutation(orgId: string) {
+export function useLeaveGroupMutation(workspaceId: string) {
   const api = useApiClient();
-  return useMutation({
-    mutationKey: mutationKeys.leaveGroup(orgId),
-    mutationFn: ({ conversationId }: { readonly conversationId: string }) =>
+  return useWorkspaceMutation(workspaceId, {
+    mutationKey: mutationKeys.leaveGroup(workspaceId),
+    mutationFn: ({
+      workspaceId,
+      input: { conversationId },
+    }: WorkspaceVariables<{ readonly conversationId: string }>) =>
       unwrap(
-        api.POST('/v1/orgs/{orgId}/conversations/{id}/leave', {
-          params: { path: { orgId, id: conversationId } },
+        api.POST('/v1/workspaces/{workspaceId}/conversations/{id}/leave', {
+          params: { path: { workspaceId, id: conversationId } },
         }),
       ),
     retry: false,
@@ -162,16 +174,16 @@ export function isAlreadyLeft(error: unknown): boolean {
 }
 
 /** GRP-19: the creator renames. The answer is the summary (also for an unchanged name, backend TRD 9.2). */
-export function useRenameGroupMutation(orgId: string, conversationId: string) {
+export function useRenameGroupMutation(workspaceId: string, conversationId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  return useMutation({
-    mutationKey: mutationKeys.renameGroup(orgId, conversationId),
-    mutationFn: async (name: string) =>
+  return useWorkspaceMutation(workspaceId, {
+    mutationKey: mutationKeys.renameGroup(workspaceId, conversationId),
+    mutationFn: async ({ workspaceId, input: name }: WorkspaceVariables<string>) =>
       checkConversation(
-        await unwrapModel<Conversation>(
-          api.PATCH('/v1/orgs/{orgId}/conversations/{id}', {
-            params: { path: { orgId, id: conversationId } },
+        await unwrap<Conversation>(
+          api.PATCH('/v1/workspaces/{workspaceId}/conversations/{id}', {
+            params: { path: { workspaceId, id: conversationId } },
             body: { name },
           }),
         ),
@@ -179,11 +191,11 @@ export function useRenameGroupMutation(orgId: string, conversationId: string) {
     retry: shouldRetryIdempotentWrite, // the same name twice is a no-op (backend TRD 8.7)
     retryDelay: writeRetryDelay,
     onSuccess: (group) => {
-      writeConversation(client, orgId, group);
-      void catchUpTimeline(api, client, orgId, conversationId, toSeq(group.lastSeq)).catch(
+      writeConversation(client, workspaceId, group);
+      void catchUpTimeline(api, client, workspaceId, conversationId, toSeq(group.lastSeq)).catch(
         () => undefined,
       );
     },
-    onError: onCreatorError(api, client, orgId, conversationId),
+    onError: onCreatorError(api, client, workspaceId, conversationId),
   });
 }

@@ -30,10 +30,11 @@ import { timelineQuery } from './queries';
 const NO_BOUND = Number.MAX_SAFE_INTEGER;
 const RANGE_LIMIT = 100; // one request covers the < 80 rendered rows (TRD 8.6)
 
-const entry = (client: QueryClient, orgId: string, conversationId: string) =>
-  client
-    .getQueryCache()
-    .find<TimelineWindow>({ queryKey: queryKeys.timeline(orgId, conversationId), exact: true });
+const entry = (client: QueryClient, workspaceId: string, conversationId: string) =>
+  client.getQueryCache().find<TimelineWindow>({
+    queryKey: queryKeys.timeline(workspaceId, conversationId),
+    exact: true,
+  });
 /** A timeline is on screen when a component observes it (the LRU uses the same rule, F4 Step 7.2). */
 const onScreen = (query: Query<TimelineWindow> | undefined) =>
   (query?.getObserversCount() ?? 0) > 0;
@@ -45,16 +46,16 @@ const onScreen = (query: Query<TimelineWindow> | undefined) =>
 async function afterFirstLoad(
   api: ApiClient,
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
 ) {
-  const query = entry(client, orgId, conversationId);
+  const query = entry(client, workspaceId, conversationId);
   if (
     query !== undefined &&
     query.state.data === undefined &&
     query.state.fetchStatus === 'fetching'
   )
-    await client.query(timelineQuery(api, orgId, conversationId)).catch(() => undefined);
+    await client.query(timelineQuery(api, workspaceId, conversationId)).catch(() => undefined);
 }
 
 // Use the existing history mutation key so the global access-loss hooks see failed
@@ -62,7 +63,7 @@ async function afterFirstLoad(
 function readLiveHistory(
   api: ApiClient,
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   bounds: Bounds,
   signal?: AbortSignal,
@@ -70,13 +71,14 @@ function readLiveHistory(
   return client
     .getMutationCache()
     .build(client, {
-      mutationKey: mutationKeys.history(orgId, conversationId),
-      mutationFn: () => fetchHistory(api, client, orgId, conversationId, bounds, signal),
+      mutationKey: mutationKeys.history(workspaceId, conversationId),
+      mutationFn: ({ workspaceId }: { workspaceId: string }) =>
+        fetchHistory(api, client, workspaceId, conversationId, bounds, signal),
       retry: false,
       gcTime: 0,
       networkMode: 'always',
     })
-    .execute(undefined);
+    .execute({ workspaceId });
 }
 
 /**
@@ -86,7 +88,7 @@ function readLiveHistory(
 export async function fillThenInsert(
   api: ApiClient,
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   gap: Gap,
   message: Message | null,
@@ -96,7 +98,7 @@ export async function fillThenInsert(
   try {
     fill = await fillGap(
       (afterSeq, beforeSeq) =>
-        readLiveHistory(api, client, orgId, conversationId, { afterSeq, beforeSeq }, signal),
+        readLiveHistory(api, client, workspaceId, conversationId, { afterSeq, beforeSeq }, signal),
       gap.afterSeq,
       gap.beforeSeq,
     );
@@ -114,7 +116,7 @@ export async function fillThenInsert(
     fill = { kind: 'tooLarge', afterSeq: gap.afterSeq };
   }
   // Read after the last await (E1): the updater gets the window as it is now.
-  client.setQueryData<TimelineWindow>(queryKeys.timeline(orgId, conversationId), (w) =>
+  client.setQueryData<TimelineWindow>(queryKeys.timeline(workspaceId, conversationId), (w) =>
     w === undefined ? w : applyGapFill(w, fill, message),
   );
 }
@@ -123,19 +125,20 @@ export async function fillThenInsert(
 export async function applyLiveMessage(
   api: ApiClient,
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   message: Message,
+  previousSeq: number,
 ): Promise<void> {
-  await afterFirstLoad(api, client, orgId, conversationId);
-  const key = queryKeys.timeline(orgId, conversationId);
+  await afterFirstLoad(api, client, workspaceId, conversationId);
+  const key = queryKeys.timeline(workspaceId, conversationId);
   const current = client.getQueryData<TimelineWindow>(key);
   if (current === undefined) return; // not cached: the next open loads it
-  const { window, gap } = applyMessageCreated(current, message);
+  const { window, gap } = applyMessageCreated(current, message, previousSeq);
   client.setQueryData<TimelineWindow>(key, (latest) => (latest === current ? window : latest));
   // A cached window that nobody looks at catches up when it opens again (F4 Q3): no requests for it now.
-  if (gap !== null && onScreen(entry(client, orgId, conversationId)))
-    await fillThenInsert(api, client, orgId, conversationId, gap, message);
+  if (gap !== null && onScreen(entry(client, workspaceId, conversationId)))
+    await fillThenInsert(api, client, workspaceId, conversationId, gap, message);
 }
 
 /**
@@ -145,12 +148,12 @@ export async function applyLiveMessage(
 export async function applyLivePatch(
   api: ApiClient,
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   change: MessageChange,
 ): Promise<void> {
-  await afterFirstLoad(api, client, orgId, conversationId);
-  const key = queryKeys.timeline(orgId, conversationId);
+  await afterFirstLoad(api, client, workspaceId, conversationId);
+  const key = queryKeys.timeline(workspaceId, conversationId);
   const current = client.getQueryData<TimelineWindow>(key);
   if (current === undefined) return;
   if (findMessage(current, change.id) !== undefined) {
@@ -162,9 +165,9 @@ export async function applyLivePatch(
   const first = current.messages[0]?.seq;
   const last = current.messages.at(-1)?.seq ?? 0;
   if (current.hasNewer || (first !== undefined && change.seq < first)) return; // not this window's part
-  if (!onScreen(entry(client, orgId, conversationId))) return;
+  if (!onScreen(entry(client, workspaceId, conversationId))) return;
   const gap = { afterSeq: Math.min(last, change.seq - 1), beforeSeq: change.seq + 1 };
-  await fillThenInsert(api, client, orgId, conversationId, gap, null);
+  await fillThenInsert(api, client, workspaceId, conversationId, gap, null);
 }
 
 /**
@@ -174,21 +177,23 @@ export async function applyLivePatch(
 export async function reconcileTimeline(
   api: ApiClient,
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   signal?: AbortSignal,
 ): Promise<void> {
   // The first page may have been read before the socket connected.
-  await afterFirstLoad(api, client, orgId, conversationId);
-  if (signal?.aborted || !onScreen(entry(client, orgId, conversationId))) return;
-  const before = client.getQueryData<TimelineWindow>(queryKeys.timeline(orgId, conversationId));
+  await afterFirstLoad(api, client, workspaceId, conversationId);
+  if (signal?.aborted || !onScreen(entry(client, workspaceId, conversationId))) return;
+  const before = client.getQueryData<TimelineWindow>(
+    queryKeys.timeline(workspaceId, conversationId),
+  );
   if (before === undefined) return;
   if (!before.hasNewer) {
     const last = before.messages.at(-1)?.seq ?? 0;
     await fillThenInsert(
       api,
       client,
-      orgId,
+      workspaceId,
       conversationId,
       { afterSeq: last, beforeSeq: NO_BOUND },
       null,
@@ -200,12 +205,12 @@ export async function reconcileTimeline(
   const page = await readLiveHistory(
     api,
     client,
-    orgId,
+    workspaceId,
     conversationId,
     { afterSeq: range.first - 1, beforeSeq: range.last + 1, limit: RANGE_LIMIT },
     signal,
   );
-  client.setQueryData<TimelineWindow>(queryKeys.timeline(orgId, conversationId), (w) =>
+  client.setQueryData<TimelineWindow>(queryKeys.timeline(workspaceId, conversationId), (w) =>
     w === undefined ? w : refreshRange(w, page.items),
   );
 }
@@ -218,19 +223,21 @@ export async function reconcileTimeline(
 export async function catchUpTimeline(
   api: ApiClient,
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   seq: Seq,
 ): Promise<void> {
-  await afterFirstLoad(api, client, orgId, conversationId);
-  const current = client.getQueryData<TimelineWindow>(queryKeys.timeline(orgId, conversationId));
+  await afterFirstLoad(api, client, workspaceId, conversationId);
+  const current = client.getQueryData<TimelineWindow>(
+    queryKeys.timeline(workspaceId, conversationId),
+  );
   if (current === undefined || current.hasNewer) return; // away from the live end: "Jump to latest" covers it
   const last = current.messages.at(-1)?.seq ?? 0;
-  if (last >= seq || !onScreen(entry(client, orgId, conversationId))) return;
+  if (last >= seq || !onScreen(entry(client, workspaceId, conversationId))) return;
   await fillThenInsert(
     api,
     client,
-    orgId,
+    workspaceId,
     conversationId,
     { afterSeq: last, beforeSeq: seq + 1 },
     null,
@@ -246,14 +253,14 @@ export async function catchUpTimeline(
 export async function repairNames(
   api: ApiClient,
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   message: Message,
 ): Promise<void> {
-  if (!onScreen(entry(client, orgId, conversationId))) return;
-  const people = client.getQueryData<People>(queryKeys.people(orgId)) ?? NO_PEOPLE;
+  if (!onScreen(entry(client, workspaceId, conversationId))) return;
+  const people = client.getQueryData<People>(queryKeys.people(workspaceId)) ?? NO_PEOPLE;
   if (personIdsOf(message).every((id) => Object.hasOwn(people, id))) return;
-  await readLiveHistory(api, client, orgId, conversationId, {
+  await readLiveHistory(api, client, workspaceId, conversationId, {
     afterSeq: message.seq - 1,
     beforeSeq: message.seq + 1,
     limit: 1,

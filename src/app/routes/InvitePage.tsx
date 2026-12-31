@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useOpenOrganization } from '@/features/workspaces';
 import { useTranslation } from 'react-i18next';
 import { useAuthSession, useAuthSnapshot, SignInActions } from '@/features/auth';
 import { InvitationFlow } from '@/features/invitations';
@@ -17,7 +17,7 @@ function InviteMessage({ title, body }: { title: string; body: string }) {
 // src/app/routes/InvitePage.tsx
 export function InvitePage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const open = useOpenOrganization();
   const auth = useAuthSession();
   const signedIn = useAuthSnapshot().status === 'signedIn';
   // Read once (the token does not change while the page is open). Later clearing only touches storage.
@@ -49,7 +49,7 @@ export function InvitePage() {
         onFinal={clear}
         onJoined={(org) => {
           clear();
-          void navigate(`/o/${org.id}`, { replace: true });
+          void open(org.id);
         }}
         onSignOut={() => {
           void auth.signOut();

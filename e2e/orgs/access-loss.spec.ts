@@ -18,6 +18,9 @@ test("ID-11: a 403 NOT_A_MEMBER on a query removes the organization's cache and 
   await page.clock.install();
   await signIn(page, t); // Acme Design is open and cached
   expect(hasOrgKeys(await cachedKeys(page), ACME.id)).toBe(true);
+  expect(
+    (await cachedKeys(page)).some((key) => key[0] === 'workspace' && key[1] === ACME.workspaceId),
+  ).toBe(true);
 
   await page.clock.fastForward('01:05'); // ['org', ACME.id] is now stale (60 s), C2
   await page.getByRole('button', { name: new RegExp(ACME.name) }).click();
@@ -26,14 +29,17 @@ test("ID-11: a 403 NOT_A_MEMBER on a query removes the organization's cache and 
   api.removedFrom.add(ACME.id); // an Owner removed this person
   await page.goBack(); // Acme again: stale → refetch → 403
 
-  await expect(page).toHaveURL(/\/orgs$/);
+  await expect(page).toHaveURL(/\/workspaces$/);
   await expect(page.getByRole('status')).toContainText(t('access.lost', { org: ACME.name }));
   expect(hasOrgKeys(await cachedKeys(page), ACME.id)).toBe(false);
+  expect(
+    (await cachedKeys(page)).some((key) => key[0] === 'workspace' && key[1] === ACME.workspaceId),
+  ).toBe(false);
   expect(hasOrgKeys(await cachedKeys(page), GLOBEX.id)).toBe(true);
   await expect(page.getByRole('link', { name: ACME.name })).toHaveCount(0); // the picker list is fresh
   expect(
-    await page.evaluate(() => localStorage.getItem('comms.ui.lastOrg.v1') ?? ''),
-  ).not.toContain(ACME.id);
+    await page.evaluate(() => localStorage.getItem('comms.ui.lastWorkspace.v1') ?? ''),
+  ).not.toContain(ACME.workspaceId);
   await expectNoA11yViolations(page);
 });
 test("ID-11: a 403 NOT_A_MEMBER on save removes the organization's cache and opens the picker with a notice", async ({
@@ -51,19 +57,25 @@ test("ID-11: a 403 NOT_A_MEMBER on save removes the organization's cache and ope
 
   await signIn(page, t); // Acme Design is open and cached
   expect(hasOrgKeys(await cachedKeys(page), ACME.id)).toBe(true);
+  expect(
+    (await cachedKeys(page)).some((key) => key[0] === 'workspace' && key[1] === ACME.workspaceId),
+  ).toBe(true);
 
   await page.getByRole('link', { name: t('shell.settings') }).click();
   await page.getByLabel(t('orgForm.name'), { exact: true }).fill('جدید');
   await expect(page.locator('input[name=name]:dir(rtl)')).toBeVisible();
   api.removedFrom.add(ACME.id);
   await page.getByRole('button', { name: t('orgSettings.save') }).click();
-  await expect(page).toHaveURL(/\/orgs$/);
+  await expect(page).toHaveURL(/\/workspaces$/);
   await expect(page.getByRole('status')).toContainText(t('access.lost', { org: ACME.name }));
   expect(hasOrgKeys(await cachedKeys(page), ACME.id)).toBe(false);
+  expect(
+    (await cachedKeys(page)).some((key) => key[0] === 'workspace' && key[1] === ACME.workspaceId),
+  ).toBe(false);
 
   await expect(page.getByRole('link', { name: ACME.name })).toHaveCount(0); // the picker list is fresh
   expect(
-    await page.evaluate(() => localStorage.getItem('comms.ui.lastOrg.v1') ?? ''),
-  ).not.toContain(ACME.id);
+    await page.evaluate(() => localStorage.getItem('comms.ui.lastWorkspace.v1') ?? ''),
+  ).not.toContain(ACME.workspaceId);
   await expectNoA11yViolations(page);
 });

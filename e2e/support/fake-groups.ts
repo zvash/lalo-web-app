@@ -108,7 +108,7 @@ export class FakeGroups {
     this.#host.list.push(c);
     this.#host.appendSystem(c, { type: 'groupCreated', actorId: ME_ID, userIds: ids, name: null });
     c.myReadSeq = 1; // the creator has read the creation message (backend TRD 8.5)
-    const location = `/v1/orgs/${route.request().url().split('/v1/orgs/')[1]?.split('/')[0] ?? ''}/conversations/${c.id}`;
+    const location = `/v1/workspaces/${route.request().url().split('/v1/workspaces/')[1]?.split('/')[0] ?? ''}/conversations/${c.id}`;
     await this.#answer(route, request, c.id, 201, this.#host.view(c), { Location: location });
   }
 
@@ -251,7 +251,7 @@ export class FakeGroups {
         ? 'memberLeft'
         : reason === 'REMOVED_BY_CREATOR'
           ? 'memberRemoved'
-          : 'memberLeftOrganization';
+          : 'memberLeftWorkspace';
     const actor = reason === 'LEFT_ORGANIZATION' ? null : reason === 'LEFT' ? userId : actorId;
     const out = [
       this.#host.appendSystem(c, { type, actorId: actor, userIds: [userId], name: null }),

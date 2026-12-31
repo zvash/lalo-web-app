@@ -1,5 +1,6 @@
+import { useWorkspaceMutation, type WorkspaceVariables } from '@/shared/api';
 import { useCallback, useMemo } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   type Message,
   queryKeys,
@@ -8,7 +9,7 @@ import {
   shouldRetrySend,
   sendRetryDelay,
   checkMessage,
-  unwrapModel,
+  unwrap,
   isTransientSendError,
   isApiError,
   ErrorCodes,
@@ -31,19 +32,19 @@ export interface SendVariables {
 }
 
 export function useSendMessage(
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   meId: string,
   peerId: string | null,
 ) {
   const api = useApiClient();
-  const { mutateAsync: loadHistory } = useHistory(orgId, conversationId);
+  const { mutateAsync: loadHistory } = useHistory(workspaceId, conversationId);
   const client = useQueryClient();
   // useMemo: a new key array on every render would give every callback below a new identity, and through
   // onSendAction every MessageRow would re-render (E3).
   const timelineKey = useMemo(
-    () => queryKeys.timeline(orgId, conversationId),
-    [orgId, conversationId],
+    () => queryKeys.timeline(workspaceId, conversationId),
+    [workspaceId, conversationId],
   );
   const writeWindow = useCallback(
     (update: (w: TimelineWindow) => TimelineWindow) => {
@@ -52,29 +53,32 @@ export function useSendMessage(
     [client, timelineKey],
   );
 
-  const { mutate } = useMutation({
-    mutationKey: mutationKeys.send(orgId, conversationId),
+  const { mutate } = useWorkspaceMutation(workspaceId, {
+    mutationKey: mutationKeys.send(workspaceId, conversationId),
     scope: { id: `send:${conversationId}` }, // E5: one queue per conversation keeps the order (TRD 7.7 rule 2)
     networkMode: 'online', // TRD 7.7 rule 3: wait while the browser is offline
     retry: shouldRetrySend, // up to 5 attempts, 429 included (Q7)
     retryDelay: sendRetryDelay, // 1, 2, 4, 8 s + jitter, at least Retry-After
     // Runs at once, even when the mutation waits behind another send in the scope: the row appears immediately.
-    onMutate: ({ clientMessageId, text }: SendVariables) => {
+    onMutate: ({ input: { clientMessageId, text } }: WorkspaceVariables<SendVariables>) => {
       writeWindow((w) =>
         addPending(w, { clientMessageId, text, createdAt: new Date().toISOString() }),
       );
     },
     // Called again for every retry WITH THE SAME VARIABLES: the same clientMessageId (CHT-07).
-    mutationFn: async ({ clientMessageId, text }: SendVariables) => {
+    mutationFn: async ({
+      workspaceId,
+      input: { clientMessageId, text },
+    }: WorkspaceVariables<SendVariables>) => {
       try {
         // A latest-page response must not overwrite the confirmation of this send.
         if (client.getQueryData<TimelineWindow>(timelineKey)?.hasNewer)
           await loadHistory({ kind: 'latest' });
         if (!client.getQueryData(timelineKey)) return;
         return checkMessage(
-          await unwrapModel<Message>(
-            api.POST('/v1/orgs/{orgId}/conversations/{id}/messages', {
-              params: { path: { orgId, id: conversationId } },
+          await unwrap<Message>(
+            api.POST('/v1/workspaces/{workspaceId}/conversations/{id}/messages', {
+              params: { path: { workspaceId, id: conversationId } },
               body: { clientMessageId, text },
             }),
           ),
@@ -88,16 +92,16 @@ export function useSendMessage(
     // These callbacks live with the mutation, so they run even after the person left the conversation (E5).
     onSuccess: async (message) => {
       if (!message || !client.getQueryData(timelineKey)) return;
-      writeMessageCreated(client, orgId, conversationId, message, meId); // list: to the top, my read position
-      await applySentMessage(api, client, orgId, conversationId, message); // the next send waits for this
+      writeMessageCreated(client, workspaceId, conversationId, message, meId); // list: to the top, my read position
+      await applySentMessage(api, client, workspaceId, conversationId, message); // the next send waits for this
     },
-    onError: (error, { clientMessageId }) => {
+    onError: (error, { input: { clientMessageId } }) => {
       writeWindow((w) =>
         markPending(w, clientMessageId, 'failed', isApiError(error) ? error.code : null),
       );
       // CHT-12, Q10: the peer left — names become "Removed member" and the composer is disabled.
       if (isApiError(error) && error.is(ErrorCodes.PARTICIPANT_NOT_ACTIVE) && peerId !== null)
-        markRemoved(client, orgId, peerId);
+        markRemoved(client, workspaceId, peerId);
     },
   });
 

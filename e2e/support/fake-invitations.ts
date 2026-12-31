@@ -173,6 +173,7 @@ export class FakeInvitations {
     if (this.takenUsernames.has(username)) return problem(route, 409, 'USERNAME_TAKEN');
     const now = new Date().toISOString();
     const org: FakeOrg = {
+      workspaceId: '0193a2c4-0000-7000-8000-00000000b003',
       id: '0193a2c4-0000-7000-8000-00000000a003',
       role: 'MEMBER',
       name,

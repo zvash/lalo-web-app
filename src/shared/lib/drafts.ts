@@ -5,30 +5,30 @@
  */
 export interface DraftStore {
   /** The Markdown of the draft, or '' when there is none. */
-  get(orgId: string, conversationId: string): string;
+  get(workspaceId: string, conversationId: string): string;
   /** Blank text removes the draft. */
-  set(orgId: string, conversationId: string, text: string): void;
-  /** Access to the conversation, or to the whole organization, is gone (TRD 7.9). */
-  forget(orgId: string, conversationId?: string): void;
+  set(workspaceId: string, conversationId: string, text: string): void;
+  /** Access to the conversation, or to the whole workspace, is gone (TRD 7.9). */
+  forget(workspaceId: string, conversationId?: string): void;
   clear(): void;
 }
 
 export function createDraftStore(): DraftStore {
-  const orgs = new Map<string, Map<string, string>>();
+  const workspaces = new Map<string, Map<string, string>>();
   return {
-    get: (orgId, conversationId) => orgs.get(orgId)?.get(conversationId) ?? '',
-    set(orgId, conversationId, text) {
-      const drafts = orgs.get(orgId) ?? new Map<string, string>();
+    get: (workspaceId, conversationId) => workspaces.get(workspaceId)?.get(conversationId) ?? '',
+    set(workspaceId, conversationId, text) {
+      const drafts = workspaces.get(workspaceId) ?? new Map<string, string>();
       if (text.trim() === '') drafts.delete(conversationId);
       else drafts.set(conversationId, text);
-      orgs.set(orgId, drafts);
+      workspaces.set(workspaceId, drafts);
     },
-    forget(orgId, conversationId) {
-      if (conversationId === undefined) orgs.delete(orgId);
-      else orgs.get(orgId)?.delete(conversationId);
+    forget(workspaceId, conversationId) {
+      if (conversationId === undefined) workspaces.delete(workspaceId);
+      else workspaces.get(workspaceId)?.delete(conversationId);
     },
     clear() {
-      orgs.clear();
+      workspaces.clear();
     },
   };
 }

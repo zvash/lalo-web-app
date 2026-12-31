@@ -75,6 +75,7 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
 - Feature imports go one way (TRD 6.2): `members` and `invitations` → `organizations`; chat features
   `groups → timeline → conversations → members → organizations`, `composer → timeline → conversations → members → organizations` and `realtime → timeline → conversations → members → organizations`. Groups, composer and realtime never import each other. Pass a callback instead of importing backwards.
   Search imports `search → conversations → members → organizations`; only app imports search. People search lives in `members`.
+  Members and organizations may use the public API of `workspaces` to resolve the two IDs.
 - `src/shared` never imports `src/features`, `src/app` or `src/mocks`.
 - Use the `@/` alias for anything outside the current folder group (no `../../`).
 - `model/` files are pure TypeScript (no React, no DOM, no fetch). Put logic there and unit-test it. ESLint blocks React imports and browser globals in models and their tests.
@@ -91,8 +92,10 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
   through a reducer (F4: the jump to `?seq=`, loading at the timeline edges; TRD 7.4).
 - Reducers in `model/` return their input when nothing changed and copy only the path to a change. A function that
   merges into a cached entry reads it after its last `await` (TRD 7.4).
-- Build every query key with the factory in `src/shared/api/query-keys.ts` (milestone F2). Every
-  organization key starts with `['org', orgId]`, so one call can remove an organization's data.
+- Build every query key with the factory in `src/shared/api/query-keys.ts` (milestone F2). Content and people
+  use `['workspace', workspaceId]` and `/w/:workspaceId`. Organization settings and invitations use
+  `['org', orgId]` and `/o/:orgId`. Resolve IDs with `useWorkspace()` from `@/features/workspaces`.
+  Never assume the IDs match. Use `useWorkspaceMutation` to keep the original workspace on retries.
 - Use `unwrap()` from `@/shared/api` in every `queryFn` and `mutationFn`. Errors are always
   `ApiError` with `status` and `code`. Decide by `code`, never by `title` or `detail`.
 - **Sending a message:** create the `clientMessageId` with `newClientMessageId()` **once**, before the
@@ -107,7 +110,7 @@ ESLint enforces these rules. Do not disable a guardrail rule to make code pass; 
   `403 FORBIDDEN` (TRD 7.9).
 - The REST API is the source of truth. Real-time events only update or invalidate the cache through
   the pure reducers in `features/*/model/`. Ignore unknown event types. Deduplicate by `eventId`.
-  Apply only newer `version`s. Merge read positions with `maxSeq()`.
+  Apply only newer `version`s. Merge read positions with `maxSeq()`. Use `previousSeq` to detect gaps in live messages.
 - Sequence numbers are JavaScript numbers checked with `toSeq()` at the boundary (FE-ADR-010).
 - Read state is private: never show or send another person's read position.
 

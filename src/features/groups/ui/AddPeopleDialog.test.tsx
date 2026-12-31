@@ -50,7 +50,7 @@ function setup(answers: Response[]) {
   const onClose = vi.fn();
   const view = render(
     <AddPeopleDialog
-      orgId="o"
+      workspaceId="o"
       conversationId="g"
       groupName="Release team"
       meId="me"

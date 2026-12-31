@@ -10,7 +10,7 @@ export interface EditedMessage {
 }
 
 export interface MessageComposerProps {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly conversationId: string;
   readonly label: string;
   /** The peer left (CHT-12): no new messages. My old messages can still be edited. */
@@ -28,16 +28,16 @@ export interface MessageComposerProps {
  * different `key`, so an edit never touches the draft: it is still there when the edit ends.
  */
 export function MessageComposer(props: MessageComposerProps) {
-  const { orgId, conversationId, editing, onSaveEdit } = props;
+  const { workspaceId, conversationId, editing, onSaveEdit } = props;
   const { t } = useTranslation();
   // After an edit the caret goes back to the new message. Opening a conversation does not move the focus (TRD 8.8).
   const [edited, setEdited] = useState(false);
   if (editing !== null && !edited) setEdited(true);
   const saveDraft = useCallback(
     (text: string) => {
-      drafts.set(orgId, conversationId, text);
+      drafts.set(workspaceId, conversationId, text);
     },
-    [orgId, conversationId],
+    [workspaceId, conversationId],
   );
   const messageId = editing?.messageId ?? null;
   const save = useCallback(
@@ -61,7 +61,7 @@ export function MessageComposer(props: MessageComposerProps) {
     <Composer
       key="new"
       label={props.label}
-      initialText={drafts.get(orgId, conversationId)}
+      initialText={drafts.get(workspaceId, conversationId)}
       onChange={saveDraft}
       onSend={props.onSend}
       onEditLast={props.onEditLast}

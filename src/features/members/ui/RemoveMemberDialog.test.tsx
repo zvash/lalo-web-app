@@ -12,7 +12,7 @@ it('ORG-09: an already removed member closes the confirmation with a notice', as
   const close = vi.fn();
   render(
     <RemoveMemberDialog
-      orgId="o"
+      workspaceId="o"
       orgName="Team"
       open
       userId="a"

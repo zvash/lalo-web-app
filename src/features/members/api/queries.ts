@@ -15,14 +15,14 @@ const FIRST_PAGE: string | null = null;
 /** `{}` means "the server's default" (Members: ACTIVE; Owners and Admins: all statuses). */
 export type MemberFilter = Readonly<{ status?: MemberStatus }>;
 
-export function membersQuery(api: ApiClient, orgId: string, filter: MemberFilter) {
+export function membersQuery(api: ApiClient, workspaceId: string, filter: MemberFilter) {
   return infiniteQueryOptions({
-    queryKey: queryKeys.members(orgId, filter),
+    queryKey: queryKeys.members(workspaceId, filter),
     queryFn: async ({ pageParam, signal, client }) => {
       const page = await unwrapPage<Member>(
-        api.GET('/v1/orgs/{orgId}/members', {
+        api.GET('/v1/workspaces/{workspaceId}/members', {
           params: {
-            path: { orgId },
+            path: { workspaceId },
             query: {
               limit: PAGE_SIZE,
               ...(pageParam === null ? {} : { cursor: pageParam }),
@@ -32,7 +32,7 @@ export function membersQuery(api: ApiClient, orgId: string, filter: MemberFilter
           signal,
         }),
       );
-      if (!signal.aborted) writePeople(client, orgId, page.items.map(personOfMember)); // D3
+      if (!signal.aborted) writePeople(client, workspaceId, page.items.map(personOfMember)); // D3
       return page;
     },
     initialPageParam: FIRST_PAGE,

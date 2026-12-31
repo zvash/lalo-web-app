@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { expect, it } from 'vitest';
 import { forgetConversationHits, withoutConversation, type SearchPages } from './message-hits';
-import type { MessageHit } from './models';
+import type { MessageHit } from './index';
 import { queryKeys } from './query-keys';
 
 const hit = (messageId: string, conversationId: string): MessageHit => ({
@@ -36,13 +36,15 @@ it('SRC-07: lost access takes the hits out of every cached search of that organi
     ['o', 'date'],
     ['other', 'plan'],
   ] as const;
-  for (const [orgId, q] of searches)
+  for (const [workspaceId, q] of searches)
     client.setQueryData(
-      queryKeys.messageSearch(orgId, { q }),
+      queryKeys.messageSearch(workspaceId, { q }),
       data([hit('1', 'gone'), hit('2', 'kept')]),
     );
   forgetConversationHits(client, 'o', 'gone');
   expect(
-    searches.map(([orgId, q]) => idsOf(client.getQueryData(queryKeys.messageSearch(orgId, { q })))),
+    searches.map(([workspaceId, q]) =>
+      idsOf(client.getQueryData(queryKeys.messageSearch(workspaceId, { q }))),
+    ),
   ).toEqual([['2'], ['2'], ['1', '2']]);
 });

@@ -36,22 +36,22 @@ function Divider({ text, accent }: { text: string; accent?: boolean }) {
  * message is announced with its own sentence ("Sara added احمد.").
  */
 function Arrival({
-  orgId,
+  workspaceId,
   meId,
   senderId,
   systemEvent,
 }: {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly senderId: string | null;
   readonly systemEvent: SystemEvent | null;
 }) {
   const { t } = useTranslation();
-  const name = useLabelString(usePerson(orgId, senderId ?? ''));
+  const name = useLabelString(usePerson(workspaceId, senderId ?? ''));
   if (systemEvent !== null)
     return (
       <span>
-        <SystemMessageText orgId={orgId} meId={meId} event={systemEvent} />
+        <SystemMessageText workspaceId={workspaceId} meId={meId} event={systemEvent} />
       </span>
     );
   return (
@@ -79,7 +79,7 @@ const LOAD_EDGE_ROWS = 10; // TRD 8.6
 
 export interface TimelineProps {
   sectionRef?: RefObject<HTMLElement | null>;
-  readonly orgId: string;
+  readonly workspaceId: string;
   /** F6: the signed-in person, for "You" in system sentences. Empty in /dev/preview. */
   readonly meId?: string;
   readonly rows: readonly TimelineRow[];
@@ -103,7 +103,7 @@ export interface TimelineProps {
 
 export function Timeline({
   sectionRef,
-  orgId,
+  workspaceId,
   meId = '',
   rows,
   label,
@@ -300,7 +300,7 @@ export function Timeline({
                     <Divider text={t('timeline.newMessages')} accent />
                   ) : (
                     <MessageRow
-                      orgId={orgId}
+                      workspaceId={workspaceId}
                       meId={meId}
                       row={row}
                       formatTime={formatTime}
@@ -319,7 +319,7 @@ export function Timeline({
         {announcement && (
           <Arrival
             key={announcement.key}
-            orgId={orgId}
+            workspaceId={workspaceId}
             meId={meId}
             senderId={announcement.senderId}
             systemEvent={announcement.systemEvent}

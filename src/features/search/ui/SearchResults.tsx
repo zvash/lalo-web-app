@@ -10,7 +10,7 @@ import type { SearchQuery, SearchSort } from '../model/search-state';
 import { SearchResult } from './SearchResult';
 
 export interface SearchResultsProps {
-  readonly orgId: string;
+  readonly workspaceId: string;
   readonly meId: string;
   readonly timeZone: string;
   readonly query: SearchQuery;
@@ -18,10 +18,10 @@ export interface SearchResultsProps {
 }
 
 /** The answer of one search (SRC-04, SRC-05). The parent renders it only when there is something to search for. */
-export function SearchResults({ orgId, meId, timeZone, query, onSort }: SearchResultsProps) {
+export function SearchResults({ workspaceId, meId, timeZone, query, onSort }: SearchResultsProps) {
   const { t } = useTranslation();
   const search = useInfiniteQuery({
-    ...messageSearchQuery(useApiClient(), orgId, query),
+    ...messageSearchQuery(useApiClient(), workspaceId, query),
     placeholderData: keepPreviousData, // the old results stay while a changed search loads (K4)
   });
   const seconds = useSearchPause();
@@ -71,7 +71,7 @@ export function SearchResults({ orgId, meId, timeZone, query, onSort }: SearchRe
           {hits.map((hit) => (
             <SearchResult
               key={hit.messageId}
-              orgId={orgId}
+              workspaceId={workspaceId}
               meId={meId}
               hit={hit}
               formatDateTime={formatDateTime}

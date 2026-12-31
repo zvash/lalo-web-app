@@ -6,7 +6,7 @@ import {
   queryKeys,
   shouldRetryIdempotentPost,
   shouldRetryIdempotentWrite,
-  unwrapModel,
+  unwrap,
   useApiClient,
   writeRetryDelay,
   type Organization,
@@ -21,7 +21,7 @@ export function useCreateOrganizationMutation() {
     mutationKey: mutationKeys.createOrg(),
     // The key comes from the VARIABLES: a retry calls this function again with the same object (C5).
     mutationFn: ({ key, body }: IdempotentAttempt<CreateOrgBody>) =>
-      unwrapModel<Organization>(
+      unwrap<Organization>(
         api.POST('/v1/orgs', { params: { header: { 'Idempotency-Key': key } }, body }),
       ),
     retry: shouldRetryIdempotentPost,
@@ -42,7 +42,7 @@ export function useUpdateOrganizationMutation(orgId: string) {
     mutationKey: mutationKeys.updateOrg(orgId), // the access-loss handler reads orgId from here (Step 5.2)
     scope: { id: `org-update:${orgId}` }, // two quick saves run one after another
     mutationFn: (patch: UpdateOrgPatch) =>
-      unwrapModel<Organization>(
+      unwrap<Organization>(
         api.PATCH('/v1/orgs/{orgId}', { params: { path: { orgId } }, body: patch }),
       ),
     retry: shouldRetryIdempotentWrite,

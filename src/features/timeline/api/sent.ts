@@ -11,14 +11,14 @@ import { fillThenInsert } from './live';
 export async function applySentMessage(
   api: ApiClient,
   client: QueryClient,
-  orgId: string,
+  workspaceId: string,
   conversationId: string,
   message: Message,
 ): Promise<void> {
-  const key = queryKeys.timeline(orgId, conversationId);
+  const key = queryKeys.timeline(workspaceId, conversationId);
   const current = client.getQueryData<TimelineWindow>(key);
   if (current === undefined) return; // evicted or removed: the next open loads it
   const { window, gap } = confirmSend(current, message);
   client.setQueryData(key, window); // read and write in one synchronous step (E1)
-  if (gap !== null) await fillThenInsert(api, client, orgId, conversationId, gap, message);
+  if (gap !== null) await fillThenInsert(api, client, workspaceId, conversationId, gap, message);
 }

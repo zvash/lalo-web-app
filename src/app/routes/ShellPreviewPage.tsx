@@ -144,7 +144,7 @@ export function ShellPreviewPage() {
           </Dialog>
         </header>
         <Timeline
-          orgId={PREVIEW_ORG}
+          workspaceId={PREVIEW_ORG}
           rows={rows}
           label={t('shell.messages', { name: activeName })}
           formatTime={formatTime}
