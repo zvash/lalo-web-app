@@ -101,8 +101,8 @@ async function start(): Promise<void> {
       api,
       client: queryClient,
       realtimeUrl: config.realtimeUrl,
-      leaveOrganization: (workspaceId, reason) => {
-        void exit(workspaceId, reason === 'left' ? 'LEFT' : 'NOT_A_MEMBER'); // ID-11, Q6. rtl-check-ignore: a contract value
+      leaveWorkspace: (workspaceId, reason, previous) => {
+        void exit(workspaceId, reason === 'left' ? 'LEFT' : 'NOT_A_MEMBER', previous?.orgId); // ID-11, Q6. rtl-check-ignore: a contract value
       },
       leaveConversation: (workspaceId, conversationId, reason) =>
         exitGroup(conversationDeps, workspaceId, conversationId, reason),

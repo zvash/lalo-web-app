@@ -188,7 +188,7 @@ const withValue = (frame: Json, path: string[], value: unknown) =>
 export const invalidFrames: readonly (readonly [string, Json])[] = [
   ['no eventId', without(messageCreated(42), 'eventId')],
   ['eventId is not a UUID', withValue(messageCreated(42), ['eventId'], 'abc')],
-  ['workspaceId missing on an organization event', without(conversationRead(3), 'workspaceId')],
+  ['workspaceId missing on an workspace event', without(conversationRead(3), 'workspaceId')],
   ['workspaceId on a connection event', withValue(sessionReady(), ['workspaceId'], ORG)],
   ['occurredAt is not a time', withValue(messageCreated(42), ['occurredAt'], 'yesterday')],
   ['negative previousSeq', withValue(messageCreated(42), ['data', 'message', 'previousSeq'], -1)],

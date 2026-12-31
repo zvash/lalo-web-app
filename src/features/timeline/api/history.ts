@@ -1,5 +1,6 @@
+import { useWorkspaceMutation, type WorkspaceVariables } from '@/shared/api';
 import type { Seq } from '@/shared/lib/seq';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   queryKeys,
   mutationKeys,
@@ -32,12 +33,12 @@ export function useHistory(workspaceId: string, conversationId: string) {
   const api = useApiClient();
   const client = useQueryClient();
   const key = queryKeys.timeline(workspaceId, conversationId);
-  return useMutation({
+  return useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.history(workspaceId, conversationId),
     scope: { id: `history:${conversationId}` },
     retry: shouldRetryQuery,
     retryDelay: queryRetryDelay,
-    mutationFn: async (op: HistoryOp) => {
+    mutationFn: async ({ workspaceId, input: op }: WorkspaceVariables<HistoryOp>) => {
       const owner = () => client.getQueryCache().find({ queryKey: key, exact: true });
       const initial = owner();
       if (!initial) return;

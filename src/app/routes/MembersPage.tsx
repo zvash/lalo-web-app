@@ -43,7 +43,7 @@ export function MembersPage() {
         {org && me && (
           <MemberList
             onMessage={onMessage}
-            messagePendingFor={openDirect.isPending ? openDirect.variables : null}
+            messagePendingFor={openDirect.isPending ? openDirect.variables.input : null}
             workspaceId={workspaceId}
             orgName={org.name}
             viewer={{ userId: me.userId, role: org.role, timeZone: me.timeZone }}

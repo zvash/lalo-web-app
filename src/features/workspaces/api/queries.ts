@@ -1,6 +1,6 @@
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
-import { queryKeys, unwrap, useApiClient, type ApiClient } from '@/shared/api';
+import { queryKeys, unwrap, useApiClient, type MyWorkspace, type ApiClient } from '@/shared/api';
 
 const listWorkspaces = (api: ApiClient, signal: AbortSignal) =>
   unwrap(api.GET('/v1/me/workspaces', { signal }));
@@ -8,13 +8,11 @@ export function workspacesQuery(api: ApiClient) {
   return queryOptions({
     queryKey: queryKeys.workspaces(),
     queryFn: ({ signal }) => listWorkspaces(api, signal),
-    staleTime: 60000,
+    staleTime: 60_000,
   });
 }
 export function cachedWorkspaces(client: QueryClient) {
-  return (
-    client.getQueryData<Awaited<ReturnType<typeof listWorkspaces>>>(queryKeys.workspaces()) ?? []
-  );
+  return client.getQueryData<MyWorkspace[]>(queryKeys.workspaces()) ?? [];
 }
 export function useWorkspace() {
   const { workspaceId, orgId } = useParams();

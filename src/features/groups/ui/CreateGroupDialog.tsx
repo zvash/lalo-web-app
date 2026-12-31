@@ -89,7 +89,7 @@ function CreateGroupForm({
 
   // The server's answer, in the dialog's terms (backend TRD 9.4, 9.5).
   const error = create.isError ? create.error : null;
-  const sent = create.variables?.body.memberIds ?? []; // the list that was SENT: errors index into it
+  const sent = create.variables?.input.body.memberIds ?? []; // the list that was SENT: errors index into it
   const fieldErrors = isApiError(error) ? error.fieldErrors : [];
   const serverName = fieldErrors.find((e) => e.field === 'name');
   const serverPeople = fieldErrors.find((e) => e.field.startsWith('memberIds'));

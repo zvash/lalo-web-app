@@ -21,7 +21,7 @@ const uniqueIds = z
   .array(id)
   .check(z.refine((ids) => new Set(ids).size === ids.length, 'IDs must be unique'));
 
-const orgEvent = { eventId: id, workspaceId: id, occurredAt: instant };
+const workspaceEvent = { eventId: id, workspaceId: id, occurredAt: instant };
 const connectionEvent = { eventId: id, workspaceId: z.null(), occurredAt: instant };
 
 // ---- connection events (workspaceId is null) ----
@@ -82,7 +82,7 @@ const systemMessage = z.object({
 });
 export const messageCreatedSchema = z.object({
   type: z.literal('message.created'),
-  ...orgEvent,
+  ...workspaceEvent,
   data: z.object({
     conversationId: id,
     message: z.discriminatedUnion('kind', [userMessage, systemMessage]),
@@ -90,7 +90,7 @@ export const messageCreatedSchema = z.object({
 });
 export const messageUpdatedSchema = z.object({
   type: z.literal('message.updated'),
-  ...orgEvent,
+  ...workspaceEvent,
   data: z.object({
     conversationId: id,
     message: z.object({
@@ -104,7 +104,7 @@ export const messageUpdatedSchema = z.object({
 });
 export const messageDeletedSchema = z.object({
   type: z.literal('message.deleted'),
-  ...orgEvent,
+  ...workspaceEvent,
   data: z.object({
     conversationId: id,
     message: z.object({ id, seq, version: z.int().check(z.minimum(2)), deletedAt: instant }),
@@ -114,7 +114,7 @@ export const messageDeletedSchema = z.object({
 // ---- conversation and membership events ----
 export const conversationCreatedSchema = z.object({
   type: z.literal('conversation.created'),
-  ...orgEvent,
+  ...workspaceEvent,
   data: z.discriminatedUnion('kind', [
     z.object({
       conversationId: id,
@@ -135,7 +135,7 @@ export const conversationCreatedSchema = z.object({
 });
 export const conversationJoinedSchema = z.object({
   type: z.literal('conversation.joined'),
-  ...orgEvent,
+  ...workspaceEvent,
   data: z.object({
     conversationId: id,
     kind: z.literal('GROUP'),
@@ -148,7 +148,7 @@ export const conversationJoinedSchema = z.object({
 });
 export const conversationLeftSchema = z.object({
   type: z.literal('conversation.left'),
-  ...orgEvent,
+  ...workspaceEvent,
   data: z.object({
     conversationId: id,
     reason: z.enum(['left', 'removed', 'leftWorkspace']), // rtl-check-ignore: contract value
@@ -157,7 +157,7 @@ export const conversationLeftSchema = z.object({
 });
 export const conversationUpdatedSchema = z.object({
   type: z.literal('conversation.updated'),
-  ...orgEvent,
+  ...workspaceEvent,
   data: z
     .object({
       conversationId: id,
@@ -172,12 +172,12 @@ export const conversationUpdatedSchema = z.object({
 });
 export const conversationReadSchema = z.object({
   type: z.literal('conversation.read'),
-  ...orgEvent,
+  ...workspaceEvent,
   data: z.object({ conversationId: id, lastReadSeq: readSeq }),
 });
 export const membershipRemovedSchema = z.object({
   type: z.literal('membership.removed'),
-  ...orgEvent,
+  ...workspaceEvent,
   data: z.object({ reason: z.nullable(z.enum(['left', 'removed', 'accountDeleted'])) }), // rtl-check-ignore: contract value
 });
 
@@ -217,9 +217,9 @@ export type ConnectionEvent = Extract<
   RealtimeEvent,
   { type: 'session.ready' | 'session.revoked' | 'server.shutdown' }
 >;
-/** Events of one organization: the intake dedupes, buffers and dispatches these. */
-export type OrgEvent = Exclude<RealtimeEvent, ConnectionEvent>;
-export const isOrgEvent = (event: RealtimeEvent): event is OrgEvent =>
+/** Events of one workspace: the intake dedupes, buffers and dispatches these. */
+export type WorkspaceEvent = Exclude<RealtimeEvent, ConnectionEvent>;
+export const isWorkspaceEvent = (event: RealtimeEvent): event is WorkspaceEvent =>
   event.type !== 'session.ready' &&
   event.type !== 'session.revoked' &&
   event.type !== 'server.shutdown';

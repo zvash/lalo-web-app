@@ -87,7 +87,7 @@ export function ConversationTimeline(p: ConversationTimelineProps) {
 
   const blocked = loading || history.isError;
   const retryHistory = () => {
-    if (history.variables) run(history.variables);
+    if (history.variables) run(history.variables.input);
     else void timeline.refetch();
   };
   const onNearStart = useCallback(() => {

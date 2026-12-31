@@ -2,7 +2,7 @@
  * Every TanStack Query key comes from here (TRD 7.4). Rules:
  * - Every key of workspace data starts with ['workspace', workspaceId]. One call,
  *   `queryClient.removeQueries({ queryKey: queryKeys.workspace(workspaceId) })`, removes all of it (TRD 7.9).
- * - `queryKeys.workspace(workspaceId)` is the organization detail AND that prefix. To refetch only the detail,
+ * - `queryKeys.org(orgId)` is the organization detail and the prefix for its admin pages. To refetch only the detail,
  *   pass `exact: true`.
  * - Never type a key array in a component.
  */
@@ -30,7 +30,7 @@ export const queryKeys = {
     ['workspace', workspaceId, 'conversation', id, 'timeline'] as const,
   groupMembers: (workspaceId: string, id: string) =>
     ['workspace', workspaceId, 'conversation', id, 'members'] as const,
-  /** F8: every member search and every message search of an organization. */
+  /** F8: every member search and every message search of a workspace. */
   memberSearchAll: (workspaceId: string) =>
     ['workspace', workspaceId, 'search', 'members'] as const,
   messageSearchAll: (workspaceId: string) =>
@@ -44,7 +44,7 @@ export const queryKeys = {
   invitationPreview: () => ['invitation-preview'] as const,
 };
 
-/** Mutation keys. The access-loss handler reads the organization from them (TRD 7.9). */
+/** Mutation keys. The access-loss handler reads the workspace or organization from them (TRD 7.9). */
 export const mutationKeys = {
   // src/shared/api/query-keys.ts — additions to mutationKeys
   moreConversations: (workspaceId: string) =>

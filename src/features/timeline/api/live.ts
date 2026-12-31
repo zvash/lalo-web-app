@@ -72,12 +72,13 @@ function readLiveHistory(
     .getMutationCache()
     .build(client, {
       mutationKey: mutationKeys.history(workspaceId, conversationId),
-      mutationFn: () => fetchHistory(api, client, workspaceId, conversationId, bounds, signal),
+      mutationFn: ({ workspaceId }: { workspaceId: string }) =>
+        fetchHistory(api, client, workspaceId, conversationId, bounds, signal),
       retry: false,
       gcTime: 0,
       networkMode: 'always',
     })
-    .execute(undefined);
+    .execute({ workspaceId });
 }
 
 /**

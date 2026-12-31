@@ -23,7 +23,7 @@ export interface AccessLossDeps {
   /** For example `(to) => router.navigate(to, { replace: true })`. */
   readonly navigate: (to: string) => Promise<void>;
   readonly notify: (notice: NoticeInput) => void;
-  readonly forgetLastWorkspace: (orgId: string) => void;
+  readonly forgetLastWorkspace: (workspaceId: string) => void;
 }
 
 /**
@@ -32,7 +32,7 @@ export interface AccessLossDeps {
  * 1. read the name while the cache still has it;
  * 2. leave the organization's pages (replace, so Back does not return there) — a mounted screen that observes
  *    a removed query fetches it again at once, which would loop on 403;
- * 3. cancel and remove every ['org', orgId, …] entry; 4. forget the remembered organization;
+ * 3. cancel and remove both cache prefixes; 4. forget the remembered organization;
  * 5. refresh ['me'] and ['orgs']; 6. show the notice.
  */
 export type ExitReason = AccessLossReason | 'LEFT';
@@ -66,7 +66,8 @@ export function createOrgExit(deps: AccessLossDeps) {
         ...(orgId === undefined ? [] : [queryKeys.org(orgId)]),
       ];
       if (
-        deps.currentPath().split('/').slice(0, 3).join('/') === '/w/' + workspaceId ||
+        deps.currentPath().startsWith('/w/' + workspaceId + '/') ||
+        deps.currentPath() === '/w/' + workspaceId ||
         orgIdInPath(deps.currentPath()) === orgId
       ) {
         await deps.navigate('/workspaces');

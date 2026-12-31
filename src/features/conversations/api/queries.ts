@@ -43,7 +43,7 @@ export async function fetchConversations(
 export const peopleOf = (items: readonly Conversation[]) =>
   items.flatMap((c) => (c.otherUser === null ? [] : [personName(c.otherUser)]));
 
-/** TRD 7.4: ['org', workspaceId, 'conversations'], kept fresh by writes; a refetch reconciles (TRD 7.5). */
+/** TRD 7.4: ['workspace', workspaceId, 'conversations'], kept fresh by writes; a refetch reconciles (TRD 7.5). */
 export function conversationsQuery(api: ApiClient, workspaceId: string) {
   return queryOptions({
     queryKey: queryKeys.conversations(workspaceId),

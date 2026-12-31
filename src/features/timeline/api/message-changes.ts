@@ -1,4 +1,5 @@
-import { type QueryClient, useQueryClient, useMutation } from '@tanstack/react-query';
+import { useWorkspaceMutation, type WorkspaceVariables } from '@/shared/api';
+import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import {
   type Message,
   type ApiClient,
@@ -36,12 +37,12 @@ export function useMessageChange(workspaceId: string, conversationId: string) {
   const api = useApiClient();
   const client = useQueryClient();
   const key = queryKeys.timeline(workspaceId, conversationId);
-  return useMutation({
+  return useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.editMessage(workspaceId, conversationId),
     scope: { id: `change:${conversationId}` },
     retry: shouldRetryIdempotentWrite, // TRD 7.3: network, 408, 5xx; 3 retries
     retryDelay: writeRetryDelay,
-    onMutate: (change: Change) => {
+    onMutate: ({ input: change }: WorkspaceVariables<Change>) => {
       const before = findMessage(client.getQueryData<TimelineWindow>(key), change.messageId);
       const at = new Date().toISOString();
       client.setQueryData<TimelineWindow>(key, (w) =>
@@ -53,7 +54,7 @@ export function useMessageChange(workspaceId: string, conversationId: string) {
       );
       return { before };
     },
-    mutationFn: async (change: Change) => {
+    mutationFn: async ({ workspaceId, input: change }: WorkspaceVariables<Change>) => {
       const path = { workspaceId, id: conversationId, messageId: change.messageId };
       const message =
         change.kind === 'edit'

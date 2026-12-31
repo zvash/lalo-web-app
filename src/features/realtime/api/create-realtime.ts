@@ -1,3 +1,4 @@
+import type { MyWorkspace } from '@/shared/api';
 import type { QueryClient } from '@tanstack/react-query';
 import type { ApiClient } from '@/shared/api';
 import type { ConnectionSnapshot } from '../model/connection-state';
@@ -23,7 +24,11 @@ export interface RealtimeDeps {
   readonly client: QueryClient;
   /** config.json `realtimeUrl` (TRD 10.2). */
   readonly realtimeUrl: string | null;
-  readonly leaveOrganization: (workspaceId: string, reason: RemovalReason) => void;
+  readonly leaveWorkspace: (
+    workspaceId: string,
+    reason: RemovalReason,
+    previous?: MyWorkspace,
+  ) => void;
   readonly leaveConversation: (
     workspaceId: string,
     conversationId: string,
@@ -56,11 +61,11 @@ export function createRealtime(deps: RealtimeDeps): RealtimeControl {
     dispatch: createDispatcher({
       api,
       client,
-      leaveOrganization: deps.leaveOrganization,
+      leaveWorkspace: deps.leaveWorkspace,
       leaveConversation: deps.leaveConversation,
       onError: deps.reportError,
     }),
-    reconcile: createReconciler({ api, client, leaveOrganization: deps.leaveOrganization }),
+    reconcile: createReconciler({ api, client, leaveWorkspace: deps.leaveWorkspace }),
     onSessionEnded: deps.endSession,
     onInvalidFrame: createInvalidFrameHandler(client),
     onReconcileError: deps.reportError,

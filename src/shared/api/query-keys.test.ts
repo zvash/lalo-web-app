@@ -46,14 +46,15 @@ it("TRD 7.4: every workspace key starts with ['workspace', workspaceId]", () => 
   }
 });
 
-it('TRD 7.9: removing the organization prefix removes only that organization', () => {
+it('TRD 7.9: removing the workspace prefix removes only that workspace', () => {
   const client = new QueryClient();
-  for (const key of [detail, members, keys.workspace('b'), keys.me()])
+  for (const key of [detail, members, keys.workspace('b'), keys.org('a'), keys.me()])
     client.setQueryData(key, true);
   client.removeQueries({ queryKey: detail });
   expect(client.getQueryData(detail)).toBeUndefined();
   expect(client.getQueryData(members)).toBeUndefined();
   expect(client.getQueryData(keys.workspace('b'))).toBe(true);
+  expect(client.getQueryData(keys.org('a'))).toBe(true);
   expect(client.getQueryData(keys.me())).toBe(true);
 });
 

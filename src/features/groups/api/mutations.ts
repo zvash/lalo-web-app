@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useWorkspaceMutation, type WorkspaceVariables } from '@/shared/api';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   checkConversation,
   ErrorCodes,
@@ -57,9 +58,12 @@ function onCreatorError(
 export function useCreateGroupMutation(workspaceId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  return useMutation({
+  return useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.createGroup(workspaceId),
-    mutationFn: async ({ key, body }: IdempotentAttempt<CreateGroupBody>) =>
+    mutationFn: async ({
+      workspaceId,
+      input: { key, body },
+    }: WorkspaceVariables<IdempotentAttempt<CreateGroupBody>>) =>
       checkConversation(
         await unwrap<Conversation>(
           api.POST('/v1/workspaces/{workspaceId}/conversations/groups', {
@@ -82,9 +86,12 @@ export function useAddPeopleMutation(workspaceId: string, conversationId: string
   const api = useApiClient();
   const client = useQueryClient();
   const onAdmission = onAdmissionError(client, workspaceId);
-  return useMutation({
+  return useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.addToGroup(workspaceId, conversationId),
-    mutationFn: async ({ key, body }: IdempotentAttempt<AddPeopleBody>) => {
+    mutationFn: async ({
+      workspaceId,
+      input: { key, body },
+    }: WorkspaceVariables<IdempotentAttempt<AddPeopleBody>>) => {
       const result = await unwrap<AddMembersResult>(
         api.POST('/v1/workspaces/{workspaceId}/conversations/{id}/members', {
           params: { path: { workspaceId, id: conversationId }, header: { 'Idempotency-Key': key } },
@@ -115,9 +122,12 @@ export function useAddPeopleMutation(workspaceId: string, conversationId: string
 export function useRemoveFromGroupMutation(workspaceId: string, conversationId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  return useMutation({
+  return useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.removeFromGroup(workspaceId, conversationId),
-    mutationFn: ({ userId }: { readonly userId: string }) =>
+    mutationFn: ({
+      workspaceId,
+      input: { userId },
+    }: WorkspaceVariables<{ readonly userId: string }>) =>
       unwrap(
         api.DELETE('/v1/workspaces/{workspaceId}/conversations/{id}/members/{userId}', {
           params: { path: { workspaceId, id: conversationId, userId } },
@@ -143,9 +153,12 @@ export function useRemoveFromGroupMutation(workspaceId: string, conversationId: 
  */
 export function useLeaveGroupMutation(workspaceId: string) {
   const api = useApiClient();
-  return useMutation({
+  return useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.leaveGroup(workspaceId),
-    mutationFn: ({ conversationId }: { readonly conversationId: string }) =>
+    mutationFn: ({
+      workspaceId,
+      input: { conversationId },
+    }: WorkspaceVariables<{ readonly conversationId: string }>) =>
       unwrap(
         api.POST('/v1/workspaces/{workspaceId}/conversations/{id}/leave', {
           params: { path: { workspaceId, id: conversationId } },
@@ -164,9 +177,9 @@ export function isAlreadyLeft(error: unknown): boolean {
 export function useRenameGroupMutation(workspaceId: string, conversationId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  return useMutation({
+  return useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.renameGroup(workspaceId, conversationId),
-    mutationFn: async (name: string) =>
+    mutationFn: async ({ workspaceId, input: name }: WorkspaceVariables<string>) =>
       checkConversation(
         await unwrap<Conversation>(
           api.PATCH('/v1/workspaces/{workspaceId}/conversations/{id}', {

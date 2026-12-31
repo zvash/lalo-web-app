@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from '../e2e/support/fixtures';
-import { orgIdBySlug } from './support/backend';
+import { workspaceIdBySlug } from './support/backend';
 import { signInOnKeycloak } from './support/keycloak';
 
 /**
@@ -15,7 +15,7 @@ test('CHT-05 (integration): Mehmet sends; Ines sees it live in under 1 s without
   guardPage,
   expectNoA11yViolations,
 }) => {
-  const orgId = await orgIdBySlug(request, 'mehmet@acme.test', 'acme-design');
+  const workspaceId = await workspaceIdBySlug(request, 'mehmet@acme.test', 'acme-design');
   const mehmet = await (await browser.newContext()).newPage();
   const ines = await (await browser.newContext()).newPage();
   await guardPage(mehmet);
@@ -24,7 +24,7 @@ test('CHT-05 (integration): Mehmet sends; Ines sees it live in under 1 s without
   await signInOnKeycloak(ines, t, 'ines@acme.test');
 
   // Mehmet opens the seeded DM from the member list (200: it exists).
-  await mehmet.goto(`/o/${orgId}/members`);
+  await mehmet.goto(`/w/${workspaceId}/members`);
   await mehmet.getByRole('button', { name: t('members.messageTo', { name: '@ines' }) }).click();
   await expect(mehmet).toHaveURL(/\/c\/[0-9a-f-]{36}$/);
   const path = new URL(mehmet.url()).pathname;

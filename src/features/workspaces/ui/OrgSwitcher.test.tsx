@@ -7,9 +7,7 @@ import { withQuery } from '@/test/render-with-query';
 import { OrgSwitcher } from './OrgSwitcher';
 it('USR-04: shows the current organization and lists memberships on demand, with Escape restoring focus', async () => {
   const current = { workspaceId: 'a', name: 'آکمه' };
-  const fetch = vi.fn(() =>
-    Promise.resolve(Response.json({ items: [current, { id: 'b', name: 'Other' }] })),
-  );
+  const fetch = vi.fn(() => Promise.reject(new Error('Unexpected request')));
   const { wrapper, queryClient } = withQuery(fetch);
   queryClient.setQueryData(queryKeys.workspaces(), [current, { workspaceId: 'b', name: 'Other' }]);
   render(

@@ -3,7 +3,7 @@ import { type ApiClient, queryKeys } from '@/shared/api';
 import { type TimelineWindow, refreshNewest } from '../model/timeline-window';
 import { fetchHistory } from './history-api';
 
-/** TRD 7.4: ['org', workspaceId, 'conversation', id, 'timeline'] — the window (TRD 7.6). */
+/** TRD 7.4: ['workspace', workspaceId, 'conversation', id, 'timeline'] — the window (TRD 7.6). */
 export function timelineQuery(api: ApiClient, workspaceId: string, conversationId: string) {
   return queryOptions({
     queryKey: queryKeys.timeline(workspaceId, conversationId),

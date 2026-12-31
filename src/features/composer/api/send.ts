@@ -1,5 +1,6 @@
+import { useWorkspaceMutation, type WorkspaceVariables } from '@/shared/api';
 import { useCallback, useMemo } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   type Message,
   queryKeys,
@@ -52,20 +53,23 @@ export function useSendMessage(
     [client, timelineKey],
   );
 
-  const { mutate } = useMutation({
+  const { mutate } = useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.send(workspaceId, conversationId),
     scope: { id: `send:${conversationId}` }, // E5: one queue per conversation keeps the order (TRD 7.7 rule 2)
     networkMode: 'online', // TRD 7.7 rule 3: wait while the browser is offline
     retry: shouldRetrySend, // up to 5 attempts, 429 included (Q7)
     retryDelay: sendRetryDelay, // 1, 2, 4, 8 s + jitter, at least Retry-After
     // Runs at once, even when the mutation waits behind another send in the scope: the row appears immediately.
-    onMutate: ({ clientMessageId, text }: SendVariables) => {
+    onMutate: ({ input: { clientMessageId, text } }: WorkspaceVariables<SendVariables>) => {
       writeWindow((w) =>
         addPending(w, { clientMessageId, text, createdAt: new Date().toISOString() }),
       );
     },
     // Called again for every retry WITH THE SAME VARIABLES: the same clientMessageId (CHT-07).
-    mutationFn: async ({ clientMessageId, text }: SendVariables) => {
+    mutationFn: async ({
+      workspaceId,
+      input: { clientMessageId, text },
+    }: WorkspaceVariables<SendVariables>) => {
       try {
         // A latest-page response must not overwrite the confirmation of this send.
         if (client.getQueryData<TimelineWindow>(timelineKey)?.hasNewer)
@@ -91,7 +95,7 @@ export function useSendMessage(
       writeMessageCreated(client, workspaceId, conversationId, message, meId); // list: to the top, my read position
       await applySentMessage(api, client, workspaceId, conversationId, message); // the next send waits for this
     },
-    onError: (error, { clientMessageId }) => {
+    onError: (error, { input: { clientMessageId } }) => {
       writeWindow((w) =>
         markPending(w, clientMessageId, 'failed', isApiError(error) ? error.code : null),
       );

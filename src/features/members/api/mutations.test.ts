@@ -1,3 +1,4 @@
+import { workspaceFixture } from '@/test/workspace';
 import { renderHook, act } from '@testing-library/react';
 import { it, expect, vi } from 'vitest';
 import { queryKeys, peopleQuery } from '@/shared/api';
@@ -15,7 +16,7 @@ it('ORG-17: sends changed fields and updates people and organization', async () 
     expect(await req.json()).toEqual({ nickname: 'Al' });
     return Response.json(names);
   });
-  queryClient.setQueryData(queryKeys.workspaces(), [{ workspaceId: 'o', orgId: 'org' }]);
+  queryClient.setQueryData(queryKeys.workspaces(), [workspaceFixture('o', 'org')]);
   queryClient.setQueryData(queryKeys.org('org'), { id: 'o' });
   const { result } = renderHook(() => useUpdateOwnNamesMutation('o'), { wrapper });
   await act(async () => {
@@ -47,7 +48,7 @@ it.each([204, 404, 403])(
           : Response.json({ code: status === 404 ? 'MEMBER_NOT_FOUND' : 'FORBIDDEN' }, { status }),
       ),
     );
-    queryClient.setQueryData(queryKeys.workspaces(), [{ workspaceId: 'o', orgId: 'org' }]);
+    queryClient.setQueryData(queryKeys.workspaces(), [workspaceFixture('o', 'org')]);
     for (const k of [...keys, queryKeys.org('org')]) queryClient.setQueryData(k, {});
     const { result } = renderHook(() => useRemoveMemberMutation('o'), { wrapper });
     await act(async () => {

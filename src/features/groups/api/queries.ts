@@ -13,7 +13,7 @@ const PAGE_SIZE = 100;
 const FIRST_PAGE: string | null = null;
 
 /**
- * GRP-15: the group members with the creator's role (TRD 7.4: ['org', workspaceId, 'conversation', id, 'members'], 30 s).
+ * GRP-15: the group members with the creator's role (TRD 7.4: ['workspace', workspaceId, 'conversation', id, 'members'], 30 s).
  * A read-mostly list: pages with "Show more", not virtualized (TRD 8.7). Every page updates the people entry (TRD 8.11).
  * The key sits under the conversation, so the conversation exit removes it too (TRD 7.9).
  */

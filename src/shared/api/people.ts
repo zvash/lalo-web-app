@@ -34,7 +34,7 @@ export function mergePeople(current: People, incoming: readonly PersonName[]): P
   return next ?? current;
 }
 
-/** The entry is never fetched. If someone invalidates the ['org', workspaceId] prefix, it keeps what it has. */
+/** The entry is never fetched. If someone invalidates the ['workspace', workspaceId] prefix, it keeps what it has. */
 export function peopleQuery(workspaceId: string) {
   return queryOptions({
     queryKey: queryKeys.people(workspaceId),

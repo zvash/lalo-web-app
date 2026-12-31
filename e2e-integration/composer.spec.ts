@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '../e2e/support/fixtures';
-import { orgIdBySlug, tokenFor } from './support/backend';
+import { workspaceIdBySlug, tokenFor } from './support/backend';
 import { signInOnKeycloak } from './support/keycloak';
 
 /**
@@ -13,9 +13,9 @@ test('CHT-04 (integration): a formatted Persian message is stored as Markdown an
   t,
   expectNoA11yViolations,
 }) => {
-  const orgId = await orgIdBySlug(request, 'mehmet@acme.test', 'acme-design');
+  const workspaceId = await workspaceIdBySlug(request, 'mehmet@acme.test', 'acme-design');
   await signInOnKeycloak(page, t, 'mehmet@acme.test');
-  await page.goto(`/o/${orgId}/members`);
+  await page.goto(`/w/${workspaceId}/members`);
   await page.getByRole('button', { name: t('members.messageTo', { name: '@ines' }) }).click();
   await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/);
   const conversationId = page.url().slice(-36);
@@ -30,11 +30,11 @@ test('CHT-04 (integration): a formatted Persian message is stored as Markdown an
   const sent: unknown = await (await created).json();
   if (!sent || typeof sent !== 'object' || !('id' in sent) || typeof sent.id !== 'string')
     throw new Error('Missing created message ID');
-  const messagePath = `/v1/orgs/${orgId}/conversations/${conversationId}/messages/${sent.id}`;
+  const messagePath = `/v1/workspaces/${workspaceId}/conversations/${conversationId}/messages/${sent.id}`;
 
   const checkNewest = async (text: string, version: number) => {
     const response = await request.get(
-      `http://127.0.0.1:8080/v1/orgs/${orgId}/conversations/${conversationId}/messages?limit=1`,
+      `http://127.0.0.1:8080/v1/workspaces/${workspaceId}/conversations/${conversationId}/messages?limit=1`,
       { headers: { Authorization: `Bearer ${await tokenFor(request, 'mehmet@acme.test')}` } },
     );
     expect(response.ok()).toBe(true);

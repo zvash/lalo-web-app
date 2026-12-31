@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from '../e2e/support/fixtures';
-import { profileOf, orgIdBySlug } from './support/backend';
+import { profileOf, workspaceIdBySlug } from './support/backend';
 import { signInOnKeycloak } from './support/keycloak';
 function readItems(body: unknown): object[] {
   if (!body || typeof body !== 'object' || !('items' in body) || !Array.isArray(body.items))
@@ -33,7 +33,7 @@ test('PRD F3 (integration): Mehmet sends to Ines; Ines sees it after a reload; r
   guardPage,
   expectNoA11yViolations,
 }) => {
-  const orgId = await orgIdBySlug(request, 'mehmet@acme.test', 'acme-design');
+  const workspaceId = await workspaceIdBySlug(request, 'mehmet@acme.test', 'acme-design');
   const inesId = (await profileOf(request, 'ines@acme.test')).userId;
   const mehmet = await (await browser.newContext()).newPage();
   const ines = await (await browser.newContext()).newPage();
@@ -43,7 +43,7 @@ test('PRD F3 (integration): Mehmet sends to Ines; Ines sees it after a reload; r
   await signInOnKeycloak(ines, t, 'ines@acme.test');
 
   // 1–2. Mehmet opens the DM from the member list (the seeded DM: 200).
-  await mehmet.goto(`/o/${orgId}/members`);
+  await mehmet.goto(`/w/${workspaceId}/members`);
   await mehmet.getByRole('button', { name: t('members.messageTo', { name: '@ines' }) }).click();
   await expect(mehmet).toHaveURL(/\/c\/[0-9a-f-]{36}$/);
 
@@ -56,7 +56,7 @@ test('PRD F3 (integration): Mehmet sends to Ines; Ines sees it after a reload; r
   await expect(mehmet.getByText(t('timeline.sending'))).toHaveCount(0);
 
   // 5–6 without push (F5): Ines reloads, sees the unread badge, opens the DM, the app marks it read.
-  await ines.goto(`/o/${orgId}`);
+  await ines.goto(`/w/${workspaceId}`);
   await ines.reload();
   const item = ines.getByRole('navigation').getByRole('link', { name: /@mehmet/ });
   await expect(item.locator('.sr-only')).toBeAttached();
@@ -71,7 +71,7 @@ test('PRD F3 (integration): Mehmet sends to Ines; Ines sees it after a reload; r
   const listResponse = mehmet.waitForResponse(
     (r) =>
       r.request().method() === 'GET' &&
-      new URL(r.url()).pathname === `/v1/orgs/${orgId}/conversations`,
+      new URL(r.url()).pathname === `/v1/workspaces/${workspaceId}/conversations`,
   );
   await mehmet.reload();
   const body: unknown = await (await listResponse).json();

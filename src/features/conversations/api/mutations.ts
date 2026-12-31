@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useWorkspaceMutation, type WorkspaceVariables } from '@/shared/api';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   type Conversation,
   unwrap,
@@ -26,12 +27,12 @@ import type { Seq } from '@/shared/lib/seq';
 export function useLoadMoreConversations(workspaceId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  return useMutation({
+  return useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.moreConversations(workspaceId),
     scope: { id: `conversations:${workspaceId}` },
     retry: shouldRetryQuery,
     retryDelay: queryRetryDelay,
-    mutationFn: async () => {
+    mutationFn: async ({ workspaceId }) => {
       const key = queryKeys.conversations(workspaceId);
       const cursor = client.getQueryData<ConversationListState>(key)?.nextCursor ?? null;
       if (cursor === null) return;
@@ -49,11 +50,11 @@ export function useLoadMoreConversations(workspaceId: string) {
 export function useOpenDirectMutation(workspaceId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  return useMutation({
+  return useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.openDirect(workspaceId),
     retry: shouldRetryIdempotentWrite,
     retryDelay: writeRetryDelay,
-    mutationFn: async (userId: string) =>
+    mutationFn: async ({ workspaceId, input: userId }: WorkspaceVariables<string>) =>
       checkConversation(
         await unwrap<Conversation>(
           api.POST('/v1/workspaces/{workspaceId}/conversations/direct', {
@@ -83,12 +84,12 @@ function accessLossCode(error: unknown) {
 export function useMarkReadMutation(workspaceId: string, conversationId: string) {
   const api = useApiClient();
   const client = useQueryClient();
-  return useMutation({
+  return useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.markRead(workspaceId, conversationId),
     scope: { id: `read:${conversationId}` },
     retry: shouldRetryIdempotentWrite, // TRD 7.3
     retryDelay: writeRetryDelay,
-    mutationFn: async (lastReadSeq: Seq) =>
+    mutationFn: async ({ workspaceId, input: lastReadSeq }: WorkspaceVariables<Seq>) =>
       checkConversation(
         await unwrap<Conversation>(
           api.PUT('/v1/workspaces/{workspaceId}/conversations/{id}/read', {

@@ -1,5 +1,5 @@
 import { test, expect } from '../e2e/support/fixtures';
-import { orgIdBySlug, profileOf, removeMember } from './support/backend';
+import { orgIdBySlug, workspaceIdBySlug, profileOf, removeMember } from './support/backend';
 import { signInOnKeycloak, registerOnKeycloak, finishVerification } from './support/keycloak';
 import { mailIds, waitForLink, INVITE_LINK, VERIFY_LINK, deleteMailTo } from './support/mailpit';
 test('PRD F2 (integration): Olivia invites a new address; the invitee registers, verifies the email and joins Acme Design', async ({
@@ -12,7 +12,8 @@ test('PRD F2 (integration): Olivia invites a new address; the invitee registers,
   const run = Date.now().toString(36);
   const address = `invitee-${run}@acme.test`;
   const username = `invitee-${run}`;
-  const acme = await orgIdBySlug(request, 'olivia@acme.test', 'acme-design');
+  const organization = await orgIdBySlug(request, 'olivia@acme.test', 'acme-design');
+  const acme = await workspaceIdBySlug(request, 'olivia@acme.test', 'acme-design');
   const olivia = await profileOf(request, 'olivia@acme.test');
 
   // 1. Olivia invites, in her own browser context.
@@ -23,7 +24,7 @@ test('PRD F2 (integration): Olivia invites a new address; the invitee registers,
     const oliviaPage = await oliviaContext.newPage();
     await signInOnKeycloak(oliviaPage, t, 'olivia@acme.test');
     const beforeInvite = await mailIds(request, address);
-    await oliviaPage.goto(`/o/${acme}/invitations`);
+    await oliviaPage.goto(`/o/${organization}/invitations`);
     await oliviaPage.getByRole('button', { name: t('invite.open') }).click();
     await oliviaPage.getByLabel(t('invite.addresses')).fill(address);
     await oliviaPage.getByRole('button', { name: t('invite.send') }).click();
@@ -70,7 +71,7 @@ test('PRD F2 (integration): Olivia invites a new address; the invitee registers,
     ]);
     joined = accept.ok();
     expect(joined).toBe(true);
-    await expect(tab).toHaveURL(new RegExp(`/o/${acme}$`));
+    await expect(tab).toHaveURL(new RegExp(`/w/${acme}$`));
     await expect(
       tab.getByRole('navigation', { name: t('shell.navigation') }).getByText(`@${username}`),
     ).toBeVisible();

@@ -78,7 +78,7 @@ function AddPeopleSteps({
     [members.data],
   );
   const error = add.isError ? add.error : null;
-  const sent = add.variables?.body.userIds ?? [];
+  const sent = add.variables?.input.body.userIds ?? [];
   const byPerson = problemsByPerson(isApiError(error) ? error.fieldErrors : [], 'userIds', sent);
   const personProblem =
     isApiError(error) &&

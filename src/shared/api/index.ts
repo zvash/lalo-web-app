@@ -3,6 +3,7 @@ export { createApiClient, unwrap } from './client';
 export type { AccessTokenSource, ApiClientOptions, ApiClient } from './client';
 import type { components } from './generated/api-types';
 type Schemas = components['schemas'];
+export type MyWorkspace = Schemas['MyWorkspaceResponse'];
 export type Me = Schemas['MeResponse'];
 export type MyMembership = Schemas['MyMembershipResponse'];
 export type MyOrganization = Schemas['MyOrganizationResponse'];
@@ -72,3 +73,4 @@ export { replaceInPages } from './pages';
 export * from './chat';
 
 export { forgetConversationHits, recheckMessageSearches, type SearchPages } from './message-hits'; // F8 (SRC-07)
+export { useWorkspaceMutation, type WorkspaceVariables } from './use-workspace-mutation';

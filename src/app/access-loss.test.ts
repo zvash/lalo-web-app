@@ -1,3 +1,4 @@
+import { workspaceFixture } from '@/test/workspace';
 import { it, expect, vi } from 'vitest';
 import { ApiError, queryKeys } from '@/shared/api';
 import { createQueryClient } from './query-client';
@@ -10,7 +11,7 @@ const key = queryKeys.members('a');
 const detail = queryKeys.org('org-a');
 function setup(path = '/o/org-a/settings') {
   const queryClient = createQueryClient();
-  queryClient.setQueryData(queryKeys.workspaces(), [{ workspaceId: 'a', orgId: 'org-a' }]);
+  queryClient.setQueryData(queryKeys.workspaces(), [workspaceFixture('a', 'org-a')]);
   const navigate = vi.fn(() => {
     expect(queryClient.getQueryData(detail)).toBeDefined();
     return Promise.resolve();
@@ -86,4 +87,15 @@ it('ID-11: losing an organization forgets its drafts, not those of another one',
   await setup('/o/b').handle(failure(), key);
   expect([drafts.get('a', 'c'), drafts.get('b', 'c')]).toEqual(['', 'y']);
   drafts.clear();
+});
+
+it('ID-11: a reconnect clears the organization after the refreshed list dropped its workspace', async () => {
+  const { queryClient, exit, navigate } = setup('/w/a/members');
+  queryClient.setQueryData(detail, { name: 'Acme' });
+  queryClient.setQueryData(key, []);
+  queryClient.setQueryData(queryKeys.workspaces(), []);
+  await exit('a', 'NOT_A_MEMBER', 'org-a');
+  expect(navigate).toHaveBeenCalledWith('/workspaces');
+  expect(queryClient.getQueryData(detail)).toBeUndefined();
+  expect(queryClient.getQueryData(key)).toBeUndefined();
 });

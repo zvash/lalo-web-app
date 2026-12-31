@@ -4,7 +4,7 @@ import { readLastWorkspace, startPath, workspacesQuery } from '@/features/worksp
 import { meQuery } from '@/features/profile';
 import { useApiClient } from '@/shared/api';
 
-/** "/" for a signed-in person (TRD 8.1, Q3). SignedInGate already loaded ['me'], so this reads the cache. */
+/** "/" for a signed-in person (TRD 8.1, Q3). Resolve the remembered workspace against current memberships. */
 export function RootRedirect() {
   const { data: me } = useQuery(meQuery(useApiClient()));
   const list = useQuery(workspacesQuery(useApiClient()));

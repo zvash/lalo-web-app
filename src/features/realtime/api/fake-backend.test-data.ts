@@ -1,3 +1,4 @@
+import { workspaceFixture } from '@/test/workspace';
 import { expect, vi } from 'vitest';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { createApiClient, queryKeys, unwrap, type Conversation, type Message } from '@/shared/api';
@@ -38,7 +39,7 @@ export const conversation = (lastSeq: number, over: Partial<Conversation> = {}):
   ...over,
 });
 export const meWith = (...workspaceIds: string[]): { workspaceId: string }[] =>
-  workspaceIds.map((workspaceId) => ({ workspaceId }));
+  workspaceIds.map((workspaceId) => workspaceFixture(workspaceId, 'organization-' + workspaceId));
 
 /** Messages on the "server", seq ASC; history answers the backend TRD 9.2 rules for the bounds the tests use. */
 export function fakeBackend(messages: Message[], options: { me?: { workspaceId: string }[] } = {}) {

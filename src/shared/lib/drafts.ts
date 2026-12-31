@@ -8,27 +8,27 @@ export interface DraftStore {
   get(workspaceId: string, conversationId: string): string;
   /** Blank text removes the draft. */
   set(workspaceId: string, conversationId: string, text: string): void;
-  /** Access to the conversation, or to the whole organization, is gone (TRD 7.9). */
+  /** Access to the conversation, or to the whole workspace, is gone (TRD 7.9). */
   forget(workspaceId: string, conversationId?: string): void;
   clear(): void;
 }
 
 export function createDraftStore(): DraftStore {
-  const orgs = new Map<string, Map<string, string>>();
+  const workspaces = new Map<string, Map<string, string>>();
   return {
-    get: (workspaceId, conversationId) => orgs.get(workspaceId)?.get(conversationId) ?? '',
+    get: (workspaceId, conversationId) => workspaces.get(workspaceId)?.get(conversationId) ?? '',
     set(workspaceId, conversationId, text) {
-      const drafts = orgs.get(workspaceId) ?? new Map<string, string>();
+      const drafts = workspaces.get(workspaceId) ?? new Map<string, string>();
       if (text.trim() === '') drafts.delete(conversationId);
       else drafts.set(conversationId, text);
-      orgs.set(workspaceId, drafts);
+      workspaces.set(workspaceId, drafts);
     },
     forget(workspaceId, conversationId) {
-      if (conversationId === undefined) orgs.delete(workspaceId);
-      else orgs.get(workspaceId)?.delete(conversationId);
+      if (conversationId === undefined) workspaces.delete(workspaceId);
+      else workspaces.get(workspaceId)?.delete(conversationId);
     },
     clear() {
-      orgs.clear();
+      workspaces.clear();
     },
   };
 }

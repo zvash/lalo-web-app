@@ -104,14 +104,40 @@ export async function orgIdBySlug(
   throw new Error('Missing seeded organization.');
 }
 
+export async function workspaceIdBySlug(
+  request: APIRequestContext,
+  email: string,
+  slug: string,
+): Promise<string> {
+  const response = await request.get('http://127.0.0.1:8080/v1/me/workspaces', {
+    headers: { Authorization: `Bearer ${await tokenFor(request, email)}` },
+  });
+  if (!response.ok()) throw new Error('Cannot list workspaces.');
+  const rows: unknown = await response.json();
+  if (Array.isArray(rows)) {
+    const items: unknown[] = rows;
+    for (const row of items) {
+      if (
+        row &&
+        typeof row === 'object' &&
+        'slug' in row &&
+        row.slug === slug &&
+        'workspaceId' in row &&
+        typeof row.workspaceId === 'string'
+      )
+        return row.workspaceId;
+    }
+  }
+  throw new Error('Missing seeded workspace.');
+}
 export async function removeMember(
   request: APIRequestContext,
   email: string,
-  orgId: string,
+  workspaceId: string,
   userId: string,
 ) {
   const response = await request.delete(
-    'http://127.0.0.1:8080/v1/orgs/' + orgId + '/members/' + userId,
+    'http://127.0.0.1:8080/v1/workspaces/' + workspaceId + '/members/' + userId,
     { headers: { Authorization: 'Bearer ' + (await tokenFor(request, email)) } },
   );
   expect(response.status()).toBe(204);

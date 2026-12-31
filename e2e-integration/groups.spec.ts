@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect } from '../e2e/support/fixtures';
-import { orgIdBySlug, tokenFor } from './support/backend';
+import { workspaceIdBySlug, tokenFor } from './support/backend';
 import { signInOnKeycloak } from './support/keycloak';
 
 /** A conversation page or a history page from the real API, read without casts (FQ-03: fields are optional). */
@@ -34,13 +34,13 @@ test('GRP-01 (integration): PRD flows F4 and F5 with Sara, Mehmet and Ines in th
   expectNoA11yViolations,
 }) => {
   test.setTimeout(180_000);
-  const orgId = await orgIdBySlug(request, 'sara@acme.test', 'acme-design');
+  const workspaceId = await workspaceIdBySlug(request, 'sara@acme.test', 'acme-design');
   const name = `Release team ${randomUUID().slice(0, 6)}`;
   const open = async (email: string) => {
     const page = await (await browser.newContext()).newPage();
     await guardPage(page);
     await signInOnKeycloak(page, t, email); // lands on Acme Design: one page load, one socket
-    await expect(page).toHaveURL(new RegExp(`/o/${orgId}$`));
+    await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}$`));
     return page;
   };
   const sara = await open('sara@acme.test');
@@ -98,7 +98,7 @@ test('GRP-01 (integration): PRD flows F4 and F5 with Sara, Mehmet and Ines in th
   const ahmedGroups = await getAs(
     request,
     'ahmed@acme.test',
-    `/v1/orgs/${orgId}/conversations?kind=GROUP&limit=100`,
+    `/v1/workspaces/${workspaceId}/conversations?kind=GROUP&limit=100`,
   );
   const group = ahmedGroups.find((c) => c.name === name);
   expect(group?.unreadCount).toBe(1);
@@ -106,7 +106,7 @@ test('GRP-01 (integration): PRD flows F4 and F5 with Sara, Mehmet and Ines in th
   const history = await getAs(
     request,
     'ahmed@acme.test',
-    `/v1/orgs/${orgId}/conversations/${groupId}/messages`,
+    `/v1/workspaces/${workspaceId}/conversations/${groupId}/messages`,
   );
   expect(history.some((m) => m.text === kickoff)).toBe(true);
 
@@ -117,7 +117,7 @@ test('GRP-01 (integration): PRD flows F4 and F5 with Sara, Mehmet and Ines in th
     .getByRole('dialog', { name: t('groups.removeTitle', { name: '@ines' }) })
     .getByRole('button', { name: t('groups.remove') })
     .click();
-  await expect(ines).toHaveURL(new RegExp(`/o/${orgId}$`), { timeout: 10_000 });
+  await expect(ines).toHaveURL(new RegExp(`/w/${workspaceId}$`), { timeout: 10_000 });
   await expect(ines.getByText(t('conversations.removedFromGroup', { name }))).toBeVisible();
   await expect(groupLink(ines)).toHaveCount(0);
   await expect(timeline(mehmet)).toContainText(
@@ -140,7 +140,7 @@ test('GRP-01 (integration): PRD flows F4 and F5 with Sara, Mehmet and Ines in th
   const leave = sara.getByRole('dialog', { name: t('groups.leaveTitle', { name }) });
   await expect(leave).toContainText(t('groups.leaveCreator'));
   await leave.getByRole('button', { name: t('groups.leave') }).click();
-  await expect(sara).toHaveURL(new RegExp(`/o/${orgId}$`));
+  await expect(sara).toHaveURL(new RegExp(`/w/${workspaceId}$`));
   await expect(sara.getByText(t('conversations.leftGroup', { name }))).toBeVisible();
   await expect(timeline(mehmet)).toContainText(t('system.memberLeft', { person: 'Sara' }));
   await expect(timeline(mehmet)).toContainText(t('system.creatorChangedYou'));

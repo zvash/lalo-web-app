@@ -1,9 +1,5 @@
-import {
-  useQueryClient,
-  useMutation,
-  type InfiniteData,
-  type QueryClient,
-} from '@tanstack/react-query';
+import { useWorkspaceMutation, type WorkspaceVariables } from '@/shared/api';
+import { useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import {
   queryKeys,
   mutationKeys,
@@ -43,10 +39,10 @@ const onForbidden = (client: QueryClient, workspaceId: string) => (error: unknow
 export function useUpdateOwnNamesMutation(workspaceId: string) {
   const api = useApiClient();
   const queryClient = useQueryClient();
-  return useMutation({
+  return useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.updateOwnNames(workspaceId),
     scope: { id: `names:${workspaceId}` }, // two quick saves run one after another (F2 C5)
-    mutationFn: (patch: NamesPatch) =>
+    mutationFn: ({ workspaceId, input: patch }: WorkspaceVariables<NamesPatch>) =>
       unwrap<MemberNames>(
         api.PATCH('/v1/workspaces/{workspaceId}/members/me', {
           params: { path: { workspaceId } },
@@ -78,9 +74,9 @@ export interface RoleChange {
 export function useChangeRoleMutation(workspaceId: string) {
   const api = useApiClient();
   const queryClient = useQueryClient();
-  return useMutation({
+  return useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.changeRole(workspaceId),
-    mutationFn: ({ userId, role }: RoleChange) =>
+    mutationFn: ({ workspaceId, input: { userId, role } }: WorkspaceVariables<RoleChange>) =>
       unwrap<Member>(
         api.PATCH('/v1/workspaces/{workspaceId}/members/{userId}', {
           params: { path: { workspaceId, userId } },
@@ -111,9 +107,12 @@ export function useRemoveMemberMutation(workspaceId: string) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.membersAll(workspaceId) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.memberSearchAll(workspaceId) }); // F8: search finds active members only
   };
-  return useMutation({
+  return useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.removeMember(workspaceId),
-    mutationFn: ({ userId }: { readonly userId: string }) =>
+    mutationFn: ({
+      workspaceId,
+      input: { userId },
+    }: WorkspaceVariables<{ readonly userId: string }>) =>
       unwrap(
         api.DELETE('/v1/workspaces/{workspaceId}/members/{userId}', {
           params: { path: { workspaceId, userId } },
@@ -121,10 +120,10 @@ export function useRemoveMemberMutation(workspaceId: string) {
       ),
     retry: shouldRetryIdempotentWrite,
     retryDelay: writeRetryDelay,
-    onSuccess: (_data, { userId }) => {
+    onSuccess: (_data, { input: { userId } }) => {
       afterRemoval(userId);
     },
-    onError: (error, { userId }) => {
+    onError: (error, { input: { userId } }) => {
       // Q2: after a lost 204 the retry finds no active member; someone else may also have removed them.
       if (isApiError(error) && error.is(ErrorCodes.MEMBER_NOT_FOUND)) afterRemoval(userId);
       onForbidden(queryClient, workspaceId)(error);
@@ -135,9 +134,9 @@ export function useRemoveMemberMutation(workspaceId: string) {
 export function useLeaveOrganizationMutation(workspaceId: string) {
   const queryClient = useQueryClient();
   const api = useApiClient();
-  return useMutation({
+  return useWorkspaceMutation(workspaceId, {
     mutationKey: mutationKeys.leaveOrg(workspaceId),
-    mutationFn: () =>
+    mutationFn: ({ workspaceId }) =>
       unwrap(api.POST('/v1/workspaces/{workspaceId}/leave', { params: { path: { workspaceId } } })),
     onError: onForbidden(queryClient, workspaceId),
     retry: false, // Q2: not idempotent; the caller runs the organization exit on success (Step 8.3)

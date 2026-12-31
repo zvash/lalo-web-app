@@ -17,7 +17,13 @@ import {
   repairNames,
   type TimelineWindow,
 } from '@/features/timeline';
-import { deletionOf, editOf, messageOf, type OrgEvent, type ParsedFrame } from '../model/events';
+import {
+  deletionOf,
+  editOf,
+  messageOf,
+  type WorkspaceEvent,
+  type ParsedFrame,
+} from '../model/events';
 import { createSerialQueue } from '../model/serial';
 
 export type RemovalReason = 'left' | 'removed' | 'accountDeleted' | null; // rtl-check-ignore: contract values, not CSS classes
@@ -31,7 +37,7 @@ export interface DispatchDeps {
   readonly api: ApiClient;
   readonly client: QueryClient;
   /** TRD 7.9: the one organization exit (app/access-loss.ts). */
-  readonly leaveOrganization: (workspaceId: string, reason: RemovalReason) => void;
+  readonly leaveWorkspace: (workspaceId: string, reason: RemovalReason) => void;
   /** Q1: a group I am no longer in (app/conversation-exit.ts). F6: with the reason, for the notice (Q18). */
   readonly leaveConversation: (
     workspaceId: string,
@@ -41,23 +47,26 @@ export interface DispatchDeps {
   readonly onError: (error: unknown) => void;
 }
 
-type ConversationEvent = Exclude<OrgEvent, { type: 'membership.removed' | 'conversation.left' }>;
+type ConversationEvent = Exclude<
+  WorkspaceEvent,
+  { type: 'membership.removed' | 'conversation.left' }
+>;
 
 /**
  * TRD 7.8.6: one handler per event type. Handlers only call the cache writers that conversations and timeline own
  * (TRD 6.2, Q13); the reducers decide (version gates, maximum merges, gaps). Events of one conversation run one after
  * another (serial.ts), so a gap fill ends before the next event of that conversation applies.
  */
-export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void {
+export function createDispatcher(deps: DispatchDeps): (event: WorkspaceEvent) => void {
   const { api, client } = deps;
   const queue = createSerialQueue(deps.onError);
-  const exitedAt = new Map<string, number>(); // organization → when we left it (Q6)
+  const exitedAt = new Map<string, number>(); // workspace → when we left it (Q6)
   // A later join can restore access. A delayed departure must never undo a newer join.
   const membershipSeq = new Map<string, number>();
   const leftConversations = new Set<string>();
 
-  const me = () => client.getQueryData<{ workspaceId: string }[]>(queryKeys.workspaces());
-  /** Q6: only organizations of the cached profile, and not one we left until GET /v1/me has been read again. */
+  const workspaces = () => client.getQueryData<{ workspaceId: string }[]>(queryKeys.workspaces());
+  /** Q6: ignore events after leaving until GET /v1/me/workspaces confirms membership again. */
   function isMine(workspaceId: string): boolean {
     const left = exitedAt.get(workspaceId);
     if (
@@ -65,7 +74,7 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
       (client.getQueryState(queryKeys.workspaces())?.dataUpdatedAt ?? 0) <= left
     )
       return false;
-    return memberWorkspaceIds(me()).includes(workspaceId);
+    return memberWorkspaceIds(workspaces()).includes(workspaceId);
   }
 
   async function apply(event: ConversationEvent): Promise<void> {
@@ -165,7 +174,7 @@ export function createDispatcher(deps: DispatchDeps): (event: OrgEvent) => void 
     if (!isMine(event.workspaceId)) return;
     if (event.type === 'membership.removed') {
       exitedAt.set(event.workspaceId, Date.now());
-      deps.leaveOrganization(event.workspaceId, event.data.reason); // ID-11
+      deps.leaveWorkspace(event.workspaceId, event.data.reason); // ID-11
       return;
     }
     const conversationId = event.data.conversationId;

@@ -7,7 +7,7 @@ import {
   type ConversationListState,
 } from '@/features/conversations';
 import type { TimelineWindow } from '@/features/timeline';
-import { isOrgEvent, parseFrame, type OrgEvent } from '../model/events';
+import { isWorkspaceEvent, parseFrame, type WorkspaceEvent } from '../model/events';
 import {
   CONVERSATION,
   ORG,
@@ -28,9 +28,9 @@ import { createReconciler } from './reconcile';
 import { createDispatcher } from './dispatch';
 import { conversation, fakeBackend, meWith, msg } from './fake-backend.test-data';
 
-const event = (frame: Record<string, unknown>): OrgEvent => {
+const event = (frame: Record<string, unknown>): WorkspaceEvent => {
   const parsed = parseFrame(JSON.stringify(frame));
-  if (parsed.kind !== 'event' || !isOrgEvent(parsed.event)) throw new Error('fixture');
+  if (parsed.kind !== 'event' || !isWorkspaceEvent(parsed.event)) throw new Error('fixture');
   return parsed.event;
 };
 /** The pushed frame of a message that the fake server also has (same id, seq and text). */
@@ -42,12 +42,12 @@ const seqs = (w: TimelineWindow | undefined) => w?.messages.map((m) => m.seq) ??
 
 function setup(serverSeqs: number) {
   const backend = fakeBackend(Array.from({ length: serverSeqs }, (_, i) => msg(i + 1)));
-  const leaveOrganization = vi.fn();
+  const leaveWorkspace = vi.fn();
   const leaveConversation = vi.fn();
   const dispatch = createDispatcher({
     api: backend.api,
     client: backend.client,
-    leaveOrganization,
+    leaveWorkspace,
     leaveConversation,
     onError: (e: unknown) => {
       throw e;
@@ -57,7 +57,7 @@ function setup(serverSeqs: number) {
     backend.client.getQueryData<TimelineWindow>(queryKeys.timeline(ORG, CONVERSATION));
   const list = () =>
     backend.client.getQueryData<ConversationListState>(queryKeys.conversations(ORG));
-  return { ...backend, dispatch, leaveOrganization, leaveConversation, timeline, list };
+  return { ...backend, dispatch, leaveWorkspace, leaveConversation, timeline, list };
 }
 
 const recover = (s: ReturnType<typeof setup>) =>
@@ -169,8 +169,8 @@ describe('dispatcher (TRD 7.8.6)', () => {
     s.dispatch(event(membershipRemoved('removed')));
     s.dispatch(event(membershipRemoved('removed')));
     s.dispatch(push(41));
-    expect(s.leaveOrganization).toHaveBeenCalledTimes(1);
-    expect(s.leaveOrganization).toHaveBeenCalledWith(ORG, 'removed');
+    expect(s.leaveWorkspace).toHaveBeenCalledTimes(1);
+    expect(s.leaveWorkspace).toHaveBeenCalledWith(ORG, 'removed');
     await vi.waitFor(() => {
       expect(s.client.isFetching()).toBe(0);
     });

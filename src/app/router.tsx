@@ -15,7 +15,7 @@ import { RootLayout } from './routes/RootLayout';
  *   /callback                       OIDC redirect (F1)
  *   /signed-out                     after sign-out or session end (F1)
  *   /invite                         invitation preview and accept (F3); fragment = token
- *   /w/:workspaceId                       organization home (F2)
+ *   /w/:workspaceId                 workspace home (F2)
  *   /w/:workspaceId/c/:conversationId     conversation; ?seq=<n> opens near a message (F4, F8)
  *   /w/:workspaceId/members
  *   /o/:orgId/invitations | settings   (F2, F3, F9)

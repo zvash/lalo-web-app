@@ -1,12 +1,12 @@
 import { createSeenEvents, type SeenEvents } from './event-id-lru';
-import type { OrgEvent } from './events';
+import type { WorkspaceEvent } from './events';
 
 /** At most this many events wait during a reconciliation; more means the REST refresh is stuck (Q22). */
 export const MAX_HELD_EVENTS = 2_000;
 
 export interface Intake {
-  /** A parsed organization event: drop a repeat, hold it while reconciling, else dispatch it at once. */
-  accept(event: OrgEvent): void;
+  /** A parsed workspace event: drop a repeat, hold it while reconciling, else dispatch it at once. */
+  accept(event: WorkspaceEvent): void;
   /** Start holding events (TRD 7.8.5 step 1). */
   hold(): void;
   /** Dispatch the held events in arrival order, then stop holding (TRD 7.8.5 step 6). */
@@ -18,7 +18,7 @@ export interface Intake {
 }
 
 export interface IntakeOptions {
-  readonly dispatch: (event: OrgEvent) => void;
+  readonly dispatch: (event: WorkspaceEvent) => void;
   /** Called once when more than MAX_HELD_EVENTS wait. The caller reconnects; the held events are dropped. */
   readonly onOverflow: () => void;
   readonly seen?: SeenEvents;
@@ -29,7 +29,7 @@ export interface IntakeOptions {
 export function createIntake(options: IntakeOptions): Intake {
   const seen = options.seen ?? createSeenEvents();
   const maxHeld = options.maxHeld ?? MAX_HELD_EVENTS;
-  let held: OrgEvent[] | null = null; // null: not holding
+  let held: WorkspaceEvent[] | null = null; // null: not holding
   let duplicates = 0;
   return {
     accept(event) {

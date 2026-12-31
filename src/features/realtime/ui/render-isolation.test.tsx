@@ -15,7 +15,7 @@ import { renderProbe } from '@/shared/ui';
 import { installFakeLayout } from '@/test/fake-layout';
 import { withQuery } from '@/test/render-with-query';
 import { createDispatcher } from '../api/dispatch';
-import { isOrgEvent, parseFrame } from '../model/events';
+import { isWorkspaceEvent, parseFrame } from '../model/events';
 import { meWith } from '../api/fake-backend.test-data';
 
 /**
@@ -90,7 +90,7 @@ const frame = (type: string, conversationId: string, data: Record<string, unknow
       data: { conversationId, ...data },
     }),
   );
-  if (parsed.kind !== 'event' || !isOrgEvent(parsed.event)) throw new Error('fixture');
+  if (parsed.kind !== 'event' || !isWorkspaceEvent(parsed.event)) throw new Error('fixture');
   return parsed.event;
 };
 
@@ -128,7 +128,7 @@ async function setup(open: string) {
   const dispatch = createDispatcher({
     api: createApiClient({ baseUrl: '/', fetch: serve }),
     client: queryClient,
-    leaveOrganization: vi.fn(),
+    leaveWorkspace: vi.fn(),
     leaveConversation: vi.fn(),
     onError: (error: unknown) => {
       throw error;
